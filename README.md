@@ -143,6 +143,7 @@ Each ships as `RULE.md` (full content, rationale, examples, exceptions) + `snipp
 | [`output-brevity`](rules/output-brevity/RULE.md) | personal | No end-of-batch recap, skip tool output echo, prefer Edit over Write |
 | [`tool-proactivity`](rules/tool-proactivity/RULE.md) | personal | Installed plugin/skill/MCP fires without asking (explicit-approval exceptions) |
 | [`browser-session-hygiene`](rules/browser-session-hygiene/RULE.md) | personal | Close agent-opened browser tabs at task end; signed-in browsing stays read-only; chrome-devtools autoConnect vs Playwright per job |
+| [`business-doc-standards`](rules/business-doc-standards/RULE.md) | personal | Business/funding docs for a non-business founder: textbook voice, audience currency, verified sources, archived citations, reading guide |
 | [`no-reread-files`](rules/no-reread-files/RULE.md) | personal | Trust in-session memory; re-read only on actual change |
 | [`chinese-output`](rules/chinese-output/RULE.md) | personal | Final user-facing output in Chinese; intermediate stays English |
 | [`bilingual-docs`](rules/bilingual-docs/RULE.md) | optional | `NAME.md` + `NAME.zh.md` convention for human-facing docs |

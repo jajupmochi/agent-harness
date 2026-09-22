@@ -40,7 +40,7 @@
 
 ## Rules
 
-✅ 30 条规则 + 索引 README。初始 9 条在 P2 填充（2026-04-29）；5 条新增于 2026-05-21（从全局 `~/.claude/CLAUDE.md` 演化提取：end-of-turn-marker、always-on-verification、autorun-mode、multi-round-redesign、latex-edit-policy）；其余从后续真实 session 里蒸馏。`native-capability-first` 排在最前，因为它决定其余 29 条是否适用。
+✅ 31 条规则 + 索引 README。初始 9 条在 P2 填充（2026-04-29）；5 条新增于 2026-05-21（从全局 `~/.claude/CLAUDE.md` 演化提取：end-of-turn-marker、always-on-verification、autorun-mode、multi-round-redesign、latex-edit-policy）；其余从后续真实 session 里蒸馏。`native-capability-first` 排在最前，因为它决定其余 30 条是否适用。
 
 | 规则 | Scope | 一句话 |
 |---|---|---|
@@ -56,6 +56,7 @@
 | [`writing-style`](rules/writing-style/RULE.md) | personal | 去 AI 味写作习惯。不用连字符拼合修饰词，不用冒号或分号在整句后接一段话，不用风格化填充词（important/crucial/genuinely 等）。改用户自己写的文字时最小化、外科式 |
 | [`tool-proactivity`](rules/tool-proactivity/RULE.md) | personal | 已安装的插件 / skill / MCP 匹配场景时主动调用（含若干"必须先确认"的例外） |
 | [`browser-session-hygiene`](rules/browser-session-hygiene/RULE.md) | personal | agent 打开的浏览器标签页在任务结束时自行关闭；登录态浏览只读；按任务选择 chrome-devtools 或 Playwright。配套文档：`recommendations/opencode-browsers.md` |
+| [`business-doc-standards`](rules/business-doc-standards/RULE.md) | personal | 面向非商业背景创始人的商业/融资文档规范：教材口吻、按受众选币种、只用权威外部来源、引用可点击且网页本地备份（文件名带抓取日期）、缩写全称表、数字可复算、交付阅读指南 |
 | [`no-reread-files`](rules/no-reread-files/RULE.md) | personal | 信任本 session 内对文件内容的记忆；除非真的变了不再重读 |
 | [`bilingual-docs`](rules/bilingual-docs/RULE.md) | optional | `NAME.md` + `NAME.zh.md` 双语文档约定（消费方 opt-in via `setup/init-agent-config`） |
 | [`end-of-turn-marker`](rules/end-of-turn-marker/RULE.md) | personal | 每轮以 `[END:FINAL]` / `[END:WAIT]` / `[END:NEEDS_USER]` 单行结束 |

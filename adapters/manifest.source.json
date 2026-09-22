@@ -71,7 +71,8 @@
       "rules/fallback-discipline",
       "rules/no-ssh-username-probing",
       "rules/native-capability-first",
-      "rules/browser-session-hygiene"
+      "rules/browser-session-hygiene",
+      "rules/business-doc-standards"
     ],
     "hooks": [
       "hooks/ruff-format-on-edit",

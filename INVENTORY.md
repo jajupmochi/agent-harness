@@ -40,7 +40,7 @@ See [docs/PHILOSOPHY.md](docs/PHILOSOPHY.md) and README's "Build history" for de
 
 ## Rules
 
-✅ 30 rules + index README. Initial 9 populated in P2 (2026-04-29), 5 added 2026-05-21 from the global `~/.claude/CLAUDE.md` evolution (end-of-turn-marker, always-on-verification, autorun-mode, multi-round-redesign, latex-edit-policy), the rest distilled from later sessions. `native-capability-first` sits at the top because it decides whether the other 29 apply at all.
+✅ 31 rules + index README. Initial 9 populated in P2 (2026-04-29), 5 added 2026-05-21 from the global `~/.claude/CLAUDE.md` evolution (end-of-turn-marker, always-on-verification, autorun-mode, multi-round-redesign, latex-edit-policy), the rest distilled from later sessions. `native-capability-first` sits at the top because it decides whether the other 30 apply at all.
 
 | Rule | Scope | One-line |
 |---|---|---|
@@ -58,6 +58,7 @@ See [docs/PHILOSOPHY.md](docs/PHILOSOPHY.md) and README's "Build history" for de
 | [`writing-style`](rules/writing-style/RULE.md) | personal | De-AI prose tics. No hyphen-joined compound modifiers, no colon or semicolon opening a trailing clause, no filler emphasis words (important, crucial, genuinely). Edit the user's own text minimally and surgically |
 | [`tool-proactivity`](rules/tool-proactivity/RULE.md) | personal | Installed plugin / skill / MCP fires without asking when matched (with explicit-approval exceptions) |
 | [`browser-session-hygiene`](rules/browser-session-hygiene/RULE.md) | personal | Close agent-opened browser tabs at task end; signed-in browsing stays read-only; chrome-devtools autoConnect vs Playwright per job. Companion doc: `recommendations/opencode-browsers.md` |
+| [`business-doc-standards`](rules/business-doc-standards/RULE.md) | personal | Business/funding docs for a non-business founder: textbook voice, currency by audience, external-sources-only with clickable + locally archived citations, abbreviation tables, reproducible numbers, reading guide |
 | [`no-reread-files`](rules/no-reread-files/RULE.md) | personal | Trust your in-session memory of file contents; re-read only on actual change |
 | [`bilingual-docs`](rules/bilingual-docs/RULE.md) | optional | `NAME.md` + `NAME.zh.md` convention (consumer-side opt-in via `setup/init-agent-config`) |
 | [`end-of-turn-marker`](rules/end-of-turn-marker/RULE.md) | personal | Every turn ends with `[END:FINAL]` / `[END:WAIT]` / `[END:NEEDS_USER]` on its own line |
