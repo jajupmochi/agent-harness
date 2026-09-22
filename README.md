@@ -14,7 +14,7 @@
 - [Workflow rules (15+)](#workflow-rules-15)
 - [Reusable skills](#reusable-skills)
 - [Hooks (8: 5 Claude + 3 Codex)](#hooks-8-5-claude--3-codex)
-- [Recommendations (17 lists)](#recommendations-17-lists)
+- [Recommendations (18 lists)](#recommendations-18-lists)
 - [Project templates](#project-templates)
 - [Setup skills](#setup-skills)
 - [Multi-agent architecture](#multi-agent-architecture)
@@ -117,7 +117,7 @@ agent-harness/
 │   ├── verify-codex-adapter.js           ← structural validation
 │   └── codex-update-safe.js              ← safe Codex CLI updater
 │
-├── recommendations/                      ← 17 curated lists (plugins, tools, frameworks)
+├── recommendations/                      ← 18 curated lists (plugins, tools, frameworks)
 ├── tooling/                              ← 3 toolchain preferences
 ├── templates/                            ← 2 project starters
 ├── setup/                                ← Claude setup skill
@@ -142,6 +142,7 @@ Each ships as `RULE.md` (full content, rationale, examples, exceptions) + `snipp
 | [`ui-iteration-loop`](rules/ui-iteration-loop/RULE.md) | ui-project | Visual reference → 8-iteration loop with screenshots + self-critique |
 | [`output-brevity`](rules/output-brevity/RULE.md) | personal | No end-of-batch recap, skip tool output echo, prefer Edit over Write |
 | [`tool-proactivity`](rules/tool-proactivity/RULE.md) | personal | Installed plugin/skill/MCP fires without asking (explicit-approval exceptions) |
+| [`browser-session-hygiene`](rules/browser-session-hygiene/RULE.md) | personal | Close agent-opened browser tabs at task end; signed-in browsing stays read-only; chrome-devtools autoConnect vs Playwright per job |
 | [`no-reread-files`](rules/no-reread-files/RULE.md) | personal | Trust in-session memory; re-read only on actual change |
 | [`chinese-output`](rules/chinese-output/RULE.md) | personal | Final user-facing output in Chinese; intermediate stays English |
 | [`bilingual-docs`](rules/bilingual-docs/RULE.md) | optional | `NAME.md` + `NAME.zh.md` convention for human-facing docs |
@@ -191,7 +192,7 @@ The first three have both Claude Code and Codex implementations; the two fronten
 
 **How review-gate works:** On session end (Stop event), the hook checks for uncommitted changes, recent destructive git operations, and whether you're on a protected branch. It always emits a status message — even when clean. This ensures you never end a session without knowing what's pending.
 
-## Recommendations (17 lists)
+## Recommendations (18 lists)
 
 Each list has agent-executable install commands and context tags. Lists reference both Claude Code plugins and general-purpose tools appropriate for any agent.
 
@@ -205,6 +206,7 @@ Each list has agent-executable install commands and context tags. Lists referenc
 | [js-build-test-style.md](recommendations/js-build-test-style.md) | ui-project | vite, next, electron, vitest, playwright, storybook, tailwindcss |
 | [js-state-data.md](recommendations/js-state-data.md) | ui-project | pinia, zustand, swr, vueuse, vue-i18n, vue-router |
 | [web-auditing.md](recommendations/web-auditing.md) | static-site / web-perf | chrome-devtools MCP, lighthouse, pa11y, axe-core |
+| [opencode-browsers.md](recommendations/opencode-browsers.md) | opencode | Browser access in OpenCode CLI: desktop-only built-in browser, chrome-devtools MCP `--autoConnect` to the user Chrome, Playwright MCP (verified 2026-09-22, OpenCode v2.0.12) |
 | [image-video-pdf.md](recommendations/image-video-pdf.md) | image-or-video-work | sharp, svgo, ffmpeg, puppeteer |
 | [docs-tools.md](recommendations/docs-tools.md) | docs-site | mkdocs + material, ghp-import, latexmk |
 | [ml-research.md](recommendations/ml-research.md) | ml-research | huggingface_hub, datasets, gpustat, MLflow, W&B, ClearML |

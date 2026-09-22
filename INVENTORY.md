@@ -40,7 +40,7 @@ See [docs/PHILOSOPHY.md](docs/PHILOSOPHY.md) and README's "Build history" for de
 
 ## Rules
 
-✅ 28 rules + index README. Initial 9 populated in P2 (2026-04-29), 5 added 2026-05-21 from the global `~/.claude/CLAUDE.md` evolution (end-of-turn-marker, always-on-verification, autorun-mode, multi-round-redesign, latex-edit-policy), the rest distilled from later sessions. `native-capability-first` sits at the top because it decides whether the other 27 apply at all.
+✅ 30 rules + index README. Initial 9 populated in P2 (2026-04-29), 5 added 2026-05-21 from the global `~/.claude/CLAUDE.md` evolution (end-of-turn-marker, always-on-verification, autorun-mode, multi-round-redesign, latex-edit-policy), the rest distilled from later sessions. `native-capability-first` sits at the top because it decides whether the other 29 apply at all.
 
 | Rule | Scope | One-line |
 |---|---|---|
@@ -57,6 +57,7 @@ See [docs/PHILOSOPHY.md](docs/PHILOSOPHY.md) and README's "Build history" for de
 | [`human-readable-output`](rules/human-readable-output/RULE.md) | personal | Write all output (chat and docs) as complete human sentences and tables, not terse AI shorthand; prefer tables for structured info |
 | [`writing-style`](rules/writing-style/RULE.md) | personal | De-AI prose tics. No hyphen-joined compound modifiers, no colon or semicolon opening a trailing clause, no filler emphasis words (important, crucial, genuinely). Edit the user's own text minimally and surgically |
 | [`tool-proactivity`](rules/tool-proactivity/RULE.md) | personal | Installed plugin / skill / MCP fires without asking when matched (with explicit-approval exceptions) |
+| [`browser-session-hygiene`](rules/browser-session-hygiene/RULE.md) | personal | Close agent-opened browser tabs at task end; signed-in browsing stays read-only; chrome-devtools autoConnect vs Playwright per job. Companion doc: `recommendations/opencode-browsers.md` |
 | [`no-reread-files`](rules/no-reread-files/RULE.md) | personal | Trust your in-session memory of file contents; re-read only on actual change |
 | [`bilingual-docs`](rules/bilingual-docs/RULE.md) | optional | `NAME.md` + `NAME.zh.md` convention (consumer-side opt-in via `setup/init-agent-config`) |
 | [`end-of-turn-marker`](rules/end-of-turn-marker/RULE.md) | personal | Every turn ends with `[END:FINAL]` / `[END:WAIT]` / `[END:NEEDS_USER]` on its own line |
@@ -132,7 +133,7 @@ See [`hooks/README.md`](hooks/README.md) for install instructions.
 
 ## Recommendations
 
-✅ 21 recommendation files + index README — 19 active lists and 2 reference tables. Initial 12 populated in P5 (2026-04-29), 3 added 2026-05-21 (ai-coding-tools, cluster-hpc, reference-projects), 4 added later (tui-for-agents, github-actions-frugality, codex-marketplaces, codex-plugins). Existing files keep gaining entries (Chakra UI, `anime.js`, useanimations, itshover, HyperFrames, math-curve-loaders, React Native motion, yesicon.app, svgl.app, MLflow + W&B + ClearML).
+✅ 22 recommendation files + index README — 20 active lists and 2 reference tables. Initial 12 populated in P5 (2026-04-29), 3 added 2026-05-21 (ai-coding-tools, cluster-hpc, reference-projects), 5 added later (tui-for-agents, github-actions-frugality, codex-marketplaces, codex-plugins, opencode-browsers). Existing files keep gaining entries (Chakra UI, `anime.js`, useanimations, itshover, HyperFrames, math-curve-loaders, React Native motion, yesicon.app, svgl.app, MLflow + W&B + ClearML).
 
 | File | Context | Coverage |
 |---|---|---|
@@ -155,6 +156,7 @@ See [`hooks/README.md`](hooks/README.md) for install instructions.
 | [tui-for-agents.md](recommendations/tui-for-agents.md) | agent-workflow / terminal-first | Terminal stack for driving several coding agents at once (claude-squad + Zellij/tmux + lazygit + delta) with multi-session, sub-agent, diff-review and human-in-the-loop coverage, plus the honest gaps on agent-to-agent interaction |
 | [codex-marketplaces.md](recommendations/codex-marketplaces.md) | codex | Third-party marketplaces, skill bundles, and curated collections for Codex |
 | [codex-plugins.md](recommendations/codex-plugins.md) | codex | Plugins, MCP servers, and external tools approved for Codex; installed ones auto-invoke per the `tool-proactivity` rule |
+| [opencode-browsers.md](recommendations/opencode-browsers.md) | opencode | Browser access for OpenCode CLI sessions: built-in (desktop-only) browser, chrome-devtools MCP `--autoConnect` to the user Chrome, Playwright MCP; verified 2026-09-22 on OpenCode v2.0.12 |
 | [reference/apt-packages.md](recommendations/reference/apt-packages.md) | always (lookup) | apt-installed packages — knowledge table only, never auto-install |
 | [reference/vscode-extensions.md](recommendations/reference/vscode-extensions.md) | always (lookup) | VS Code extensions — knowledge table only, CC-friendly defaults flagged |
 

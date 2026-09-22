@@ -21,7 +21,7 @@ The `setup/init-agent-config` skill (P8) does this composition automatically bas
 
 ## Rule index
 
-28 rules, matching `inventory.rules` in [`adapters/manifest.source.json`](../adapters/manifest.source.json).
+30 rules, matching `inventory.rules` in [`adapters/manifest.source.json`](../adapters/manifest.source.json).
 
 | Rule | Scope | When applies |
 |---|---|---|
@@ -35,6 +35,7 @@ The `setup/init-agent-config` skill (P8) does this composition automatically bas
 | [`output-brevity`](output-brevity/RULE.md) | personal | All output — keep terse, no end-of-batch recap |
 | [`writing-style`](writing-style/RULE.md) | personal | De-AI prose tics. No hyphen-joined compound modifiers, no colon or semicolon opening a trailing clause, no filler emphasis words. Edit the user's own text minimally |
 | [`tool-proactivity`](tool-proactivity/RULE.md) | personal | Installed skills / plugins fire without asking |
+| [`browser-session-hygiene`](browser-session-hygiene/RULE.md) | personal | Close agent-opened browser tabs; signed-in browsing read-only; chrome-devtools vs Playwright per job |
 | [`no-reread-files`](no-reread-files/RULE.md) | personal | Trust in-session memory of file contents |
 | [`clickable-links`](clickable-links/RULE.md) | personal | Every commit / file / line / PR / doc / source reference is a FULL clickable link — never a bare hash, partial path, or half URL |
 | [`human-readable-output`](human-readable-output/RULE.md) | personal | User-facing output/docs say it like a human (what · why · effect); no process narration or session-control markers leaking into reports; final summary set off + key points first |

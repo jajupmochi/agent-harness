@@ -9,3 +9,6 @@
 - Delegate only bounded, independent work when the user or applicable instructions request parallel agents.
 - Model routing: main thread `gpt-5.6-sol` at `xhigh`; explorer and worker agents `gpt-5.6-terra` at `high`; reviewer `gpt-5.6-terra` at `xhigh`; mechanical work `gpt-5.6-luna` at `medium`.
 - User hooks are installed in `~/.codex/hooks.json`. Trust them with `/hooks`; an already-running task may still require manual equivalent checks or a new task before lifecycle events fire.
+- Browser session hygiene: close every tab or window opened through a browser tool (built-in browser, `chrome-devtools` MCP, Playwright MCP) when the task ends; never close or navigate the user's own tabs.
+- Signed-in browsing stays read-only: navigate, read, and screenshot only; hand state-changing actions (send, submit, accept, buy) back to the user.
+- Pick the browser per job: logged-in sites → `chrome-devtools` MCP attached to the user's Chrome (`--autoConnect`); isolated or scripted browsing → Playwright MCP with its own profile.

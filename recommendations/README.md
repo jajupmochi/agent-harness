@@ -18,7 +18,7 @@ The `setup/init-agent-config` skill (P8) does this composition automatically bas
 
 ## Active recommendations
 
-19 active lists here plus the 2 reference tables below, which together are `inventory.recommendations` in [`adapters/manifest.source.json`](../adapters/manifest.source.json).
+20 active lists here plus the 2 reference tables below, which together are `inventory.recommendations` in [`adapters/manifest.source.json`](../adapters/manifest.source.json).
 
 | File | Context | Coverage |
 |---|---|---|
@@ -41,6 +41,7 @@ The `setup/init-agent-config` skill (P8) does this composition automatically bas
 | [reference-projects.md](reference-projects.md) | optional | Standalone demos / template projects worth studying for technique (Canvas 2D isometric, painterly asset pipelines, touch-first UI, …) |
 | [codex-marketplaces.md](codex-marketplaces.md) | codex | Third-party marketplaces, skill bundles, and curated collections for Codex |
 | [codex-plugins.md](codex-plugins.md) | codex | Plugins, MCP servers, and external tools approved for Codex; installed ones auto-invoke per the `tool-proactivity` rule |
+| [opencode-browsers.md](opencode-browsers.md) | opencode | Browser access in OpenCode CLI sessions: built-in (desktop-only) browser, chrome-devtools MCP `--autoConnect` to the user Chrome, Playwright MCP (verified 2026-09-22, OpenCode v2.0.12) |
 
 ## Reference tables (no auto-install)
 

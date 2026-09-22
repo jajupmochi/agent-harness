@@ -50,7 +50,8 @@
     "rules/root-cause-before-fix",
     "rules/fallback-discipline",
     "rules/no-ssh-username-probing",
-    "rules/native-capability-first"
+    "rules/native-capability-first",
+    "rules/browser-session-hygiene"
   ],
   "templates": [
     "templates/research-package-py",
@@ -78,7 +79,8 @@
     "recommendations/github-actions-frugality.md",
     "recommendations/tui-for-agents.md",
     "recommendations/codex-marketplaces.md",
-    "recommendations/codex-plugins.md"
+    "recommendations/codex-plugins.md",
+    "recommendations/opencode-browsers.md"
   ],
   "tooling": [
     "tooling/python-uv-ruff",

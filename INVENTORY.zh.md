@@ -40,7 +40,7 @@
 
 ## Rules
 
-✅ 28 条规则 + 索引 README。初始 9 条在 P2 填充（2026-04-29）；5 条新增于 2026-05-21（从全局 `~/.claude/CLAUDE.md` 演化提取：end-of-turn-marker、always-on-verification、autorun-mode、multi-round-redesign、latex-edit-policy）；其余从后续真实 session 里蒸馏。`native-capability-first` 排在最前，因为它决定其余 27 条是否适用。
+✅ 30 条规则 + 索引 README。初始 9 条在 P2 填充（2026-04-29）；5 条新增于 2026-05-21（从全局 `~/.claude/CLAUDE.md` 演化提取：end-of-turn-marker、always-on-verification、autorun-mode、multi-round-redesign、latex-edit-policy）；其余从后续真实 session 里蒸馏。`native-capability-first` 排在最前，因为它决定其余 29 条是否适用。
 
 | 规则 | Scope | 一句话 |
 |---|---|---|
@@ -55,6 +55,7 @@
 | [`human-readable-output`](rules/human-readable-output/RULE.md) | personal | 所有输出（聊天和文档）写成完整的人类句子和表格，不要电报体 AI 缩写；结构化信息优先用表格 |
 | [`writing-style`](rules/writing-style/RULE.md) | personal | 去 AI 味写作习惯。不用连字符拼合修饰词，不用冒号或分号在整句后接一段话，不用风格化填充词（important/crucial/genuinely 等）。改用户自己写的文字时最小化、外科式 |
 | [`tool-proactivity`](rules/tool-proactivity/RULE.md) | personal | 已安装的插件 / skill / MCP 匹配场景时主动调用（含若干"必须先确认"的例外） |
+| [`browser-session-hygiene`](rules/browser-session-hygiene/RULE.md) | personal | agent 打开的浏览器标签页在任务结束时自行关闭；登录态浏览只读；按任务选择 chrome-devtools 或 Playwright。配套文档：`recommendations/opencode-browsers.md` |
 | [`no-reread-files`](rules/no-reread-files/RULE.md) | personal | 信任本 session 内对文件内容的记忆；除非真的变了不再重读 |
 | [`bilingual-docs`](rules/bilingual-docs/RULE.md) | optional | `NAME.md` + `NAME.zh.md` 双语文档约定（消费方 opt-in via `setup/init-agent-config`） |
 | [`end-of-turn-marker`](rules/end-of-turn-marker/RULE.md) | personal | 每轮以 `[END:FINAL]` / `[END:WAIT]` / `[END:NEEDS_USER]` 单行结束 |
@@ -132,7 +133,7 @@
 
 ## Recommendations
 
-✅ 21 个推荐文件 + 索引 README——19 个 active 清单 + 2 个 reference table。初始 12 个在 P5 填充（2026-04-29）；3 个新增于 2026-05-21（ai-coding-tools、cluster-hpc、reference-projects）；4 个后续新增（tui-for-agents、github-actions-frugality、codex-marketplaces、codex-plugins）。多个现存文件持续补充条目（Chakra UI、`anime.js`、useanimations、itshover、HyperFrames、math-curve-loaders、React Native motion、yesicon.app、svgl.app、MLflow + W&B + ClearML）。
+✅ 22 个推荐文件 + 索引 README——20 个 active 清单 + 2 个 reference table。初始 12 个在 P5 填充（2026-04-29）；3 个新增于 2026-05-21（ai-coding-tools、cluster-hpc、reference-projects）；5 个后续新增（tui-for-agents、github-actions-frugality、codex-marketplaces、codex-plugins、opencode-browsers）。多个现存文件持续补充条目（Chakra UI、`anime.js`、useanimations、itshover、HyperFrames、math-curve-loaders、React Native motion、yesicon.app、svgl.app、MLflow + W&B + ClearML）。
 
 | 文件 | Context | 覆盖 |
 |---|---|---|
@@ -155,6 +156,7 @@
 | [tui-for-agents.md](recommendations/tui-for-agents.md) | agent-workflow / terminal-first | 同时驱动多个编码 agent 的终端栈（claude-squad + Zellij/tmux + lazygit + delta），覆盖多 session、子 agent、diff 审阅和人在环，并如实写出 agent 之间互动的缺口 |
 | [codex-marketplaces.md](recommendations/codex-marketplaces.md) | codex | Codex 的第三方 marketplace、skill bundle 与精选集合 |
 | [codex-plugins.md](recommendations/codex-plugins.md) | codex | 已认可可配合 Codex 使用的插件、MCP server 与外部工具；已安装的按 `tool-proactivity` 规则自动触发 |
+| [opencode-browsers.md](recommendations/opencode-browsers.md) | opencode | OpenCode CLI session 的浏览器通路：内置浏览器（仅桌面应用）、chrome-devtools MCP `--autoConnect` 直连用户 Chrome、Playwright MCP；2026-09-22 在 OpenCode v2.0.12 实测 |
 | [reference/apt-packages.md](recommendations/reference/apt-packages.md) | always（查询） | apt 包知识表——绝不自动安装 |
 | [reference/vscode-extensions.md](recommendations/reference/vscode-extensions.md) | always（查询） | VS Code 扩展知识表——绝不自动安装；CC-friendly 默认值已标注 |
 
