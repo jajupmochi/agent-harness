@@ -73,6 +73,7 @@
 | [`parity-restoration`](rules/parity-restoration/RULE.md) | universal | 对齐环境↔环境（staging↔prod、1:1 还原）？先枚举组件/页面清单（PLAN）确保不漏，逐项确定性对比，再按方向归类：reference→target 数据自动同步，target→reference 的新增列出交负责人。绝不改动 reference |
 | [`commit-discipline`](rules/commit-discipline/RULE.md) | universal | 每个 commit 遵循 conventional-commit 格式（`type(scope): description`）；不允许空消息或单词消息。非原生模型下由 `scripts/codex_commit_msg.sh` 装的 commit-msg 钩子强制 |
 | [`root-cause-before-fix`](rules/root-cause-before-fix/RULE.md) | personal | 修任何 bug 前：先复现+定位（`file:line`）、读失败行的历史（`git log -L`/blame）、和 baseline 分支对比以区分回归 vs 既有脆弱性并回答"为什么现在"，追踪坏值到源头，再在正确层级修复并记录。绝不 patch-first |
+| [`ai-provenance`](rules/ai-provenance/RULE.md) | universal | 所有 AI 生成的代码块和文档块都标注所用工具、模型、版本和推理强度（行内注释加提交尾注），便于审计 |
 | [`fallback-discipline`](rules/fallback-discipline/RULE.md) | personal | fallback / `pass` / 吞异常按场景判定：生产环境允许但必须记录触发点+主路径为何失败；测试/开发默认有罪——当场修或大声抛出，绝不静默藏 bug。分界问题："这个 fallback 触发了，有人会发现吗？" |
 
 详见 [`rules/README.md`](rules/README.md)（用法说明 + scope 标签定义）。

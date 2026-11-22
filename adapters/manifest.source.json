@@ -68,6 +68,7 @@
       "rules/commit-discipline",
       "rules/deploy-process",
       "rules/root-cause-before-fix",
+      "rules/ai-provenance",
       "rules/fallback-discipline",
       "rules/no-ssh-username-probing",
       "rules/native-capability-first",

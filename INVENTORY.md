@@ -49,6 +49,7 @@ See [docs/PHILOSOPHY.md](docs/PHILOSOPHY.md) and README's "Build history" for de
 | [`pre-edit-confirmation`](rules/pre-edit-confirmation/RULE.md) | universal | List exact targets + 1-line plan + wait for explicit "go" before any Edit / Write |
 | [`no-ssh-username-probing`](rules/no-ssh-username-probing/RULE.md) | universal | Confirm the exact SSH user first; try once; ask on failure — never loop candidate usernames (trips fail2ban → self-inflicted IP ban). Enforced by the `ssh-guard` hook |
 | [`root-cause-before-fix`](rules/root-cause-before-fix/RULE.md) | personal | Before fixing any bug: git log/blame + compare with baseline branch + "why now?" (regression vs latent) — never patch-first |
+| [`ai-provenance`](rules/ai-provenance/RULE.md) | universal | Label every AI generated code or document block with tool, model, version and effort (inline comment plus commit trailers) for audit |
 | [`fallback-discipline`](rules/fallback-discipline/RULE.md) | personal | Fallback/pass judged by scenario: deploy allows but must log detail; test/dev must fix-on-spot or raise, never silently hide a bug |
 | [`phased-planning`](rules/phased-planning/RULE.md) | universal | Break tasks (3+ files OR > ~5 tool calls OR multi-step) into numbered phases with per-phase pause |
 | [`plugin-preflight`](rules/plugin-preflight/RULE.md) | universal | Verify plugin / skill / command is installed AND not deprecated before invoking |
