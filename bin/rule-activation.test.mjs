@@ -160,20 +160,20 @@ ok(`registeredRules: ${inventory.length} rules, all with a RULE.md on disk`);
 
 // 15. loadIgnores: missing file is empty, comments and blank lines are stripped
 const ignHome = tmp();
-assert.strictEqual(loadIgnores(ignHome).size, 0, "no ignore file -> empty set");
+assert.strictEqual(loadIgnores(ignHome,{}).size, 0, "no ignore file -> empty set");
 fs.mkdirSync(path.join(ignHome, ".claude"), { recursive: true });
 fs.writeFileSync(path.join(ignHome, ".claude", "agent-harness-rule-activation.ignore"),
   "# I cover these in my own words\nwriting-style\n\n  output-brevity  # inline comment\n", "utf8");
-assert.deepStrictEqual([...loadIgnores(ignHome)].sort(), ["output-brevity", "writing-style"]);
+assert.deepStrictEqual([...loadIgnores(ignHome,{})].sort(), ["output-brevity", "writing-style"]);
 ok("loadIgnores: missing file -> empty, comments and blanks stripped");
 
 // 16. agentTargets: writable HOME files for claude and codex, in-repo read-only glob loader for opencode
-const t = agentTargets("/fake/home");
+const t = agentTargets("/fake/home", {});
 assert.strictEqual(t.claude.file, path.join("/fake/home", ".claude", "CLAUDE.md"));
 assert.strictEqual(t.codex.file, path.join("/fake/home", ".codex", "AGENTS.md"));
 assert.ok(t.claude.writable && t.codex.writable);
 assert.strictEqual(t.opencode.writable, false);
-assert.strictEqual(t.opencode.loadsByGlob, true);
+assert.strictEqual(t.opencode.projected, true);
 assert.ok(t.opencode.file.startsWith(REPO_ROOT), "opencode target is the in-repo config, not a HOME path");
 ok("agentTargets: claude/codex writable under HOME, opencode read-only in-repo");
 
@@ -224,8 +224,9 @@ ok("analyze: a rule in the managed block stays in the regenerated block");
 const cliHome = tmp();
 const probe = spawnSync(process.execPath, ["-e", "process.stdout.write(require('node:os').homedir())"],
   { encoding: "utf8", env: { ...process.env, HOME: cliHome } });
+assert.ifError(probe.error);
 assert.strictEqual(probe.stdout, cliHome, "HOME override must move os.homedir(); refusing to run --apply against the real HOME");
-const runCli = (args, home) => spawnSync(process.execPath, [CLI, ...args], { encoding: "utf8", env: { ...process.env, HOME: home } });
+const runCli = (args, home) => spawnSync(process.execPath, [CLI, ...args], { encoding: "utf8", env: { ...process.env, HOME: home, CLAUDE_CONFIG_DIR:path.join(home,".claude"), CODEX_HOME:path.join(home,".codex") } });
 const claudeMd = (home) => path.join(home, ".claude", "CLAUDE.md");
 ok("CLI: HOME override verified, --apply is sandboxed to a temp dir");
 

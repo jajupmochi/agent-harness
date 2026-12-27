@@ -1,14 +1,9 @@
 #!/usr/bin/env node
 // harness-feedback.mjs — record that a harness feature did not fit the task, so it can be upgraded.
 //
-// Why this exists: `rules/native-capability-first` tells an agent to judge each harness feature before
-// following it, and to use its own ability when the feature would produce a worse result. Skipping a bad
-// fit SILENTLY means every future session pays the same tax. This script is the write end of the feedback
-// loop: it appends a structured entry to docs/harness-feedback/QUEUE.md. `/harness-sync` is the read end —
-// it drains the queue and turns entries into real edits.
-//
-// The queue is append-only markdown so a human can read it directly and an agent can parse it.
-//
+// AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27
+// File feedback only on request. Use a brief, reviewed description of a reproducible problem.
+// This queue is inside a publishable repository. Never paste prompts, drafts or credentials.
 //   node bin/harness-feedback.mjs --feature rules/phased-planning --verdict native-better \
 //        --why "forced a 3-phase plan onto a one-line fix" \
 //        --proposal "narrow the trigger to 3+ files AND 5+ tool calls"
@@ -58,7 +53,7 @@ export function parseArgs(argv) {
     const a = argv[i];
     if (a === "--list") out.list = true;
     else if (a === "--all") out.all = true;
-    else if (a.startsWith("--")) {
+    else if (["--feature", "--verdict", "--why", "--proposal", "--agent", "--model"].includes(a)) {
       const key = a.slice(2);
       const val = argv[i + 1];
       if (val === undefined || val.startsWith("--")) {
@@ -67,21 +62,31 @@ export function parseArgs(argv) {
       out[key] = val;
       i++;
     } else {
-      throw new Error(`unexpected argument: ${a}`);
+      throw new Error("unexpected argument");
     }
   }
   return out;
 }
 
+// AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27
+// Best-effort check against pasted data. Never print an offending value in a diagnostic.
+const SENSITIVE = /[\x00-\x1f\x7f-\x9f\u2028\u2029]|\b(?:gh[pousr]_|github_pat_|sk-(?:proj-)?|AKIA)[a-z0-9_-]{6,}|-----BEGIN [^-]*PRIVATE KEY|\bbearer\s+\S+|(?:password|passwd|secret|api[_-]?key|token|authorization)\s*["']?\s*[:=]|(?:\/home\/|\/Users\/|\/mnt\/|[a-z]:[\\/]Users[\\/])|\S+@\S+\.\S+|\b(?:user|assistant|reasoning|thinking|system)\s*:|<think(?:ing)?>/i;
+
 export function validate(args) {
   const problems = [];
   if (!args.feature) problems.push("--feature is required (e.g. rules/phased-planning, skills/foo, hooks/bar)");
   if (!args.verdict) problems.push(`--verdict is required (one of: ${Object.keys(VERDICTS).join(", ")})`);
-  else if (!(args.verdict in VERDICTS)) {
-    problems.push(`--verdict must be one of: ${Object.keys(VERDICTS).join(", ")} (got "${args.verdict}")`);
+  else if (!Object.hasOwn(VERDICTS, args.verdict)) {
+    problems.push(`--verdict must be one of: ${Object.keys(VERDICTS).join(", ")}`);
   }
   if (!args.why) problems.push("--why is required (one sentence: what the feature cost, what you did instead)");
   if (!args.proposal) problems.push("--proposal is required (one sentence: the edit that would fix it)");
+  for (const key of ["feature", "why", "proposal", "agent", "model"]) {
+    const value = args[key];
+    if (value && (!value.trim() || value.length > 240 || SENSITIVE.test(value))) {
+      problems.push(`--${key} must be a short, sanitized line (up to 240 characters)`);
+    }
+  }
   return problems;
 }
 
@@ -95,8 +100,8 @@ export function formatEntry(args, now = new Date().toISOString()) {
     `- **verdict**: \`${args.verdict}\` — ${VERDICTS[args.verdict]}`,
     `- **status**: open`,
     `- **filed**: ${now}`,
-    `- **agent**: ${args.agent || process.env.CLAUDE_AGENT || process.env.AGENT || "unknown"}`,
-    `- **model**: ${args.model || process.env.CLAUDE_MODEL || process.env.ANTHROPIC_MODEL || "unknown"}`,
+    `- **agent**: ${args.agent || "unknown"}`,
+    `- **model**: ${args.model || "unknown"}`,
     `- **why**: ${args.why}`,
     `- **proposal**: ${args.proposal}`,
     "",

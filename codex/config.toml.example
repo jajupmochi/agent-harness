@@ -1,11 +1,12 @@
+# AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27
 # Merge these settings into ~/.codex/config.toml after reviewing existing values.
 # The local installer deliberately does not overwrite config.toml.
-model = "gpt-5.6-sol"
-model_reasoning_effort = "xhigh"
+# Omit model and reasoning settings to keep the user's existing selections.
+# For an enforced read-only review, start the parent with --sandbox read-only
+# and disable approvals and any external tools that could write.
 
 [agents]
-max_threads = 4
-max_depth = 1
+max_concurrent_threads_per_session = 4
 
 [mcp_servers.openaiDeveloperDocs]
 url = "https://developers.openai.com/mcp"

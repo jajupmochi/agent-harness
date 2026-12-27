@@ -1,8 +1,9 @@
 ---
 name: agent-config-adapter
-description: Adapt an existing agent configuration or plugin to a new agent or model route. Use when moving agent-harness or another agent setup between Claude Code, Codex, Gemini, Cursor, local models, or non-native model backends such as DeepSeek routed through another agent.
+description: "Port agent settings between hosts, preserving capabilities, privacy and permissions."
 ---
 
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27 -->
 # agent-config-adapter
 
 Use this workflow to port an existing agent configuration without dumping every

@@ -1,4 +1,7 @@
 ## Business & funding document standards
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27 -->
+
+Apply the full workflow to a complete report or funding package. For a single field, short edit or translation, answer only the requested scope. Preserve factual qualifications, ownership, required declarations and the distinction between estimates, prospects and confirmed agreements. No extra guide or tables for a single field.
 
 For business, funding and tutorial documents written for a non-business founder:
 

@@ -1,7 +1,7 @@
 {
   "$schema": "https://anthropic.com/claude-code/plugin.schema.json",
   "name": "agent-harness",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Linlin's curated Claude Code configuration: workflow rules, skills, hooks, plugin recommendations, tooling preferences, and project templates. Install once, then run /init-agent-config in any new project to scaffold it with the relevant subset.",
   "author": {
     "name": "Linlin Jia",
@@ -20,77 +20,5 @@
     "static-site",
     "ml-research",
     "codex-adapter"
-  ],
-  "rules": [
-    "rules/chinese-output",
-    "rules/pre-edit-confirmation",
-    "rules/phased-planning",
-    "rules/plugin-preflight",
-    "rules/ui-iteration-loop",
-    "rules/output-brevity",
-    "rules/human-readable-output",
-    "rules/writing-style",
-    "rules/clickable-links",
-    "rules/design-artifacts",
-    "rules/tool-proactivity",
-    "rules/no-reread-files",
-    "rules/bilingual-docs",
-    "rules/end-of-turn-marker",
-    "rules/always-on-verification",
-    "rules/autorun-mode",
-    "rules/multi-round-redesign",
-    "rules/latex-edit-policy",
-    "rules/test-first",
-    "rules/design-modes",
-    "rules/regression-test-on-bugfix",
-    "rules/incremental-delivery",
-    "rules/parity-restoration",
-    "rules/commit-discipline",
-    "rules/deploy-process",
-    "rules/root-cause-before-fix",
-    "rules/ai-provenance",
-    "rules/fallback-discipline",
-    "rules/no-ssh-username-probing",
-    "rules/native-capability-first",
-    "rules/browser-session-hygiene",
-    "rules/business-doc-standards"
-  ],
-  "templates": [
-    "templates/research-package-py",
-    "templates/personal-cite-static",
-    "templates/actions-frugal-ci"
-  ],
-  "recommendations": [
-    "recommendations/cc-plugins.md",
-    "recommendations/cc-marketplaces-and-skill-bundles.md",
-    "recommendations/cli-tools.md",
-    "recommendations/js-ui-and-design.md",
-    "recommendations/js-animation-and-3d.md",
-    "recommendations/js-build-test-style.md",
-    "recommendations/js-state-data.md",
-    "recommendations/web-auditing.md",
-    "recommendations/image-video-pdf.md",
-    "recommendations/docs-tools.md",
-    "recommendations/ml-research.md",
-    "recommendations/orchestra-ml-skills.md",
-    "recommendations/ai-coding-tools.md",
-    "recommendations/cluster-hpc.md",
-    "recommendations/reference-projects.md",
-    "recommendations/reference/apt-packages.md",
-    "recommendations/reference/vscode-extensions.md",
-    "recommendations/github-actions-frugality.md",
-    "recommendations/tui-for-agents.md",
-    "recommendations/codex-marketplaces.md",
-    "recommendations/codex-plugins.md",
-    "recommendations/opencode-browsers.md"
-  ],
-  "tooling": [
-    "tooling/python-uv-ruff",
-    "tooling/node-nvm",
-    "tooling/permissions-allowlist"
-  ],
-  "_notes": [
-    "Claude Code uses .claude-plugin/plugin.json. Codex uses .codex-plugin/plugin.json plus user/project hooks rendered from the root hooks.json template; keeping the entrypoints separate preserves Claude Code behavior.",
-    "When either plugin spec changes, update the corresponding manifest without removing fields used by the other agent's discovery path."
   ]
 }

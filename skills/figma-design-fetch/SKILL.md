@@ -1,8 +1,9 @@
 ---
 name: figma-design-fetch
-description: Use when the user shares a figma.com URL, wants to implement/mock a UI from Figma, or do design-to-code — connect the Figma MCP, fetch the design (code/assets/screenshot) to disk, then rebuild with existing design-system components and visually self-verify against the Figma screenshot.
+description: "Inspect a specified Figma design and map components, tokens and layout to working UI."
 ---
 
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27 -->
 # /figma-design-fetch
 
 The full Figma → code pipeline via the **official Figma MCP**: connect, fetch the design (code / vector /

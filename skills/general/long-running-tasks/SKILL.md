@@ -1,8 +1,9 @@
 ---
 name: long-running-tasks
-description: Decision tree for handling long-running operations in Claude Code — when to use background subagents, Monitor tool, explicit timeouts, or refactor the task. Auto-fires when a task duration estimate exceeds typical bounds.
+description: "Coordinate a long job with a specific completion condition, resumable state or a monitoring need."
 ---
 
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27 -->
 # /long-running-tasks
 
 Choose the right mechanism when a task will take more than a few minutes.

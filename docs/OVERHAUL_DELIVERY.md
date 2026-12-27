@@ -14,7 +14,7 @@ token/memory/model tooling. This is the one-page map of what shipped, how to use
 | 7 | Plugin hygiene | rename leftovers, dead-knob templates, malformed-YAML fixes. |
 | 8 | TUI | `recommendations/tui-for-agents.md` (survey) + `tui-installer` (ask-first, dry-run installer). |
 | 9 | Prompt library | `prompt-library` — privacy-gated add/index/find/scan. |
-| 10 | Adaptive model | `adapters/models.config.json` + `scripts/resolve_model.mjs` (consumed by the opencode projector). |
+| 10 | Adaptive model | `adapters/models.config.json` + `scripts/resolve_model.mjs` ([current behavior](MODEL_ROUTING.md)). |
 | 11 | opencode support | `opencode.json` generated from canonical source; `.opencode/plugin/review-gate.js` + tested helper. |
 | 12 | Generalize plugins | `docs/MULTI_AGENT_GUIDE.md` (the two patterns + native-format bridges). |
 | 13 | Design modes | `rules/design-modes` (prototyping vs scaling). |
@@ -29,7 +29,7 @@ Repo now has 16 published skills + 20 rules, all generated into the 3 agents' co
 
 - **Memory:** `python3 skills/memory-flywheel/scripts/mem.py record --project P --kind design --title "…" < body`;
   then `… recall --project P --query "…" --fuzzy --graph`. Eval: `mem_eval.py --fixtures f.json`.
-- **Model tiers:** `node scripts/resolve_model.mjs claude research`.
+- **Model choice** runs offline with `node scripts/resolve_model.mjs claude research --json`. <!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27 -->
 - **Prompt library:** `python3 skills/prompt-library/scripts/plib.py add --title "…" < prompt` (privacy-gated).
 - **TUI:** `bash skills/tui-installer/scripts/install-tui.sh --check` then `--apply`.
 - **Update watch:** `python3 skills/agent-update-watcher/scripts/check_updates.py --config sources.json …`.

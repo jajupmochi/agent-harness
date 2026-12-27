@@ -3,6 +3,11 @@
 Date: 2026-07-14
 Branch: `fix/codex-runtime-adapter`
 
+## Installation check on 2026-12-27
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27 -->
+
+The July inventory and status below are historical. In a clean temporary home, Codex CLI 0.180.0 reported the registered plugin as available with both `installed` and `enabled` set to `false`. Check `codex plugin list --available --json`. If you choose to install a reviewed local entry, use its exact ID with `codex plugin add`. The [discovery test](../scripts/test_codex_skill_discovery.py) registers and installs a disposable local plugin under a separate `CODEX_HOME`. It checks 25 plugin skills, 24 user links and 23 overlapping names when both are active. For the model and permission settings see [Model choice and reviewer permissions](MODEL_ROUTING.md).
+
 ## Locations
 
 - Claude Code installed skill path: `~/.claude/skills/agent-harness`
@@ -37,7 +42,8 @@ Codex manual findings:
 - Installed plugin skills can be selected through `/skills`; direct user skills in `~/.agents/skills` also appear in `/skills`.
 - Codex hooks are loaded from user/project `hooks.json`, `config.toml`, or enabled plugins. Current plugin docs default to `hooks/hooks.json` unless the manifest declares another path; a root `hooks.json` is not implicitly bundled.
 - Hook commands execute with the session working directory. Relative `./scripts/...` commands are therefore templates, not safe installed commands.
-- Standalone custom Agents are discovered from `~/.codex/agents/*.toml` and can set model, effort, sandbox, and instructions for spawned sessions.
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27 -->
+- Codex reads custom agents from `$CODEX_HOME/agents/*.toml` (normally `~/.codex/agents/*.toml`). Role files support model, effort and instructions. [Sandbox permissions and approvals come from the parent](MODEL_ROUTING.md#review-permissions).
 - A personal marketplace entry with `INSTALLED_BY_DEFAULT` can appear as **Admin Installed** with no enable control. `codex plugin list` is the authoritative local status check.
 - The public `openaiDeveloperDocs` MCP endpoint needs no OAuth. `Status=enabled` with `Auth=Unsupported` means OAuth login is unavailable, not that the transport failed.
 - `apply_patch` matchers can use `Edit` or `Write`, but robust scripts should also handle `apply_patch` and multiple event JSON field shapes.
@@ -95,11 +101,12 @@ The deployed machine is the behavioral baseline. The adapter uses one Codex surf
 | Global behavior | `~/.codex/AGENTS.md` | Copy concise `codex/AGENTS.md`; skip different content unless `--force` | byte comparison in installer test | Project rules stay in nearest project `AGENTS.md` |
 | Lifecycle enforcement | `~/.codex/hooks.json` | Render root template commands to absolute repository paths | ruff red→green test, jq synthetic event, review-gate test | Do not also declare plugin hooks |
 | Custom subagents | `~/.codex/agents/*.toml` | Install four canonical profiles from `codex/agents/` | isolated install + TOML parse; runtime model identity may remain unobservable | Parent approval/sandbox remains authoritative |
-| Model tiers | `adapters/models.config.json` + reviewed `config.toml` | high=`sol/xhigh`, mid=`terra/high`, small=`luna/medium`; reviewer is terra/xhigh | `scripts/test_resolve_model.mjs` | Installer does not overwrite `config.toml` |
+| Model choice | [Offline checks](MODEL_ROUTING.md) | Use explicit choices or inherit the host settings | `scripts/test_resolve_model.mjs` | Installer leaves `config.toml` untouched |
 | Official Docs MCP | reviewed `config.toml` | Anonymous Streamable HTTP endpoint; no OAuth login step | `codex mcp list`, `/mcp` | MCP config stays separate from AGENTS.md |
 | Existing task fallback | prompt context + explicit scripts | Trust does not prove an old task rebuilt hooks/MCP/Agent catalogs | temporary lifecycle event plus direct script check | New task remains the only full startup-chain proof |
 
-The current-session `harness_explorer` test proved subagent creation and read-only task completion. The collaboration runtime did not expose the spawned model or custom profile, so it is not evidence that `gpt-5.6-terra/high` was selected. The file schema and future fresh-session behavior remain separately verifiable.
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27 -->
+The original explorer run established that it completed a reading task. The separate [reviewer probe](../scripts/test_codex_reviewer.py) now tests the role in writable and read-only parent sessions with synthetic requests and real file operations.
 
 ## Future Agent/Model Adaptation Protocol
 

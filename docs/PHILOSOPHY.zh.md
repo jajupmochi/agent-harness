@@ -31,9 +31,9 @@
 
 ### 1. 速度 vs 控制
 
-Claude 完全自主时最快。但破坏性操作、中途重构、过度积极的 skill 调用都会消耗真实的人工 review 时间。
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27 -->
 
-**解决：** 破坏性 / 不可逆 / 跨文件修改前必须 explicit "go"；常规任务匹配工具时自动触发；开放一条 `tool-proactivity` 规则给用户开放更高自主性。
+已获授权的可逆任务可直接推进。遇到范围变化、对外披露或难以回退的操作，先确认。用户选择严格模式时，每阶段和编辑前都确认。文件数量和工具调用次数无法衡量风险。
 
 ### 2. 密度 vs 可发现性
 
@@ -59,7 +59,7 @@ Claude 完全自主时最快。但破坏性操作、中途重构、过度积极�
 - **`PostToolUse: Write|Edit`** 格式化钩子（Python：ruff；JSON：jq）。
 - UI 工作用 **chrome-devtools MCP** 做视觉验证。
 - 非平凡任务做 **阶段化规划**。
-- **预编辑确认** + explicit "go"。
+- 用户指定检查点或行动需要授权时，**编辑前确认**。
 - CLAUDE.md 顶部放 **Authoritative references** 指向子文档（别重推已经写在别处的内容）。
 
 ## 拒绝的约定

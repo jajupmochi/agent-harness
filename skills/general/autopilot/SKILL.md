@@ -1,10 +1,11 @@
 ---
 name: autopilot
-description: Set up or manage the autopilot daily autonomous project-driver — a system-level timer that, once a day, runs a fresh ≥30-min autorun Claude session to advance a project (features, bug fixes, refactors, design, docs) as an industrial-grade deployable product, passing review-gate, re-planning, estimating time formally, and self-healing when stuck. Use when the user wants to "set up autopilot", "auto-drive project X daily", schedule autonomous daily work, or configure/inspect the autopilot tool. Full design: docs/autopilot/README.md; the run prompt: docs/autopilot/PROMPT.md.
+description: "Configure a recurring project run or inspect an existing schedule. A one-time autorun needs no timer."
 version: 0.1.0
 license: MIT
 tags: [autopilot, autonomous, daily-driver, autorun, scheduling, project-management]
 ---
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27 -->
 
 # autopilot — intake & setup
 

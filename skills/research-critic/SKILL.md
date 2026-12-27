@@ -1,20 +1,22 @@
 ---
 name: research-critic
-description: Critique research hypotheses, experiment design, results, ablations, baselines, and paper claims before committing them.
-policy:
-  allow_implicit_invocation: true Use for ML or scientific reasoning claims.
+description: Evaluate scientific judgments about hypotheses, experiment design, ablations, baselines and paper conclusions. Skip copy editing, translation alone and incidental research terms.
 ---
+
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27 -->
+Resolve this skill directory to its real path before opening sibling files.
 
 # research-critic
 
 Read `../general/research-critic/SKILL.md` completely before using this skill.
 
-Codex-specific requirements:
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27 -->
+Use these checks only when the task requires scientific judgment.
 
 1. Tie criticism to the current artifact: paper draft, experiment script,
    result table, plot, or benchmark output.
 2. Separate empirical evidence, interpretation, and speculation.
 3. Check falsifiability, fair comparison, leakage, ablation design, statistical
    support, and proportional conclusions.
-4. If evidence is missing or indirect, mark the claim as unproven and propose
-   the smallest check that would resolve it.
+4. Preserve supported observations when a stronger claim lacks evidence.
+   State the missing check only if relevant to the requested output.

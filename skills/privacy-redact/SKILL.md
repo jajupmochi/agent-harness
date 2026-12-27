@@ -1,7 +1,10 @@
 ---
 name: privacy-redact
-description: Scan and redact private details before publishing or committing text. Use for usernames, absolute paths, secrets, project codenames, private URLs, and local machine details.
+description: "Audit public material for private paths, identifiers, credentials and project references."
 ---
+
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27 -->
+Resolve this skill directory to its real path before opening sibling files.
 
 # privacy-redact
 

@@ -6,6 +6,9 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE) [![GitHub](https://img.shields.io/badge/GitHub-jajupmochi%2Fagent--harness-181717?logo=github)](https://github.com/jajupmochi/agent-harness) [![Privacy Scan](https://github.com/jajupmochi/agent-harness/actions/workflows/privacy-scan.yml/badge.svg)](https://github.com/jajupmochi/agent-harness/actions/workflows/privacy-scan.yml) [![Install Matrix](https://github.com/jajupmochi/agent-harness/actions/workflows/install-verify.yml/badge.svg)](https://github.com/jajupmochi/agent-harness/actions/workflows/install-verify.yml)
 
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27 -->
+> [0.2.0 改动、取舍与实测](docs/ADAPTIVE_RELEASE.zh.md) · [前期审计](docs/strategy/AUDIT_REPORT_2026-12-27.zh.md) · [模型路由](docs/MODEL_ROUTING.zh.md) · [评测](docs/SEMANTIC_EVAL.zh.md) · [跨宿主适配](docs/SKILL_PORTABILITY.zh.md)
+
 ## Master TOC
 
 - [这是什么](#这是什么)
@@ -13,7 +16,7 @@
 - [仓库结构](#仓库结构)
 - [工作流规则（15+）](#工作流规则15)
 - [可复用技能](#可复用技能)
-- [钩子（8：5 Claude + 3 Codex）](#钩子85-claude--3-codex)
+- [钩子](#钩子)
 - [推荐清单（17 类）](#推荐清单17-类)
 - [项目模板](#项目模板)
 - [安装技能](#安装技能)
@@ -30,8 +33,8 @@
 
 | Agent | 插件 manifest | 技能 | 钩子 | 安装技能 |
 |---|---|---|---|---|
-| **Claude Code** | `.claude-plugin/plugin.json` | `skills/general/*`（7 个源技能） | `hooks/*`（3 个配方） | `/init-agent-config` |
-| **Codex** | `.codex-plugin/plugin.json` | 20 个实测用户技能链接 + 插件技能 | 从 `hooks.json` 渲染到用户 `~/.codex/hooks.json` | `/skills` → `init-codex-config` |
+| **Claude Code** | `.claude-plugin/plugin.json` | `skills/general/*`（11 个源技能） | `hooks/*`（8 个配方） | `/init-agent-config` |
+| **Codex** | `.codex-plugin/plugin.json` | 24 个实测用户技能链接 + 插件技能 | 从 `hooks.json` 渲染到用户 `~/.codex/hooks.json` | `/skills` → `init-codex-config` |
 | **其他 Agent** | 通过 `agent-config-adapter` 技能 | 见适配工作流 | 见适配工作流 | — |
 
 **四个目标：**
@@ -62,10 +65,10 @@ claude
 git clone https://github.com/jajupmochi/agent-harness.git ~/agent-harness
 cd ~/agent-harness
 npm run verify:codex   # 结构验证通过后再安装
-npm run activate:codex  # 安装 20 个技能、用户 hooks/指导/Agents 和 marketplace 条目
+npm run activate:codex  # 安装 24 个技能、用户 hooks/指导/Agents 和 marketplace 条目
 
 # 新建 Codex 任务，再用 /hooks 信任钩子
-# /plugins 可能显示 Admin Installed：INSTALLED_BY_DEFAULT 已经启用
+# 用 codex plugin list 检查插件实际状态
 ```
 
 **Claude 6 种安装方式**详见 **[USAGE.zh.md §0](USAGE.zh.md#0-安装-agent-harness每台机器一次)**。
@@ -92,7 +95,7 @@ agent-harness/
 │   └── <规则名>/RULE.md + snippet.md
 │
 ├── skills/                               ← Codex 包装技能 + 共享源目录
-│   ├── general/                          ← 7 个 Claude 源技能
+│   ├── general/                          ← 11 个 Claude 源技能
 │   ├── init-codex-config/                ← Codex 安装技能
 │   ├── agent-config-adapter/             ← 跨 Agent 迁移工作流
 │   ├── code-verifier/                    ← 自动加载代码审计
@@ -135,26 +138,27 @@ agent-harness/
 
 | 规则 | Scope | 何时生效 |
 |---|---|---|
-| [`pre-edit-confirmation`](rules/pre-edit-confirmation/RULE.md) | universal | 列出目标 + 计划 + 等明确的"go"再 Edit/Write |
+| [`pre-edit-confirmation`](rules/pre-edit-confirmation/RULE.md) | universal | 已授权、可逆的小修直接做。范围不明、不可逆操作和显式严格模式需要确认。 |
 | [`no-ssh-username-probing`](rules/no-ssh-username-probing/RULE.md) | universal | SSH 前先确认确切用户名,试一次,失败就问——绝不循环猜用户名(会触发 fail2ban 自封 IP)。由 `ssh-guard` 钩子强制 |
-| [`phased-planning`](rules/phased-planning/RULE.md) | universal | 涉及 3+ 文件 / >5 工具调用 → 编号阶段 + 每阶段暂停 |
-| [`plugin-preflight`](rules/plugin-preflight/RULE.md) | universal | 调用前确认插件/技能/命令已安装 |
-| [`ui-iteration-loop`](rules/ui-iteration-loop/RULE.md) | ui-project | 视觉参考 → 8 轮迭代循环 + 截图自我批判 |
-| [`output-brevity`](rules/output-brevity/RULE.md) | personal | 不输出批量总结、不回声工具输出、尽量 Edit 替代 Write |
-| [`tool-proactivity`](rules/tool-proactivity/RULE.md) | personal | 匹配场景时已装插件/技能/MCP 主动调用 |
-| [`no-reread-files`](rules/no-reread-files/RULE.md) | personal | 信任会话内记忆；仅在文件实际变更时重读 |
+| [`phased-planning`](rules/phased-planning/RULE.md) | universal | 复杂任务按依赖和风险规划，在指定检查点暂停。 |
+| [`plugin-preflight`](rules/plugin-preflight/RULE.md) | universal | 按需核对可用性、兼容性和权限。 |
+| [`ui-iteration-loop`](rules/ui-iteration-loop/RULE.md) | ui-project | 对照实际渲染和参考图，按可见差距调整。 |
+| [`output-brevity`](rules/output-brevity/RULE.md) | personal | 先给结论，遵守精确的输出要求。 |
+| [`tool-proactivity`](rules/tool-proactivity/RULE.md) | personal | 按任务需要选用已授权的工具。 |
+| [`no-reread-files`](rules/no-reread-files/RULE.md) | personal | 复用可靠上下文，证据变化时重新核对相关细节。 |
 | [`chinese-output`](rules/chinese-output/RULE.md) | personal | 最终用户输出用中文；中间过程保持英文 |
 | [`bilingual-docs`](rules/bilingual-docs/RULE.md) | optional | 人类文档遵循 `NAME.md` + `NAME.zh.md` 约定 |
 | [`commit-discipline`](rules/commit-discipline/RULE.md) | always | 每次提交必须遵守约定式提交格式；安装 `.git/hooks/commit-msg` |
-| [`end-of-turn-marker`](rules/end-of-turn-marker/RULE.md) | personal | 每轮结束时用 `[END:FINAL]` / `[END:WAIT]` / `[END:NEEDS_USER]` |
-| [`always-on-verification`](rules/always-on-verification/RULE.md) | research-pkg | 声称任何代码/测试/结果前，自动调用 `code-verifier` + `research-critic` |
-| [`autorun-mode`](rules/autorun-mode/RULE.md) | personal | 高自主 cadence + 多轮 review + 分支卫生 |
-| [`multi-round-redesign`](rules/multi-round-redesign/RULE.md) | ui-project | N 轮 UI 重设计协议，日期戳输出 + 规范 |
+| [`end-of-turn-marker`](rules/end-of-turn-marker/RULE.md) | personal | 流程需要时才加标记，精确格式优先。 |
+| [`always-on-verification`](rules/always-on-verification/RULE.md) | research-pkg | 结论要有对应验证，对研究判断主动检查其他解释。 |
+| [`autorun-mode`](rules/autorun-mode/RULE.md) | personal | 连续完成授权范围内的工作和验证，不自动发布或改全局设置。 |
+| [`multi-round-redesign`](rules/multi-round-redesign/RULE.md) | ui-project | 依据用户要求和实际差距决定轮数。 |
 | [`latex-edit-policy`](rules/latex-edit-policy/RULE.md) | research-pkg | 硬修复直接改；内容编辑注释不删除 |
 
 ## 可复用技能
 
-Codex 本地激活器安装经过实测的 20 个用户技能；插件还可暴露兼容的顶层包装技能。Claude Code 继续使用 `skills/general/` 下的源技能。Codex 只在描述匹配或显式调用时读取完整技能正文。
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27 -->
+Codex 的 24 个用户链接和 25 个插件入口有 23 个同名。新安装可按[用法说明](USAGE.zh.md#codex-本地激活)只选一个来源。Claude Code 和 OpenCode 继续使用共享源技能。
 
 | 技能 | 自动加载 | 用途 |
 |---|---|---|
@@ -173,23 +177,26 @@ Codex 本地激活器安装经过实测的 20 个用户技能；插件还可暴�
 | [`figma-authoring-constraints`](skills/figma-authoring-constraints/SKILL.md) | — | Figma 端 20 条设计规约（变量/token、auto layout、组件/变体、命名、Dev Mode/Code Connect、别用栅格占位）——让设计在 Figma 端就干净可出码 |
 | [`general`](skills/general/SKILL.md) | — | 源目录索引——映射 Claude 源技能到 Codex 包装 |
 
-## 钩子（8：5 Claude + 3 Codex）
+## 钩子
 
-前三个均有 Claude Code 和 Codex 两种实现；后两个前端/安全钩子为 Claude 侧。
+[清单](INVENTORY.zh.md#hooks)列出 8 个已登记的钩子和单独的 Claude 可选项，3 个命令有 Codex 适配。
 
 | 钩子 | Agent | 事件 | 作用 |
 |---|---|---|---|
-| **ruff 格式化** | Claude | PostToolUse（Write|Edit） | 对 `*.py` 自动运行 ruff 格式化 |
-| | Codex | PostToolUse（Edit|Write|apply_patch） | 同上——运行 `ruff format` + `ruff check --fix` |
-| **jq 校验** | Claude | PostToolUse（Write|Edit） | 当 `*/locales/*` 或 `*/data/*` 写入无效 JSON 时阻止 |
-| | Codex | PostToolUse（Edit|Write|apply_patch） | 同上——无效 JSON 时输出 `decision: "block"` |
-| **review-gate** | Claude | Stop | 会话结束审计未提交变更，保护分支上警告 |
-| | Codex | Stop | 同上——检查 git 状态、最近的破坏性操作、保护分支，**始终输出摘要** |
-| **typecheck-on-edit** | Claude | PostToolUse（Write|Edit） | `.ts(x)` 编辑后跑 prettier + `tsc --noEmit`；类型错误 **exit 2 阻断**（Figma→代码质量脊梁） |
+| **ruff 格式化** | Claude | PostToolUse（Write, Edit） | 对 `*.py` 自动运行 ruff 格式化 |
+| | Codex | PostToolUse | 本地 Ruff 检查。缺少 Ruff 时仅检查语法。只有显式传入参数才格式化或修复。 |
+| **jq 校验** | Claude | PostToolUse（Write, Edit） | 当 `*/locales/*` 或 `*/data/*` 写入无效 JSON 时阻止 |
+| | Codex | PostToolUse | 对项目 data 或 locales 目录的无效 JSON 给固定本地提示。 |
+| **review-gate** | Claude | UserPromptSubmit, PostToolUse, Stop | 清理中断记录，编辑后提醒，结束时本地核验。 |
+| | Codex | PreToolUse, PostToolUse, Stop | 追踪当轮代码变更，复核本次编辑。 |
+| **typecheck-on-edit** | Claude | PostToolUse（Write, Edit） | `.ts(x)` 编辑后跑 prettier + `tsc --noEmit`；类型错误 **exit 2 阻断**（Figma→代码质量脊梁） |
 | **block-env-read** | Claude | PreToolUse（Read） | 阻止读 `.env` / `.env.*`，密钥不进 transcript（exit 2） |
 | **ssh-guard** | Claude | PreToolUse（Bash） | 拦截 SSH 用户名探测——短时间内对同一主机试第 2 个不同 `user@host`——正是触发 fail2ban 自封 IP 的模式（exit 2） |
+| **task-ledger** | Claude | Stop + UserPromptSubmit | 检查进行中的工作，只接收显式摘要。 |
+| **memory-supervisor** | Claude | Stop | 显式开启活动计数。 |
 
-**review-gate 如何工作：** 在会话结束（Stop 事件）时，钩子检查未提交变更、最近的破坏性 git 操作、是否在保护分支上。始终输出状态信息——即使一切正常。确保你永远不会在不知道待处理内容的情况下结束会话。
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27 -->
+默认审查不追加模型对话。查看[审查范围和局限](docs/ADAPTIVE_RELEASE.zh.md#审查覆盖范围)。
 
 ## 推荐清单（17 类）
 
@@ -237,8 +244,8 @@ Codex 本地激活器安装经过实测的 20 个用户技能；插件还可暴�
 ```mermaid
 graph TD
     subgraph "agent-harness Repository"
-        CC[".claude-plugin/<br/>plugin.json<br/><br/>hooks/ (3 recipes)<br/>skills/general/ (7 src)<br/>setup/init-…"]
-        CX[".codex-plugin/<br/>plugin.json<br/><br/>用户 hooks（3 条命令）<br/>20 个技能链接<br/>4 个自定义 Agents"]
+        CC[".claude-plugin/<br/>plugin.json<br/><br/>hooks/ (8 recipes)<br/>skills/general/ (11 src)<br/>setup/init-…"]
+        CX[".codex-plugin/<br/>plugin.json<br/><br/>用户 hooks（3 条命令）<br/>24 个技能链接<br/>4 个自定义 Agents"]
         SHARED["rules/ (15+)<br/>recommendations/ (17)<br/>tooling/ (3)<br/>templates/ (2)"]
     end
 
@@ -297,7 +304,7 @@ cp scripts/codex_commit_msg.sh .git/hooks/commit-msg
 | P12 | 2026-07-08 | 多 Agent 重命名（agent-harness）、review-gate Stop 钩子、非视觉模型视觉验证、code-verifier 自动加载、约定式提交强制执行 |
 | P13 | 2026-07-14 | Codex 运行时对账：可复现的 20 技能安装、用户 hooks、自定义 Agents、模型分层、Admin 安装与 MCP 认证语义 |
 
-**总覆盖：** 15+ 条规则、经过实测的 Codex 20 技能用户集、双 Agent hooks、17 份推荐清单、3 类工具模板、2 个项目模板、双语文档和独立插件 manifest。
+**总覆盖：** 15+ 条规则、经过实测的 Codex 24 技能用户集、双 Agent hooks、17 份推荐清单、3 类工具模板、2 个项目模板、双语文档和独立插件 manifest。
 
 ## 贡献
 

@@ -1,8 +1,9 @@
 ---
 name: verify-template
-description: Run the project's CI gates locally before claiming work is done. Customize the body to match the project's actual lint/test commands. Use before opening a PR or marking a phase complete.
+description: "Find project checks and reproduce CI locally for release readiness or a broad regression review."
 ---
 
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27 -->
 # /verify
 
 Run the full verification gate for this project. Stop on first failure and report it plainly.

@@ -6,6 +6,9 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE) [![GitHub](https://img.shields.io/badge/GitHub-jajupmochi%2Fagent--harness-181717?logo=github)](https://github.com/jajupmochi/agent-harness) [![Privacy Scan](https://github.com/jajupmochi/agent-harness/actions/workflows/privacy-scan.yml/badge.svg)](https://github.com/jajupmochi/agent-harness/actions/workflows/privacy-scan.yml) [![Install Matrix](https://github.com/jajupmochi/agent-harness/actions/workflows/install-verify.yml/badge.svg)](https://github.com/jajupmochi/agent-harness/actions/workflows/install-verify.yml)
 
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27 -->
+> [0.2.0 changes, tradeoffs and results](docs/ADAPTIVE_RELEASE.md) · [Initial audit](docs/strategy/AUDIT_REPORT_2026-12-27.md) · [Model routing](docs/MODEL_ROUTING.md) · [Evaluation](docs/SEMANTIC_EVAL.md) · [Portability](docs/SKILL_PORTABILITY.md)
+
 ## Master TOC
 
 - [What this is](#what-this-is)
@@ -13,7 +16,7 @@
 - [Repository structure](#repository-structure)
 - [Workflow rules (15+)](#workflow-rules-15)
 - [Reusable skills](#reusable-skills)
-- [Hooks (8: 5 Claude + 3 Codex)](#hooks-8-5-claude--3-codex)
+- [Hooks](#hooks)
 - [Recommendations (18 lists)](#recommendations-18-lists)
 - [Project templates](#project-templates)
 - [Setup skills](#setup-skills)
@@ -30,8 +33,8 @@ AI agent usage conventions accumulated since early 2026 — rules, hooks, skills
 
 | Agent | Plugin manifest | Skills | Hooks | Setup skill |
 |---|---|---|---|---|
-| **Claude Code** | `.claude-plugin/plugin.json` | `skills/general/*` (7 source skills) | `hooks/*` (3 recipes) | `/init-agent-config` |
-| **Codex** | `.codex-plugin/plugin.json` | 20 tested user links plus plugin skills | user `~/.codex/hooks.json` rendered from `hooks.json` | `/skills` → `init-codex-config` |
+| **Claude Code** | `.claude-plugin/plugin.json` | `skills/general/*` (11 source skills) | `hooks/*` (8 recipes) | `/init-agent-config` |
+| **Codex** | `.codex-plugin/plugin.json` | 24 tested user links plus plugin skills | user `~/.codex/hooks.json` rendered from `hooks.json` | `/skills` → `init-codex-config` |
 | **Other agents** | Via `agent-config-adapter` skill | See adapter workflow | See adapter workflow | — |
 
 **Four aims:**
@@ -62,10 +65,10 @@ claude
 git clone https://github.com/jajupmochi/agent-harness.git ~/agent-harness
 cd ~/agent-harness
 npm run verify:codex   # structural checks pass before install
-npm run activate:codex  # installs 20 skills, user hooks/guidance/agents, and marketplace entry
+npm run activate:codex  # installs 24 skills, user hooks/guidance/agents, and marketplace entry
 
 # Start a new Codex task, then trust hooks with /hooks
-# /plugins may show Admin Installed: INSTALLED_BY_DEFAULT is already enabled
+# Inspect the actual plugin state with codex plugin list
 ```
 
 **6 Claude install methods** in **[USAGE.md §0](USAGE.md#0-install-agent-harness-once-per-machine)**.
@@ -92,7 +95,7 @@ agent-harness/
 │   └── <rule-name>/RULE.md + snippet.md
 │
 ├── skills/                               ← Codex wrappers + shared source catalog
-│   ├── general/                          ← 7 Claude source skills
+│   ├── general/                          ← 11 Claude source skills
 │   ├── init-codex-config/                ← Codex setup skill
 │   ├── agent-config-adapter/             ← cross-agent migration workflow
 │   ├── code-verifier/                    ← auto-loading code audit (allow_implicit_invocation)
@@ -102,7 +105,7 @@ agent-harness/
 │   ├── system-cleanup/ autoresearch-toolfinder/
 │   └── general/SKILL.md                  ← source catalog index
 │
-├── hooks/                                ← 3 Claude Code hook recipes
+├── hooks/                                ← 8 Claude Code hook recipes
 │   ├── ruff-format-on-edit/              ← auto-format Python on Write|Edit
 │   ├── jq-validate-json/                 ← block invalid JSON in data files
 │   └── review-gate/                      ← Stop-event audit of uncommitted changes
@@ -135,28 +138,29 @@ Each ships as `RULE.md` (full content, rationale, examples, exceptions) + `snipp
 
 | Rule | Scope | When applies |
 |---|---|---|
-| [`pre-edit-confirmation`](rules/pre-edit-confirmation/RULE.md) | universal | List targets + plan + wait for explicit "go" before any Edit/Write |
+| [`pre-edit-confirmation`](rules/pre-edit-confirmation/RULE.md) | universal | Do authorized reversible work directly. Confirm unclear scope, irreversible steps and explicit strict checkpoints. |
 | [`no-ssh-username-probing`](rules/no-ssh-username-probing/RULE.md) | universal | Confirm the exact SSH user; try once; ask on failure — never loop usernames (trips fail2ban → IP ban). Enforced by `ssh-guard` |
-| [`phased-planning`](rules/phased-planning/RULE.md) | universal | Tasks touching 3+ files / >5 tool calls → numbered phases with pause |
-| [`plugin-preflight`](rules/plugin-preflight/RULE.md) | universal | Verify plugin/skill/command installed before invoking |
-| [`ui-iteration-loop`](rules/ui-iteration-loop/RULE.md) | ui-project | Visual reference → 8-iteration loop with screenshots + self-critique |
-| [`output-brevity`](rules/output-brevity/RULE.md) | personal | No end-of-batch recap, skip tool output echo, prefer Edit over Write |
-| [`tool-proactivity`](rules/tool-proactivity/RULE.md) | personal | Installed plugin/skill/MCP fires without asking (explicit-approval exceptions) |
+| [`phased-planning`](rules/phased-planning/RULE.md) | universal | Plan dependencies and risks when needed. Pause at requested checkpoints. |
+| [`plugin-preflight`](rules/plugin-preflight/RULE.md) | universal | Check availability, compatibility and permissions when needed. |
+| [`ui-iteration-loop`](rules/ui-iteration-loop/RULE.md) | ui-project | Compare rendered work with the reference, then iterate on observed gaps. |
+| [`output-brevity`](rules/output-brevity/RULE.md) | personal | Lead with the answer. Honor exact output constraints. |
+| [`tool-proactivity`](rules/tool-proactivity/RULE.md) | personal | Use a tool when it adds value within the authorized scope. |
 | [`browser-session-hygiene`](rules/browser-session-hygiene/RULE.md) | personal | Close agent-opened browser tabs at task end; signed-in browsing stays read-only; chrome-devtools autoConnect vs Playwright per job |
 | [`business-doc-standards`](rules/business-doc-standards/RULE.md) | personal | Business/funding docs for a non-business founder: textbook voice, audience currency, verified sources, archived citations, reading guide |
-| [`no-reread-files`](rules/no-reread-files/RULE.md) | personal | Trust in-session memory; re-read only on actual change |
+| [`no-reread-files`](rules/no-reread-files/RULE.md) | personal | Reuse reliable context. Refresh affected details when evidence changes. |
 | [`chinese-output`](rules/chinese-output/RULE.md) | personal | Final user-facing output in Chinese; intermediate stays English |
 | [`bilingual-docs`](rules/bilingual-docs/RULE.md) | optional | `NAME.md` + `NAME.zh.md` convention for human-facing docs |
 | [`commit-discipline`](rules/commit-discipline/RULE.md) | always | Every commit MUST follow conventional commit format; install `.git/hooks/commit-msg` |
-| [`end-of-turn-marker`](rules/end-of-turn-marker/RULE.md) | personal | End every turn with `[END:FINAL]` / `[END:WAIT]` / `[END:NEEDS_USER]` |
-| [`always-on-verification`](rules/always-on-verification/RULE.md) | research-pkg | Auto-invoke `code-verifier` + `research-critic` before any results claim |
-| [`autorun-mode`](rules/autorun-mode/RULE.md) | personal | Higher-autonomy cadence + multi-pass review + branch hygiene |
-| [`multi-round-redesign`](rules/multi-round-redesign/RULE.md) | ui-project | N-round UI redesign with date-stamped outputs + discipline |
+| [`end-of-turn-marker`](rules/end-of-turn-marker/RULE.md) | personal | Optional workflow marker. Omit it for exact output. |
+| [`always-on-verification`](rules/always-on-verification/RULE.md) | research-pkg | Verify claims with relevant checks. Look for alternative explanations of research conclusions. |
+| [`autorun-mode`](rules/autorun-mode/RULE.md) | personal | Continue authorized work through verification, without automatic publishing or configuration changes. |
+| [`multi-round-redesign`](rules/multi-round-redesign/RULE.md) | ui-project | Choose iterations using measured gaps and the user’s requested scope. |
 | [`latex-edit-policy`](rules/latex-edit-policy/RULE.md) | research-pkg | Hard fixes direct; content edits comment-don't-delete |
 
 ## Reusable skills
 
-The local Codex activator installs the tested 20-skill user set. The plugin can also expose compatible top-level wrappers. Claude Code keeps using its source skills under `skills/general/`; Codex reads full skill instructions only when a description matches or the user invokes one explicitly.
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27 -->
+The 24 Codex user links and 25 plugin entries share 23 names. On a fresh installation, [choose one channel](USAGE.md#codex-local-activation) to avoid duplicates. Claude Code and OpenCode continue to use the shared sources.
 
 | Skill | Auto-load | Purpose |
 |---|---|---|
@@ -175,23 +179,26 @@ The local Codex activator installs the tested 20-skill user set. The plugin can 
 | [`figma-authoring-constraints`](skills/figma-authoring-constraints/SKILL.md) | — | The 20 Figma-side authoring constraints (variables/tokens, auto layout, components/variants, naming, Dev Mode/Code Connect, no raster placeholders) that make a design cleanly code-able |
 | [`general`](skills/general/SKILL.md) | — | Source catalog index — maps Claude source skills to Codex wrappers |
 
-## Hooks (8: 5 Claude + 3 Codex)
+## Hooks
 
-The first three have both Claude Code and Codex implementations; the two frontend/security hooks are Claude-side.
+See the [inventory](INVENTORY.md#hooks) for eight registered recipes and the optional Claude override. Three commands have Codex adapters.
 
 | Hook | Agent | Event | What it does |
 |---|---|---|---|
-| **ruff format** | Claude | PostToolUse (Write|Edit) | Auto-format `*.py` with ruff |
-| | Codex | PostToolUse (Edit|Write|apply_patch) | Same — runs `ruff format` + `ruff check --fix` |
-| **jq validate** | Claude | PostToolUse (Write|Edit) | Block if invalid JSON written to `*/locales/*` or `*/data/*` |
-| | Codex | PostToolUse (Edit|Write|apply_patch) | Same — emits `decision: "block"` on invalid JSON |
-| **review-gate** | Claude | Stop | Audit uncommitted changes at session end, warn if on protected branch |
-| | Codex | Stop | Same — checks git status, recent destructive ops, protected branches, always emits summary |
-| **typecheck-on-edit** | Claude | PostToolUse (Write|Edit) | After a `.ts(x)` edit: prettier + `tsc --noEmit`; type errors **exit 2** and block the turn (Figma→code spine) |
+| **ruff format** | Claude | PostToolUse (Write, Edit) | Auto-format `*.py` with ruff |
+| | Codex | PostToolUse | Local Ruff checks with a syntax fallback. Formatting and fixes require explicit flags. |
+| **jq validate** | Claude | PostToolUse (Write, Edit) | Block if invalid JSON written to `*/locales/*` or `*/data/*` |
+| | Codex | PostToolUse | Give a fixed local warning for invalid JSON under data or locales. |
+| **review-gate** | Claude | UserPromptSubmit, PostToolUse, Stop | Clear interrupted state, remind after an edit and check locally at Stop. |
+| | Codex | PreToolUse, PostToolUse, Stop | Track code changes for this turn and review the edit batch. |
+| **typecheck-on-edit** | Claude | PostToolUse (Write, Edit) | After a `.ts(x)` edit: prettier + `tsc --noEmit`; type errors **exit 2** and block the turn (Figma→code spine) |
 | **block-env-read** | Claude | PreToolUse (Read) | Deny reading `.env` / `.env.*` so secrets never enter the transcript (exit 2) |
 | **ssh-guard** | Claude | PreToolUse (Bash) | Block SSH username-probing — a 2nd distinct `user@host` in a burst — the pattern that trips fail2ban and IP-bans you (exit 2) |
+| **task-ledger** | Claude | Stop + UserPromptSubmit | Check active work and accept explicit summaries. |
+| **memory-supervisor** | Claude | Stop | Opt in to activity counts. |
 
-**How review-gate works:** On session end (Stop event), the hook checks for uncommitted changes, recent destructive git operations, and whether you're on a protected branch. It always emits a status message — even when clean. This ensures you never end a session without knowing what's pending.
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27 -->
+Default review does not start a new conversation turn. See [coverage and limits](docs/ADAPTIVE_RELEASE.md#review-boundaries).
 
 ## Recommendations (18 lists)
 
@@ -240,8 +247,8 @@ Minimal-but-complete starters.
 ```mermaid
 graph TD
     subgraph "agent-harness Repository"
-        CC[".claude-plugin/<br/>plugin.json<br/><br/>hooks/ (3 recipes)<br/>skills/general/ (7 src)<br/>setup/init-…"]
-        CX[".codex-plugin/<br/>plugin.json<br/><br/>user hooks (3 commands)<br/>20 skill links<br/>4 custom agents"]
+        CC[".claude-plugin/<br/>plugin.json<br/><br/>hooks/ (8 recipes)<br/>skills/general/ (11 src)<br/>setup/init-…"]
+        CX[".codex-plugin/<br/>plugin.json<br/><br/>user hooks (3 commands)<br/>24 skill links<br/>4 custom agents"]
         SHARED["rules/ (15+)<br/>recommendations/ (17)<br/>tooling/ (3)<br/>templates/ (2)"]
     end
 
@@ -300,7 +307,7 @@ See [`docs/CONTRIBUTING.md`](docs/CONTRIBUTING.md) for formal specs, inventory-s
 | P12 | 2026-07-08 | Multi-agent rename (agent-harness), review-gate Stop hook, visual-verify for non-vision models, code-verifier auto-load, commit discipline enforcement |
 | P13 | 2026-07-14 | Codex runtime reconciliation: reproducible 20-skill install, user hooks, custom Agents, model tiers, Admin-installed and MCP auth semantics |
 
-**Total surface:** 15+ rules, a tested 20-skill Codex user set, dual-agent hooks, 17 recommendation lists, 3 tooling templates, 2 project templates, bilingual docs, and separate plugin manifests.
+**Total surface:** 15+ rules, a tested 24-skill Codex user set, dual-agent hooks, 17 recommendation lists, 3 tooling templates, 2 project templates, bilingual docs, and separate plugin manifests.
 
 ## Contributing
 

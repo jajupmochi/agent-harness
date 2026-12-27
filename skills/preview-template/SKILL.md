@@ -1,7 +1,10 @@
 ---
 name: preview-template
-description: Start or identify the local preview environment from Codex. Use for UI, docs, static site, Vite, Next.js, Storybook, MkDocs, or visual verification workflows.
+description: "Find and start the project's local preview when the user needs a running application."
 ---
+
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27 -->
+Resolve this skill directory to its real path before opening sibling files.
 
 # preview-template
 

@@ -1,7 +1,10 @@
 ---
 name: autoresearch-toolfinder
-description: Find the right autonomous-research or research-agent tool from Codex using the source agent-harness autoresearch-toolfinder skill. Use when choosing, comparing, or setting up autoresearch tools, AI-scientist systems, research-agent loops, platform ports, or evaluation harnesses.
+description: "Search the local index when choosing a research automation tool or evaluation framework."
 ---
+
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27 -->
+Resolve this skill directory to its real path before opening sibling files.
 
 # autoresearch-toolfinder
 

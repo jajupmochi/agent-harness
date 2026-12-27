@@ -1,20 +1,44 @@
 {
   "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "^Bash$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "./scripts/codex_review_gate.sh",
+            "timeout": 8,
+            "statusMessage": "Checking the scope of a possible edit"
+          }
+        ]
+      }
+    ],
     "PostToolUse": [
       {
-        "matcher": "Edit|Write|apply_patch",
+        "matcher": "^(Edit|Write|apply_patch)$",
         "hooks": [
           {
             "type": "command",
             "command": "./scripts/codex_ruff_format_on_edit.sh",
             "timeout": 30,
-            "statusMessage": "Formatting Python with ruff"
+            "statusMessage": "Checking Python locally with Ruff"
           },
           {
             "type": "command",
             "command": "./scripts/codex_jq_validate_json.sh",
             "timeout": 30,
-            "statusMessage": "Validating JSON"
+            "statusMessage": "Checking edited JSON locally"
+          }
+        ]
+      },
+      {
+        "matcher": "^(Bash|apply_patch|Edit|Write)$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "./scripts/codex_review_gate.sh",
+            "timeout": 8,
+            "statusMessage": "Checking changed code"
           }
         ]
       }

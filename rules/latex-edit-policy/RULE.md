@@ -26,7 +26,8 @@ When modifying ANY LaTeX source (`.tex`, `.sty`, `.cls`, `.bib`, etc.), distingu
 - **Hard fixes** — apply by direct replacement / deletion, **no backup needed**: compile errors, syntax errors, typos, punctuation, whitespace, malformed or duplicated commands, broken refs / labels / citations.
 - **Soft edits** — any change to *content* (rewording a word / phrase / sentence / paragraph, restructuring, shortening, replacing wording, or removing a sentence / paragraph): **do NOT delete the original. Comment it out** (`%` line comments, or a commented block) and place the new version immediately adjacent (normally right below).
 
-The commented original is an inline backup for future restoration, comparison, or partial revert.
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27 -->
+The commented original is an inline backup for future restoration, comparison, or partial revert. During a wording edit compare the active replacement separately from its backup. Check equations, number and unit pairings, escaped percent signs, citations and cross references against the original. Preserve all text outside the requested range.
 
 ## Hard fixes vs soft edits
 
@@ -47,9 +48,10 @@ When unsure whether a change is hard or soft: **treat it as soft** (comment-don'
 
 Place the commented original immediately adjacent to the replacement (normally right above the new version), tagged with a short dated marker:
 
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27 -->
 ```latex
-% [orig 2026-05-21] We show that our method improves retrieval by a large margin.
-We demonstrate that our method lifts mAP by 1.8 pp over the Chamfer baseline.
+% [orig 2026-12-27] We observed a decrease of 5\% in the error for $x_i$ (Fig.~\ref{fig:b}).
+We observed a 5\% decrease in the error for $x_i$ (Fig.~\ref{fig:b}).
 ```
 
 For a multi-line block:

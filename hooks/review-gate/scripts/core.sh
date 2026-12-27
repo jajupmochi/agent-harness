@@ -7,6 +7,7 @@
 #   RG_STATE_DIR  dir holding "$RG_SID.{changed,rounds,reviewed}"  (required)
 #   RG_SID        session id                                       (default: nosess)
 #   RG_MAX_ROUNDS loop guard                                       (default: 3)
+#   RG_REVIEW_FORMAT=legacy adds the optional detailed presentation template
 # Contract:
 #   - If a review IS needed this turn, prints the STRUCTURED MARKDOWN report to STDOUT and exits 0.
 #   - If NO review is needed (nothing changed / stale flag / max-rounds / already lint-clean+reviewed),
@@ -27,42 +28,50 @@ now="$(date +%s)"; mt="$(stat -c %Y "$log" 2>/dev/null || echo "$now")"
 files="$(sort -u "$log" 2>/dev/null | while IFS= read -r f; do
   [ -f "$f" ] || continue
   case "$f" in
-    *.py|*.js|*.jsx|*.ts|*.tsx|*.sh|*.bash|*.go|*.rs|*.java|*.rb|*.c|*.cc|*.cpp|*.h|*.hpp|*.lua|*.php) printf '%s\n' "$f" ;;
+    *.py|*.js|*.mjs|*.cjs|*.jsx|*.ts|*.tsx|*.sh|*.bash|*.go|*.rs|*.java|*.rb|*.c|*.cc|*.cpp|*.h|*.hpp|*.lua|*.php) printf '%s\n' "$f" ;;
   esac
 done)"
 [ -n "$files" ] || { : > "$log"; rm -f "$rnd" "$rev"; exit 0; }
 
 rounds="$(cat "$rnd" 2>/dev/null)"; case "$rounds" in ''|*[!0-9]*) rounds=0;; esac
 if [ "$rounds" -ge "$MAX_ROUNDS" ]; then
-  printf '[review-gate] max review rounds (%s) reached; allowing stop. Review these manually:\n%s\n' \
-    "$MAX_ROUNDS" "$(printf '%s' "$files" | sed 's/^/  /')" >&2
+  # AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27
+  printf '[review-gate] max review rounds reached. Review pending changes manually.\n' >&2
   : > "$log"; rm -f "$rnd" "$rev"; exit 0
 fi
 
-# --- deterministic checks (only tools that exist); build MD lines + a failure flag
+# AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27
+# Never let a project's Ruff configuration apply fixes during a Stop check.
+# The brief identifies each tool and outcome. Source excerpts remain local.
+unset RUFF_OUTPUT_FILE RUFF_CACHE_DIR RUFF_CONFIG
 lint_md=""; lint_fail=0
 while IFS= read -r f; do
   [ -n "$f" ] || continue
   case "$f" in
     *.py)
-      command -v ruff >/dev/null 2>&1 || continue
-      o="$(ruff check "$f" 2>&1)"
-      if [ $? -ne 0 ]; then lint_fail=1; lint_md="$lint_md
-  - FAIL \`ruff\` $f:
-\`\`\`
-$o
-\`\`\`"; else lint_md="$lint_md
-  - ok \`ruff\` $f"; fi ;;
+      if command -v ruff >/dev/null 2>&1; then
+        tool=ruff
+        ruff check --isolated --no-cache --no-fix --no-unsafe-fixes -- "$f" >/dev/null 2>&1
+        status=$?
+      elif command -v python3 >/dev/null 2>&1; then
+        tool="Python syntax only"
+        python3 -I -c 'import sys; compile(sys.stdin.buffer.read(), "<edit>", "exec")' \
+          < "$f" >/dev/null 2>&1
+        status=$?
+      else
+        continue
+      fi ;;
     *.sh|*.bash)
       command -v shellcheck >/dev/null 2>&1 || continue
-      o="$(shellcheck -S error "$f" 2>&1)"
-      if [ $? -ne 0 ]; then lint_fail=1; lint_md="$lint_md
-  - FAIL \`shellcheck\` $f:
-\`\`\`
-$o
-\`\`\`"; else lint_md="$lint_md
-  - ok \`shellcheck\` $f"; fi ;;
+      tool=shellcheck
+      shellcheck -S error -- "$f" >/dev/null 2>&1
+      status=$? ;;
+    *) continue ;;
   esac
+  result=ok
+  if [ "$status" -ne 0 ]; then lint_fail=1; result=FAIL; fi
+  lint_md="$lint_md
+  - $result \`$tool\` $f"
 done <<EOF
 $files
 EOF
@@ -124,16 +133,21 @@ if [ "$lint_fail" -ne 0 ]; then
 **Deterministic checks FAILED — fix first (see FAIL lines above).**"
 fi
 
+# AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27
+# Keep every check above independent of the user-facing presentation.
 reason="$reason
 
-**ORDER MATTERS. When this gate fires, the review comes BEFORE the turn summary.**
+Complete every applicable check before replying. Fix verified issues and rerun the relevant tests.
+Support claims with actual evidence. Identify unresolved risks and avoid claiming unverified success.
+The user's exact output takes priority over presentation templates. For patch only, translation only
+or another precise format, perform the review and return only the requested content.
+Otherwise report material findings, verification and remaining risks concisely."
 
-Do not write a turn summary in the message that triggers this gate. Say what you did in a line or two and
-leave the summary for afterwards. Then in THIS message: present the review first, and follow it with the
-FULL turn summary, the complete one, not a shortened recap of a summary already given. The old shape
-(summary, then review, then a thinner summary) makes the reader read the turn twice.
+if [ "${RG_REVIEW_FORMAT:-}" = legacy ]; then
+  reason="$reason
 
-You can tell in advance that this gate will fire: it fires on any turn that wrote or edited a code file.
+Optional legacy layout. Use the following section only when the user permits a detailed report.
+Skip the entire section for exact output. The review itself remains mandatory.
 
 **Present your review IN CHINESE** (unless the project is English-language), in its own block.
 
@@ -202,6 +216,7 @@ Body shape between the generated rules:
     2. …
 
 先修真实问题再收尾。(review-gate 每个改代码的回合都跑,不可跳过。)"
+fi
 
 # Delivery split. The brief above is INSTRUCTIONS FOR THE MODEL, but a Stop hook's reason string is
 # rendered verbatim into the user's terminal, so sending the whole thing that way dumps ~3KB of internal
@@ -209,8 +224,8 @@ Body shape between the generated rules:
 # CLI, splicing one form's tail into the next, which is what makes the dump look corrupted.
 #
 # With RG_BRIEF_FILE set, the brief goes to that file and stdout carries a short pointer to it. Enforcement
-# is untouched: the caller still blocks on non-empty stdout. With it unset the previous behaviour is byte
-# for byte identical, so the Codex and opencode shims keep working until they opt in.
+# is untouched: the caller still blocks on non-empty stdout. Without a brief file
+# the Codex and OpenCode shims receive the same review instructions inline.
 #
 # If the write fails we fall back to the full inline brief. Losing the review would be a worse outcome
 # than a noisy transcript, so the failure mode degrades toward MORE enforcement, not less.
@@ -220,8 +235,8 @@ if [ -n "${RG_BRIEF_FILE:-}" ] \
   nfiles="$(printf '%s' "$files" | grep -c . 2>/dev/null || echo 0)"
   printf '## review-gate: review required — %s changed file(s)\n\n' "$nfiles"
   printf 'Read the full brief and follow it:\n\n    %s\n\n' "$RG_BRIEF_FILE"
-  printf 'It lists the changed files, the %s review forms, and the required output format.\n' "$nforms"
-  printf 'Present the review in Chinese in its own `━`-fenced block. Fix real problems before finishing.\n'
+  # AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27
+  printf 'Complete the %s review forms and fix verified issues. Preserve the user-requested exact output.\n' "$nforms"
   exit 0
 fi
 

@@ -1,10 +1,9 @@
 ---
 name: agent-update-watcher
-description: Use to keep up with the fast-moving agent ecosystem (new/updated CLIs, plugins, skills) WITHOUT burning tokens on constant checks. Declares the sources to watch in a config, checks them only when a minimum interval has elapsed, and reports ONLY what actually changed vs the recorded version — you then decide whether to adopt.
-policy:
-  allow_implicit_invocation: true
+description: "Check installed agents or skills against trusted version snapshots when an update review is requested."
 ---
 
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27 -->
 # agent-update-watcher
 
 Overhaul task 6. New agent plugins/skills/CLIs appear constantly; checking them every turn wastes tokens and

@@ -21,6 +21,10 @@ const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), "deployhooks-"));
 
 // 1. The inventory is read from the manifest, and every entry exists on disk.
 const hooks = inventoryHooks();
+// AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27
+// A broad install must never add the Claude Stop override to mandatory review setups.
+assert(!hooks.includes("hooks/needs-user-stop"), "Keep needs-user-stop outside bulk deployment");
+ok("the optional Stop override requires a separate, deliberate choice");
 assert(hooks.length >= 5, `expected the real hook inventory, got ${hooks.length}`);
 for (const rel of hooks) assert(fs.existsSync(path.join(REPO_ROOT, rel)), `${rel} exists`);
 ok(`inventory: ${hooks.length} hooks, all present on disk`);

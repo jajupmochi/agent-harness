@@ -185,6 +185,19 @@ def t_jargon_positive():
     assert hits[0]["rule"] == "B6" and hits[0]["level"] == "warning", hits
 
 
+# AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27
+def t_provenance_keeps_visible_jargon_and_secret_checks():
+    """A hidden model ID is metadata. Visible acronyms and hidden credentials must still surface."""
+    marker = "<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27 -->"
+    rc, data = _lint(_plain(marker), "generic")
+    assert rc == 0 and not _of(data, "undefined-jargon"), data["findings"]
+    _, data = _lint(_plain(marker + " The GPT model is available."), "generic")
+    hits = _of(data, "undefined-jargon")
+    assert len(hits) == 1 and "GPT" in hits[0]["message"], hits
+    rc, data = _lint(_plain(marker.replace("GPT-6", "password: hunter2hunter2")), "generic")
+    assert rc == 2 and _of(data, "secrets"), data["findings"]
+
+
 def t_jargon_negative():
     forms = [
         "The ETL (extract, transform, load) job runs nightly.",
@@ -370,6 +383,7 @@ TESTS = [
     ("bare references detected (B4)", t_bare_refs_positive),
     ("bare references: linked and code-spanned do not fire", t_bare_refs_negative),
     ("undefined jargon detected (B6, rank 1)", t_jargon_positive),
+    ("model metadata is hidden but prose and credentials remain checked", t_provenance_keeps_visible_jargon_and_secret_checks),
     ("undefined jargon: glossed and stoplisted do not fire", t_jargon_negative),
     ("missing mermaid diagram detected (B5)", t_diagram_positive),
     ("missing mermaid: only for the types that need one", t_diagram_negative),

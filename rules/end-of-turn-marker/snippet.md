@@ -1,27 +1,4 @@
-## End-of-turn STOP identifier
+## Optional completion markers
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27 -->
 
-Every turn's final user-facing line MUST end with one of three markers on its own line:
-
-- **`[END:FINAL]`** — Task / session fully complete. No further autonomous work pending. Waiting for a new user instruction.
-- **`[END:WAIT]`** — Turn ends but background work continues (cluster jobs, monitors, `run_in_background` tasks, subagents). User is auto-notified when the background event fires. Specify what's being awaited in one short clause before the marker.
-- **`[END:NEEDS_USER]`** — Turn ends because input / decision / authorisation is required from the user before you can proceed. Specify the question before the marker.
-
-Examples:
-
-```
-4-fold ensemble committed. Paper draft updated.
-
-[END:FINAL]
-```
-
-```
-Cluster SFT job 3690151 running, ETA ~12h. Monitor armed.
-
-[END:WAIT]
-```
-
-```
-Migration to v3 schema would drop column `x`. Confirm OK to proceed?
-
-[END:NEEDS_USER]
-```
+Use a status token only when the user or an active integration requests one. Exact output takes priority. A final answer should say what is available, what remains and any decision needed.

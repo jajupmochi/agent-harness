@@ -15,7 +15,9 @@ _spec.loader.exec_module(mem)
 def _run(argv, stdin=""):
     import sys
     old = sys.stdin
-    sys.stdin = io.StringIO(stdin)
+    # AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27
+    # Adapt synthetic recall fixtures to the same short summary schema as the CLI.
+    sys.stdin = io.StringIO("Change: " + stdin if argv[0] == "record" else stdin)
     buf = io.StringIO()
     try:
         with redirect_stdout(buf):
@@ -29,14 +31,14 @@ def run():
     with tempfile.TemporaryDirectory() as root:
         base = ["--root", root, "--project", "demo"]
 
-        # 1. record two rounds -> deterministic ids + files exist + verbatim body preserved
+        # 1. record two rounds -> deterministic ids + files exist + summary preserved
         rc, out = _run(["record", *base, "--kind", "Research", "--title", "survey memory SOTA",
-                        "--keywords", "memory, sota", "--ts", "2026-07-10"], stdin="raw notes: Zep, MemWalker\n")
+                        "--keywords", "memory, sota", "--ts", "2026-07-10"], stdin="surveyed Zep, MemWalker\n")
         assert rc == 0, "record exit"
         p1 = out.strip()
         assert os.path.basename(p1) == "0001-research.md", f"id/kind slug, got {p1}"
         body = open(p1, encoding="utf-8").read()
-        assert "raw notes: Zep, MemWalker" in body, "verbatim body preserved"
+        assert "surveyed Zep, MemWalker" in body, "summary preserved"
         assert "id: 0001" in body and "kind: research" in body and "ts: 2026-07-10" in body
 
         rc, out = _run(["record", *base, "--kind", "design", "--title", "flywheel schema",

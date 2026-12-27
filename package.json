@@ -1,6 +1,6 @@
 {
   "name": "agent-harness",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Curated Claude Code configuration: workflow rules, skills, hooks, plugin recommendations, tooling preferences, and project templates. Run /init-agent-config in any project to scaffold it.",
   "bin": {
     "agent-harness": "./bin/install.js",
@@ -31,6 +31,12 @@
   ],
   "files": [
     "bin/",
+    "commands/",
+    "AGENTS.md",
+    ".agents/skills/new-rule/",
+    ".agents/skills/new-hook/",
+    ".agents/skills/new-skill/",
+    ".agents/skills/publish/",
     "rules/",
     "skills/",
     "hooks/",
@@ -62,6 +68,7 @@
     "build": "node build.mjs",
     "check:manifests": "node build.mjs --check",
     "test:projection": "node adapters/test-projection.mjs",
+    "test:opencode-v2": "node --test adapters/opencode-v2/review-gate.test.mjs",
     "test:opencode-review": "node .opencode/plugin/review-gate.test.mjs",
     "test:deploy-skills": "node bin/deploy-skills.test.mjs",
     "test:rule-activation": "node bin/rule-activation.test.mjs",
@@ -72,7 +79,7 @@
     "test:codex-install": "node scripts/install-codex-local.test.js",
     "deploy:skills": "node bin/deploy-skills.mjs",
     "install:codex": "node scripts/install-codex-local.js",
-    "verify:codex": "node scripts/verify-codex-adapter.js && node scripts/test_resolve_model.mjs && node scripts/install-codex-local.test.js && bash scripts/test_codex_ruff_format_on_edit.sh && bash scripts/test_codex_review_gate.sh",
+    "verify:codex": "node scripts/verify-codex-adapter.js && node scripts/test_resolve_model.mjs && node scripts/install-codex-local.test.js && bash scripts/test_codex_ruff_format_on_edit.sh && bash scripts/test_codex_jq_validate_json.sh && bash scripts/test_codex_review_gate.sh",
     "activate:codex": "node scripts/install-codex-local.js",
     "update:codex": "node scripts/codex-update-safe.js",
     "repair:codex-update": "node scripts/codex-update-safe.js --repair-cache",
@@ -82,6 +89,18 @@
     "test:capability-receipt": "node bin/capability-receipt.test.mjs",
     "test:statsbar": "bash hooks/review-gate/scripts/test_statsbar.sh",
     "test:deploy-hooks": "node bin/deploy-hooks.test.mjs",
-    "deploy:hooks": "node bin/deploy-hooks.mjs"
+    "deploy:hooks": "node bin/deploy-hooks.mjs",
+    "test:scaffolding": "python3 scripts/test_scaffold_policy.py && python3 scripts/test_skill_bodies.py && python3 scripts/test_harness_sync_policy.py",
+    "test:instructions": "python3 scripts/test_instruction_delivery.py",
+    "probe:hooks": "python3 -I hooks/review-gate/scripts/test_codex_runtime.py",
+    "probe:instructions": "python3 scripts/test_instruction_delivery.py --host",
+    "probe:reviewer": "python3 scripts/test_codex_reviewer.py",
+    "probe:resume": "python3 scripts/test_codex_resume.py",
+    "probe:skills": "python3 scripts/test_codex_skill_discovery.py",
+    "test:semantic": "node --test scripts/semantic-eval.test.mjs",
+    "test:needs-user-stop": "node --test hooks/needs-user-stop/needs-user-stop.test.mjs",
+    "test:memory": "python3 skills/memory-flywheel/scripts/test_mem.py && python3 skills/memory-flywheel/scripts/test_mem_eval.py && python3 skills/memory-flywheel/scripts/test_supervise.py && python3 skills/memory-flywheel/scripts/test_privacy.py",
+    "test:doccheck": "python3 skills/doc-writing/scripts/test_doccheck.py",
+    "test:portability": "python3 scripts/test_export_skill_sample.py"
   }
 }

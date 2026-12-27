@@ -1,11 +1,12 @@
 ---
 name: research-critic
-description: Use AT EVERY RESEARCH STEP (hypothesis design, experiment setup, result interpretation, conclusion writing) to challenge soundness BEFORE committing the step. Catches confirmation bias, p-hacking, leakage, weak baselines, ungrounded claims, ad-hoc thresholds, survivorship bias. Apply automatically whenever about to write a paper claim, design an ablation, interpret a number, or update a results doc. Pairs with code-verifier (which audits artifact authenticity).
+description: Check scientific judgments about hypotheses, experiments, comparisons, ablations and conclusions for bias, leakage and unsupported claims. Skip copy editing, translation alone and incidental mentions of research terms.
 ---
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27 -->
 
 # /research-critic
 
-Adversarial review of the inferential chain BEFORE a claim is published.
+> Test whether a scientific conclusion follows from the evidence.
 
 ## Master TOC
 
@@ -19,24 +20,20 @@ Adversarial review of the inferential chain BEFORE a claim is published.
 - [Companion](#companion)
 
 ## Core principle
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27 -->
 
-A real experiment can still be *interpreted* wrongly. Numbers don't speak for themselves — they require a chain of inference from {data, method, comparison} to {claim}. **Each link is a place to lie to yourself.** This skill challenges each link adversarially before the claim is published.
+Trace a claim to its data, design and comparison. Try to disprove the interpretation before strengthening it. Preserve the supported result, including unfavorable observations.
 
 ## When to invoke
 
-Before ANY of:
+Use these checks when designing a study, interpreting an experiment or evaluating a paper claim. A local polish or exact translation that preserves a supplied claim needs no research audit.
 
-- Writing a result line in a paper draft / RESULTS.md
-- Closing an experiment ticket as "done"
-- Adding a number to a table or figure
-- Saying "our method beats X" or "our method matches Y"
-- Concluding from an ablation
-- Committing a "headline" milestone in git
-- Sharing results with a collaborator / advisor
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27 -->
+Open the [experiment audit](references/experiment-audit.md) only when reviewing experimental settings, preparing a costly run, or resolving disputed evidence or an apparent absence. Resolve the link relative to this skill file.
 
 ## The Six-Question Audit
 
-Run all six. Each `NO` answer is a STOP — fix before claiming.
+Check each applicable question. Narrow or withdraw unsupported claims. Keep the review internal unless the user requests it or a problem affects the answer.
 
 ### Q1. Is the hypothesis falsifiable?
 
@@ -48,141 +45,73 @@ Run all six. Each `NO` answer is a STOP — fix before claiming.
 **Red flags**: vague verbs (`improves`, `outperforms`, `works`); no specific magnitude; no specific dataset / metric / comparator.
 
 ### Q2. Does the experiment design test the hypothesis?
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27 -->
 
-Check that:
-
-- Independent variable changes ONLY the thing under test
-- All other knobs (seed, encoder checkpoint, pool, split, threshold, normalisation) are matched between conditions
-- Dependent variable measures what the claim says (mAP vs recall@1 vs precision are different)
-- Sample size sufficient for the claimed effect size
-
-**Common breaks**:
-
-- "Method A: 60%, Method B: 65%" but A used 4 folds and B used 1 fold → not comparable
-- "Cross-domain transfer X%" but no in-domain baseline at SAME pool size → ambiguous denominator
-- "Our method works at scale" tested only on 200 samples
-- "Multi-seed × narrow-TTA helps" but no anti-control (variants may anti-compound)
+Identify the intervention, comparator, endpoint and unit of analysis. Distinguish the effect of a complete pipeline from the effect of one component. A comparison between two pipelines can establish a difference under the observed conditions. Attributing it to one component requires evidence that isolates that component.
 
 ### Q3. Is the comparison fair?
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27 -->
 
-| Fair | Unfair |
-|---|---|
-| Same pool, same metric, same code path, only the *named* knob differs | Old baseline number from a different setup |
-| Both numbers from runs in this commit | One from prior paper, one from new code |
-| Statistical test acknowledges variance | "X > Y by 0.1 pp" claimed as a win with σ ≈ 1 pp |
+Compare the same evaluation population, splits, denominator, units, metrics and relevant resource limits. Two runs of the same code can use different test data. A published baseline may be comparable if the protocol matches. Identify mismatches explicitly and limit the comparison accordingly.
 
-**Anti-pattern: "free improvement" trap.** If method B looks better than A "for free", check whether B was tuned (knob search) while A was the first config tried. Random initialization can give 1-2 pp swings; tuning B but not A is unfair.
+**Check the tuning budget.** If method B looks better than A, check whether B was tuned while A was the first configuration tried. Assess variability from the actual runs.
 
 ### Q4. Could the result be explained by leakage / artifact?
 
-Audit:
-
-- Training set ∩ Test set must be empty (string identity ok; semantic identity not enough — e.g. same writer in train and test still leaks)
-- Validation set used to tune hyperparams must be held out from test-set metrics
-- Per-class evaluation: are test classes ever seen during training? (Closed-vocab vs open-vocab)
-- For ranking metrics: is the ranking model trained on the same query-relevance signal it's evaluated on?
-- For cross-domain transfer: truly never exposed to eval domain? (Including via pretrained weights.)
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27 -->
+Check separation at the level the claim requires. Different records can share a subject, site, author or time window. A test of transfer to new sites needs held-out sites. Check preprocessing, pretraining exposure, tuning, checkpoint choices and repeated access to test labels. Distinguish a demonstrated leak from a risk that still needs checking.
 
 ### Q5. Is the conclusion proportional to the evidence?
 
-| Conclusion | Evidence required |
-|---|---|
-| ✅ "Method X +A pp over Y (N-fold paired test, p<0.05)" | N-fold mean+std, paired test |
-| ⚠ "X is the best alignment method" | Tested vs Chamfer & TPS; not vs ICP, RANSAC, all alternatives |
-| ❌ "X solves task T" | Single benchmark only |
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27 -->
+For a statistical claim, check the reported test, unit of replication, uncertainty and any multiplicity correction the design requires. Folds with overlapping training samples may yield dependent estimates. Do not assume a universal threshold or infer equivalence from a small or nonsignificant difference. Preserve reported statistical language during simple edits.
 
-**Rules of thumb**:
-
-- 1 dataset → "we observe on X"
-- 2-3 datasets → "we observe across X, Y, Z"
-- 4+ datasets with diverse properties → "generalises" (still hedge: under conditions Z)
-- Never: "solves", "best", "universal" without proof of impossibility for alternatives
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27 -->
+Scope the finding to the tested populations and conditions. A dataset count cannot establish generalization. Four samples drawn from one site can share the same bias. Report both gains and losses, matched to their subjects, units and baselines. Distinguish a measured association from an assumed cause.
 
 ### Q6. Does the result survive plausible alternative explanations?
 
-For each headline claim, list at least TWO alternative explanations and rule them out:
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27 -->
+Seek a counterexample that would change the conclusion. Compare complete alternatives under the same conditions. An unresolved mechanism limits causal attribution, even when the joint observation stands. For a challenge without new evidence, recompute and follow the evidence. When revising a judgment, identify the observation or mistake that changed it.
 
-```
-Claim: "Cross-domain transfer is 79.2%"
-
-Alt 1: "Maybe pretrained encoder is doing all the work, not the alignment module"
-  Rule out: Run with raw baseline → if comparable, alignment adds nothing
-  Status: ✅ raw is 12%, with alignment 13.3% → adds 1.3pp
-
-Alt 2: "Maybe transfer ratio is high because in-domain reference is also poor"
-  Rule out: Check absolute in-domain numbers
-  Status: ⚠ in-domain is 16.8% → ratio high partly because BOTH are low; reframe
-
-Alt 3: "Maybe noise — single training run"
-  Rule out: Multi-seed
-  Status: ❌ only 1 seed. Caveat the claim or rerun.
-```
-
-If ANY alt is not ruled out, the claim is over-stated.
+For example, a high transfer ratio can reflect a low reference score. Check both absolute scores, their denominators and the same baseline without the proposed component before inferring effective transfer. Keep the observed ratio if verified.
 
 ## Anti-bias checklist
 
-Applies to every result line:
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27 -->
+Use the applicable items for a research assessment. Keep unknowns explicit. Never invent missing details to complete the list.
 
-- [ ] Pre-registered prediction? (or at least: designed before seeing data?)
-- [ ] All conditions disclosed, not just winners
-- [ ] Effect size given, not just "significant"
-- [ ] Variance / std reported
-- [ ] Random seed disclosure (multi-seed if practical)
-- [ ] Baseline strength documented (not a strawman)
-- [ ] Code + data available for replication (commit hash, data version)
-- [ ] Ablation isolates each contributing component
+1. Distinguish predictions made before seeing data from exploratory findings.
+2. Check all conditions, including losses, and compare to relevant baselines.
+3. Check effect size, variability and sensitivity to random seeds where appropriate.
+4. For replication, record code and data versions in the requested artifact.
+5. For component claims, verify that the comparison isolates each attributed effect.
 
 ## Output format when critic flags an issue
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27 -->
 
-```
-[RESEARCH CRITIC — FLAG]
-
-Question: Q<N>. <question summary>
-Claim under audit:
-  "<exact wording from draft / table / commit>"
-
-Issue:
-  <which assumption is violated or unverified>
-
-Evidence needed to support claim:
-  - <experiment / number / control>
-  - <experiment / number / control>
-
-Conservative restatement (if claim cannot be fully supported):
-  "<weaker but defensible claim>"
-
-Action:
-  [ ] Run additional experiment: <command>
-  [ ] OR weaken claim and proceed
-```
+If a review is requested, identify the affected claim, the evidence gap and the smallest distinguishing check. Offer a supported restatement when useful. When drafting, return the requested text and keep any material factual query separate if permitted. Do not add an audit template or launch extra experiments by default.
 
 ## Quick check (single line)
 
-Before pasting any number into a paper / RESULTS.md / commit:
-
-> "Can I defend this number against an adversarial reviewer who knows
->  the field, the data, and my code? If not — what's missing?"
-
-If the answer involves wishful thinking ("they probably won't ask", "reviewers usually accept this", "it's standard"), STOP. Fix or weaken.
+Can a reader trace this number to its source, reconstruct the comparison and distinguish the observation from its interpretation?
 
 ## Anti-rationalisation
 
 | Excuse | Reality |
 |---|---|
 | "It's the trend that matters" | Then claim the trend, not the number |
-| "Reviewers won't notice" | They will |
+| "Reviewers won't notice" | The conclusion still needs evidence |
 | "Standard in the field" | Standard ≠ correct |
 | "Just for this draft" | Drafts ossify into papers |
-| "It's only 0.1 pp" | Then say "no difference" |
+| "It's only 0.1 pp" | Report the observed difference. Assess uncertainty and practical relevance separately. |
 | "Pool size doesn't matter much" | Then test it |
-| "Run another seed later" | Run it now or hedge now |
+| "Run another seed later" | Report the evidence available now. Separate planned runs from completed ones. |
 
 ## Companion
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27 -->
 
-- `code-verifier` — audits artifact authenticity (Layer 1-3). Use BEFORE this skill (genuine artifact, then check inferential chain).
-- `always-on-verification` rule (in this lib) — when to invoke both.
-- The `superpowers:requesting-code-review` skill complements with external review of the code path producing the numbers.
+Use `code-verifier` to check artifacts when claiming a run or calculation succeeded. For a hypothesis or a question about supplied observations, identify the evidence used without implying independent replication.
 
 ## Provenance
 

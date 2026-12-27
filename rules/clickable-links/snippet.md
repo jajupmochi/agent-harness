@@ -1,0 +1,6 @@
+## Mandatory visible full paths for local files
+<!-- AI-Provenance: tool=Codex CLI 0.172.0; model=unknown; effort=unknown; date=2026-11-30 -->
+
+凡向我指出本地文件或目录，无论哪个项目、哪个会话、哪个代理，都必须把可直接复制的完整绝对路径写在回复里。每个文件单独给全，保留原始空格和文件名。
+
+Across all projects and sessions, every agent and subagent must show the complete, directly copyable absolute path of each local file or directory it points the user to in chat, progress updates, handoffs and upload instructions. Start at the filesystem root (or the full drive or network root on Windows) and include every directory and the exact filename. A filename, relative path, tilde, variable, ellipsis, shared prefix or short link label alone does not satisfy this rule. Where clickable links work, use the full path as the visible link text or place the full literal path on its own line next to the link. For paths containing spaces, preserve all spaces and give the unescaped full path on its own line for copying. For multiple items, repeat each complete path. Verify the location of existing files before delivery. Apply this in private instructions to the user; keep local machine paths out of public or external materials and preserve portable relative links within repositories.

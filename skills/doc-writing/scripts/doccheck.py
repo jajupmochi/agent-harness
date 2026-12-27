@@ -124,7 +124,10 @@ class Doc:
             refs = RAW_URL_RE.sub(_blank, refs)
             if REF_DEF_RE.match(ln):
                 refs = " " * len(ln)
-            jarg = LINK_TARGET_RE.sub(_blank, code)          # keep link text, drop the target
+            # AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27
+            # Mask single-line provenance in prose only. check_secrets reads the original lines.
+            jarg = re.sub(r"<!--\s*AI-Provenance:.*?-->", _blank, code)
+            jarg = LINK_TARGET_RE.sub(_blank, jarg)          # keep link text, drop the target
             jarg = RAW_URL_RE.sub(_blank, AUTOLINK_RE.sub(_blank, jarg))
             jarg = FILE_RE.sub(_blank, PATH_RE.sub(_blank, jarg))  # a filename is not jargon
             self.mask_code.append(code)

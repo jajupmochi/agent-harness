@@ -21,6 +21,9 @@ rationale: Output exists to be understood by the human reading it, not by the mo
 - [Self-check](#self-check)
 
 ## Rule
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27 -->
+
+Honor the requested output format first. For a single sentence, translation, patch or field value, give only that deliverable. For an ordinary question, lead with the answer and add evidence or a next step only when useful.
 
 Everything the user reads, both chat replies and written documents, must read like a person wrote it for another person. Use complete, natural sentences. Group structured or comparative information into tables or short, clearly separated paragraphs. Do not pack many facts into one cramped line of fragments, slashes, and parentheses. Use your own judgment about where a short phrase helps and where it hurts, rather than applying one compressed style to everything.
 
@@ -55,7 +58,8 @@ The test: if a person would have to stop and decode it, rewrite it into a senten
 
 ## Prefer tables and short paragraphs
 
-For anything structured or comparative, default to a table. Tables beat prose for a set of options and their trade-offs, before-and-after, the status of several items at once, pros and cons, or a plan with steps. Keep ordinary prose in short paragraphs of two to four sentences rather than one large block.
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27 -->
+Use a table when it helps readers compare options, trade-offs or status. A single sentence may be enough.
 
 ## Relationship to output-brevity
 

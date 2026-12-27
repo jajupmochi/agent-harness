@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+// AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27
+const { spawnSync } = require("node:child_process");
 const fs = require("fs");
 const path = require("path");
 
@@ -43,8 +45,8 @@ function validateManifest() {
       errors.push(`plugin manifest missing ${field}`);
     }
   }
-  if (manifest.skills !== "./skills/") {
-    errors.push("plugin manifest skills must be ./skills/");
+  if (!Array.isArray(manifest.skills) || !manifest.skills.length) {
+    errors.push("plugin manifest must list skill directories");
   }
   const iface = manifest.interface || {};
   for (const field of ["displayName", "shortDescription", "longDescription", "developerName", "category", "capabilities", "defaultPrompt"]) {
@@ -54,48 +56,12 @@ function validateManifest() {
   }
 }
 
-function parseFrontmatter(contents) {
-  if (!contents.startsWith("---\n")) {
-    return null;
-  }
-  const end = contents.indexOf("\n---", 4);
-  if (end === -1) {
-    return null;
-  }
-  const frontmatter = {};
-  for (const line of contents.slice(4, end).split("\n")) {
-    const match = /^([A-Za-z0-9_-]+):\s*(.*)$/.exec(line);
-    if (match) {
-      frontmatter[match[1]] = match[2].replace(/^"|"$/g, "");
-    }
-  }
-  return frontmatter;
-}
-
+// AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27
 function validateSkills() {
-  const skillsRoot = path.join(repoRoot, "skills");
-  const entries = fs.readdirSync(skillsRoot, { withFileTypes: true });
-  for (const entry of entries) {
-    if (!entry.isDirectory() || entry.name.startsWith(".")) {
-      continue;
-    }
-    const skillPath = path.join(skillsRoot, entry.name, "SKILL.md");
-    if (!fs.existsSync(skillPath)) {
-      errors.push(`skills/${entry.name} is missing SKILL.md`);
-      continue;
-    }
-    const frontmatter = parseFrontmatter(fs.readFileSync(skillPath, "utf8"));
-    if (!frontmatter) {
-      errors.push(`skills/${entry.name}/SKILL.md has invalid frontmatter`);
-      continue;
-    }
-    if (!frontmatter.name) {
-      errors.push(`skills/${entry.name}/SKILL.md missing name`);
-    }
-    if (!frontmatter.description) {
-      errors.push(`skills/${entry.name}/SKILL.md missing description`);
-    }
-  }
+  const run = spawnSync("python3", [path.join(repoRoot, "scripts", "test_skill_metadata.py")],
+    { cwd: repoRoot, stdio: "inherit" });
+  if (run.error) throw run.error;
+  if (run.status !== 0) errors.push("skill metadata or reference validation failed");
 }
 
 function validateHooks() {
@@ -135,13 +101,6 @@ function main() {
   if (!installer.includes('installation: "INSTALLED_BY_DEFAULT"')) {
     errors.push("install-codex-local.js must set marketplace policy.installation to INSTALLED_BY_DEFAULT");
   }
-  if (!installer.includes('"system-cleanup"')) {
-    errors.push("install-codex-local.js must install the system-cleanup wrapper skill");
-  }
-  if (!installer.includes('"autoresearch-toolfinder"')) {
-    errors.push("install-codex-local.js must install the autoresearch-toolfinder wrapper skill");
-  }
-
   if (errors.length > 0) {
     console.error("Codex adapter verification failed:");
     for (const error of errors) {

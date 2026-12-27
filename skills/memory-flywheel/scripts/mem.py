@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# memory-flywheel · version: 0.1.0
+# AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27
 """Deterministic core of the agent memory flywheel (WS-B, tasks 3/4/5).
 
 The LLM is a COMPONENT, not the core: recording, indexing, and keyword recall are pure, deterministic
@@ -8,14 +8,14 @@ code (grep-friendly plain files) — the model only writes the round *content* a
 Storage layout (per project, under --root, default `.agent-memory/`):
 
     <root>/<project>/
-        rounds/NNNN-<kind>.md    one file per recorded round: YAML-ish frontmatter + VERBATIM body
+        rounds/NNNN-<kind>.md    one file per recorded round: frontmatter and a short handoff
         INDEX.md                 coarse progressive-disclosure layer: a table of all rounds (id/kind/title/keywords)
 
 Progressive disclosure: read INDEX.md first (cheap, coarse); open only the round files recall points at.
 Recall is keyword-grep over frontmatter + body, ranked by match count — works with native grep too.
 
 CLI:
-    mem.py record --project P --kind K --title T [--keywords a,b] [--ts YYYY-MM-DD] [--root R]   (body on stdin)
+    mem.py record --project P --kind K --title T [--keywords a,b] [--ts YYYY-MM-DD] [--root R]   (Decision/Evidence/Change/Next lines on stdin)
     mem.py index  --project P [--root R]
     mem.py recall --project P --query "term term" [--root R] [--top N]
 
@@ -36,7 +36,10 @@ def _root(args):
     return args.root or os.environ.get("AGENT_MEMORY_ROOT") or ".agent-memory"
 
 
+# AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27
 def _proj_dir(args):
+    if args.project in ("", ".", "..") or "/" in args.project or "\\" in args.project:
+        raise ValueError("project must be a single directory name")
     return os.path.join(_root(args), args.project)
 
 
@@ -82,27 +85,60 @@ def _round_files(args):
     rd = _rounds_dir(args)
     if not os.path.isdir(rd):
         return []
-    return sorted(os.path.join(rd, f) for f in os.listdir(rd) if f.endswith(".md"))
+    return sorted(entry.path for entry in os.scandir(rd)
+                  if entry.name.endswith(".md") and entry.is_file(follow_symlinks=False))
 
 
-def cmd_record(args):
-    body = sys.stdin.read()
+# AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27
+# Guard against accidental pastes. A short field still needs human review for private content.
+_PRIVATE = re.compile(
+    r"(?i)(?:\b(?:gh[pousr]_|github_pat_|sk-(?:proj-)?|AKIA)[a-z0-9_-]{6,}|"
+    r"-----BEGIN [^-]*PRIVATE KEY|\bbearer\s+\S+|"
+    r"(?:password|passwd|secret|api[_-]?key|token|authorization)\s*[\"']?\s*[:=]|"
+    r"(?:/home/|/Users/|/mnt/|[a-z]:[\\/]Users[\\/])|\S+@\S+\.\S+|"
+    r"\b(?:user|assistant|reasoning|thinking|system)\s*:|<think(?:ing)?>)"
+)
+_FIELDS = re.compile(r"(Decision|Evidence|Change|Next|决定|证据|变更|下一步)[:：] *\S.*", re.I)
+
+
+def _validate_summary(args, body, ts):
+    lines = body.splitlines()
+    if not 1 <= len(lines) <= 4 or not all(_FIELDS.fullmatch(line) for line in lines):
+        raise ValueError("use one to four short Decision:, Evidence:, Change: or Next: lines")
+    for item in [args.project, args.title, args.kind, args.keywords or "", ts, *lines]:
+        if len(item) > 240 or not item.isprintable() or _PRIVATE.search(item):
+            raise ValueError("remove sensitive data, control characters and long fields before recording")
+
+
+def _check_storage(args):
+    project = _proj_dir(args)
+    if any(os.path.islink(p) for p in (_root(args), project, _rounds_dir(args), os.path.join(project, "INDEX.md"))):
+        raise ValueError("linked memory storage is unsupported")
+
+
+def cmd_record(args, *, body=None):
+    if body is None:
+        body = sys.stdin.read(1025)
     ts = args.ts or datetime.date.today().isoformat()
+    _validate_summary(args, body, ts)
+    _check_storage(args)
     rid = _next_id(args)
     kind = re.sub(r"[^a-z0-9-]", "-", args.kind.lower())
-    os.makedirs(_rounds_dir(args), exist_ok=True)
+    os.makedirs(_proj_dir(args), mode=0o700, exist_ok=True)
+    os.makedirs(_rounds_dir(args), mode=0o700, exist_ok=True)
     kws = _parse_kw(args.keywords)
     fm = (
         "---\n"
         f"id: {rid:04d}\n"
         f"kind: {kind}\n"
+        "format: summary-v1\n"
         f"title: {args.title}\n"
         f"ts: {ts}\n"
         f"keywords: [{', '.join(kws)}]\n"
         "---\n"
     )
     path = os.path.join(_rounds_dir(args), f"{rid:04d}-{kind}.md")
-    with open(path, "w", encoding="utf-8") as f:
+    with open(path, "x", encoding="utf-8", opener=_private_file) as f:
         f.write(fm + body)
     cmd_index(args)  # keep the coarse layer current
     print(path)
@@ -114,11 +150,21 @@ def _cell(v):
     return str(v).replace("\\", "\\\\").replace("|", "\\|").replace("\n", " ").strip()
 
 
+# AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27
+def _private_file(path, flags):
+    return os.open(path, flags, 0o600)
+
+
 def cmd_index(args):
+    _check_storage(args)
     os.makedirs(_proj_dir(args), exist_ok=True)
     rows = []
     for p in _round_files(args):
         fm, _ = _split_fm(_read(p))
+        # The old supervisor derived its title and keywords from the conversation.
+        # Keep old files available to explicit recall without duplicating them in new indexes.
+        if fm.get("format") != "summary-v1":
+            fm = {"id": _path_id(p) or "", "kind": "legacy", "title": "Earlier note"}
         rows.append(fm)
     out = [f"# Memory index — {args.project}", "", f"{len(rows)} round(s). Read this coarse layer first; open only the round files recall points at.", ""]
     if rows:
@@ -127,7 +173,7 @@ def cmd_index(args):
             kw = ", ".join(r.get("keywords", [])) if isinstance(r.get("keywords"), list) else (r.get("keywords") or "")
             out.append(f"| {_cell(r.get('id',''))} | {_cell(r.get('kind',''))} | {_cell(r.get('title',''))} | {_cell(kw)} |")
     idx = os.path.join(_proj_dir(args), "INDEX.md")
-    with open(idx, "w", encoding="utf-8") as f:
+    with open(idx, "w", encoding="utf-8", opener=_private_file) as f:
         f.write("\n".join(out) + "\n")
     return 0
 
@@ -264,7 +310,11 @@ def main(argv=None):
             s.add_argument("--from", dest="from_id", required=True, help="source round id")
             s.add_argument("--to", dest="to_id", required=True, help="target round id")
     args = ap.parse_args(argv)
-    return {"record": cmd_record, "index": cmd_index, "recall": cmd_recall, "link": cmd_link}[args.cmd](args)
+    # AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27
+    try:
+        return {"record": cmd_record, "index": cmd_index, "recall": cmd_recall, "link": cmd_link}[args.cmd](args)
+    except ValueError as exc:
+        ap.error(str(exc))
 
 
 if __name__ == "__main__":

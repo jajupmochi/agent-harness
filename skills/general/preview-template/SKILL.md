@@ -1,8 +1,9 @@
 ---
 name: preview-template
-description: Start the local dev server / preview environment for this project. Customize per project type. Use when iterating on UI or before visual verification.
+description: "Find and start the project's local preview when the user needs a running application."
 ---
 
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27 -->
 # /preview
 
 Start the local dev server for this project.

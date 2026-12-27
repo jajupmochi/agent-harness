@@ -1,36 +1,24 @@
-// .opencode/plugin/review-gate.js — opencode review-gate plugin.
-// On session idle, runs the SHARED review-gate core.sh (the SAME 12-form logic Claude & Codex use) over
-// the project's git changes and surfaces the review. The heavy lifting is in lib/run-core.mjs (unit-tested
-// without opencode; see review-gate.test.mjs).
-//
-// The opencode plugin/hook API wiring below follows opencode.ai/docs (a plugin returns hook handlers; the
-// `event` handler receives session events such as `session.idle`). It is intentionally DEFENSIVE — every
-// path is guarded so an API mismatch degrades to a NO-OP and can never break an opencode session.
-// TODO(verify): confirm the event name + the surfacing call against a real opencode install.
+// AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27
+// OpenCode idle events are advisory. Keep the full review local and return it
+// to hosts that consume the hook result. Never start a model or chat turn.
+import { homedir } from "node:os";
 import { join } from "node:path";
 import { runReviewCore } from "./lib/run-core.mjs";
 
 export const ReviewGate = async (ctx = {}) => {
   const repoRoot = ctx.directory || ctx.project?.path || process.cwd();
-  const coreSh = join(repoRoot, "hooks", "review-gate", "scripts", "core.sh");
-  const stateDir = join(process.env.HOME || repoRoot, ".opencode", "review-state");
-
   return {
     event: async ({ event } = {}) => {
+      if (event?.type !== "session.idle") return;
       try {
-        if (!event || event.type !== "session.idle") return undefined;
-        const sid = String(event.sessionID || event.session_id || "opencode").replace(/[^A-Za-z0-9._-]/g, "_");
-        const { review, block } = runReviewCore({ repoRoot, coreSh, stateDir, sid });
-        if (!review) return undefined;
-        const text = review + "\n\n(review-gate: opencode — present findings, then finish.)";
-        try {
-          await ctx.client?.session?.message?.({ text });
-        } catch {
-          console.error(text);
-        }
-        return block ? { block: true, reason: review } : undefined;
+        const stateDir = join(homedir(), ".opencode", "review-state");
+        const sid = event.properties?.sessionID || event.sessionID || event.session_id || "opencode";
+        const { review, block } = runReviewCore({ repoRoot, stateDir, sid });
+        if (!block) return;
+        console.warn("[review-gate] Review required. Check changed code, tests and evidence before finishing.");
+        return { block: true, reason: review };
       } catch {
-        return undefined; // never break the session
+        console.warn("[review-gate] Idle hook failed. Review changes manually.");
       }
     },
   };

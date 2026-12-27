@@ -1,10 +1,9 @@
 ---
 name: claude-desktop-sessions
-description: Use when Claude Code sessions started in the terminal CLI don't appear in the Claude Desktop app's Code tab, when you want to hand a running CLI session to Desktop (and reach it from the phone via Remote Control), or when asked to "import/migrate my CLI sessions into the desktop app". Registers existing sessions in Desktop's sidebar by writing its per-session registry files, which point at the transcript store both apps already share — no transcript is copied or modified. Lists candidates numbered so you can import a chosen subset.
-policy:
-  allow_implicit_invocation: true
+description: "Diagnose Claude CLI sessions missing in Desktop. Migrate session indexes only on explicit request."
 ---
 
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27 -->
 # claude-desktop-sessions
 
 Surface terminal-CLI Claude Code sessions in the **Claude Desktop** app's **Code** tab, and hand a
@@ -31,7 +30,7 @@ its gate function returns a hard `false`, so the command is hidden for everyone 
 Writing the registry file is the working alternative.
 
 The encoded-cwd directory name is the cwd with every non-`[a-zA-Z0-9]` character replaced by `-`
-(e.g. `/media/user/New Volume1/projects/2026.04.29_agent_rules` →
+(e.g. `/volumes/example/New Volume1/projects/2026.04.29_agent_rules` →
 `-media-user-New-Volume1-projects-2026-04-29-agent-rules`). The tool reads the real cwd from inside
 the transcript rather than trying to reverse this lossy encoding.
 

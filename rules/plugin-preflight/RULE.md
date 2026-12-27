@@ -1,55 +1,25 @@
 ---
 name: plugin-preflight
-description: Verify a plugin / skill / slash command / MCP tool is installed AND not deprecated before invoking it. Show the verification before firing.
+description: "Check capabilities before relying on them."
 scope: universal
-rationale: Invoking a non-existent or deprecated tool wastes a round-trip and produces confusing errors. A 1-line preflight check is cheap insurance and gives the user a chance to veto.
+rationale: "Check capabilities before relying on them."
 ---
 
-# plugin-preflight
+# Plugin preflight
 
-> Verify a plugin / skill / slash command / MCP tool is installed and not deprecated before invoking it.
+> Check capabilities before relying on them.
+
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27 -->
 
 ## Master TOC
 
-- [Rule](#rule)
-- [Why](#why)
-- [How to apply](#how-to-apply)
-- [Format](#format)
-- [Exception](#exception)
+- [Guidance](#guidance)
+- [Checks](#checks)
 
-## Rule
+## Guidance
 
-Before invoking ANY plugin command, slash command, MCP tool, or skill that you have NOT used in the current session, you MUST:
+Verify a tool's availability, arguments and permissions when uncertain. Do not print an inventory before routine work. Honor the user's explicit choice and disclose missing capabilities or consequential substitutions.
 
-1. Verify the plugin / skill / command is **installed** in the current environment (check the available-skills list, run `claude plugin list` / `which <cmd>` / equivalent).
-2. Verify the command is **not deprecated** (look for "deprecated" / "use X instead" markers in its description).
-3. Show the user the verification output (one short line is enough — e.g. `✓ impeccable plugin found, /impeccable not deprecated`).
-4. Only then invoke it.
+## Checks
 
-If verification fails (missing / deprecated / unclear required args), STOP and tell the user — do NOT silently fall back to a different tool or guess.
-
-## Why
-
-Failure modes prevented:
-
-- Calling a slash command that's been renamed
-- Invoking a deprecated skill that quietly does nothing or warns mid-tool-call
-- Calling a plugin that was uninstalled but still cached in memory
-- Wasting a tool-call quota on something that won't work
-
-## How to apply
-
-- ANY first-time-this-session invocation of a `/`-command, `Skill` tool, MCP tool, or plugin command
-- DOES NOT apply to: tools defined at the top of the session prompt (Bash, Read, Edit, Write, etc.) — those are always present
-- Cache the verification result for the session — once verified, don't re-verify
-
-## Format
-
-```
-✓ <plugin-name> plugin found, /<command> not deprecated
-[invoke the command]
-```
-
-## Exception
-
-Tools you have already successfully invoked in the current session don't need re-verification (cache the result for the session).
+A configured service may be unavailable or unauthenticated. A registered skill may never load. Verify the result at the layer needed by the claim. Avoid installing dependencies or changing accounts for a simple question.

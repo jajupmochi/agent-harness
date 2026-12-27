@@ -79,7 +79,7 @@
       "id": "research-critic",
       "label": "Six-question audit of a research claim",
       "enforcement": "advisory",
-      "expect_when": "the turn states a comparative or empirical result",
+      "expect_when": "the task calls for scientific judgment about a hypothesis, design or conclusion, beyond copying or polishing text",
       "signatures": [
         {
           "kind": "skill",
@@ -95,7 +95,7 @@
       "id": "doc-writing",
       "label": "Document preferences + doccheck linter",
       "enforcement": "advisory",
-      "expect_when": "the turn writes or edits a human-facing document",
+      "expect_when": "the task drafts or edits project documentation, a paper or a proposal, excluding ordinary email, resumes, translation alone and code comments",
       "signatures": [
         {
           "kind": "skill",
@@ -159,7 +159,7 @@
       "id": "harness-feedback",
       "label": "Harness mismatch filed for later repair",
       "enforcement": "advisory",
-      "expect_when": "a harness feature was skipped because native ability was better",
+      "expect_when": "a reviewed, sanitized feedback note has been requested",
       "signatures": [
         {
           "kind": "bash",
@@ -183,7 +183,7 @@
       "id": "end-of-turn-marker",
       "label": "Turn ends with an explicit state marker",
       "enforcement": "advisory",
-      "expect_when": "every turn",
+      "expect_when": "only when the user or an active workflow explicitly requires this format",
       "signatures": [
         {
           "kind": "text",

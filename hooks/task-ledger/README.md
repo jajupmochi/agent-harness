@@ -32,7 +32,7 @@ a round is finished.
 
 | Piece | Event | What it does |
 |---|---|---|
-| `scripts/capture.sh` | `UserPromptSubmit` | Appends every mid-round user prompt to the ledger's Inbox, before the agent has a chance to forget it. |
+| `scripts/capture.sh` | `UserPromptSubmit` | Accepts only an explicit, short, sanitized `ledger: summary` or `记账： summary` during an open round. Normal prompts cause no ledger writes. |
 | `scripts/gate.sh` | `Stop` | Runs `ledger.py check`. While any task is open, any task is marked done without evidence, or any inbox item is untriaged, it returns `{"decision":"block"}` and the round continues. |
 | `scripts/ledger.py` | CLI | Reads and writes the document. Also generates sub-agent briefs, so a handoff is generated rather than remembered. |
 
@@ -77,10 +77,26 @@ Lives at `.agent/ledger/<round-id>.md`, with `.agent/ledger/ACTIVE` naming the c
   > also make the docs bilingual
 ```
 
-`verbatim` is the requirement of record. It is what `ledger.py brief` hands a sub-agent, and where the
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27 -->
+Only include wording explicitly approved for sharing in `--verbatim`. Keep private drafts, credentials and chat transcripts out of the ledger. A prefix filter cannot detect every sensitive value. Store a minimal decision, evidence location and next action instead. The nearest repository boundary wins over an enclosing ledger.
+
+When explicitly supplied, `verbatim` is the requirement of record. It is what `ledger.py brief` hands a sub-agent, and where the
 brief and a paraphrase disagree, the verbatim text wins.
 
 ## Commands
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27 -->
+
+When [Claude Code provides a session ID](https://code.claude.com/docs/en/env-vars),
+`open` binds the round to that session. Other callers can supply `TL_SESSION_ID`
+in their process environment. The ID must match the host hook event. Only its
+SHA-256 digest enters the document and retry file name. This is routing metadata,
+not an access control mechanism. Do not use a credential as the session ID.
+
+The project has one active pointer. Resume the owning session to finish or close
+its round before starting a different one. Another session cannot replace the
+pointer, append an inbox item or inherit that round's Stop checks. Legacy rounds
+and manual rounds opened without an ID stay project wide. The independent code
+review gate still applies.
 
 ```bash
 L=~/.claude/hooks/task-ledger/ledger.py
@@ -126,8 +142,8 @@ to that file rather than a code change — which is what lets this keep pace as 
 budget: they are the user's own words and the bar for being finished. `detail` and `siblings` go first
 when context is tight.
 
-Codex needs its own shim because its Stop hook speaks `{continue, stopReason, systemMessage}` rather than
-`{decision}`. See `scripts/codex_task_ledger.sh`.
+The Stop adapter here emits the Claude Code hook schema. The Codex installer
+does not register this ledger hook.
 
 ## Composing with review-gate
 
@@ -138,6 +154,6 @@ whether the round is finished. They answer different questions and neither super
 ## Tests
 
 ```bash
-python3 scripts/test_ledger.py   # 16 tests — parsing, transitions, fail-loud, profiles
-bash    scripts/test_hooks.sh    # 11 tests — the decision JSON, capture, loop guard, fail-closed
+python3 scripts/test_ledger.py   # parsing, transitions, project boundaries and profiles
+bash    scripts/test_hooks.sh    # Stop decisions, explicit capture, session isolation and retry guard
 ```

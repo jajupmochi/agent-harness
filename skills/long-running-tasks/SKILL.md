@@ -1,7 +1,10 @@
 ---
 name: long-running-tasks
-description: Manage long-running commands and multi-step work in Codex. Use when a task may exceed normal turn time, needs a dev server, watcher, training run, crawl, benchmark, or repeated polling.
+description: "Coordinate a long job with a specific completion condition, resumable state or a monitoring need."
 ---
+
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27 -->
+Resolve this skill directory to its real path before opening sibling files.
 
 # long-running-tasks
 

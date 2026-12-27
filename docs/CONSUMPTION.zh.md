@@ -1,77 +1,31 @@
-# 消费方式（Consumption）
-
-> 在下游项目里使用本库的三种方式。在 `setup/init-agent-config` 时选定，或混用。
-
 > **语言：** [English](CONSUMPTION.md) | 中文
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27 -->
 
-## Master TOC
+# 使用 Harness
 
-- [方式 A：Raw URL 引用](#方式-araw-url-引用)
-- [方式 B：本地 clone + @ imports](#方式-b本地-clone--imports)
-- [方式 C：作为 Plugin 安装](#方式-c作为-plugin-安装)
-- [对比](#对比)
-- [混用](#混用)
+[指令](#指令) · [技能](#技能) · [验证](#验证)
 
-## 方式 A：Raw URL 引用
+## 指令
 
-项目的 `CLAUDE.md` 加入类似这样的行：
+项目约束放在项目内。长期偏好由[共享源](../adapters/manifest.source.json)选取 10 个片段。在可信源码根目录分别预演两个目标。
 
-```markdown
-@https://raw.githubusercontent.com/jajupmochi/agent-harness/main/rules/pre-edit-confirmation/snippet.md
-@https://raw.githubusercontent.com/jajupmochi/agent-harness/main/rules/phased-planning/snippet.md
+```sh
+node bin/rule-activation.mjs --agent codex --profile adaptive --apply --dry-run
+node bin/rule-activation.mjs --agent claude --profile adaptive --apply --dry-run
 ```
 
-**优点：** 永远是最新（规则更新立即生效）、不用 clone、容易被发现（Claude 直接跟链接走）、零本地配置。
+先备份预演指出的文件，检查现有生成区和区外冲突。需要分阶段、编辑前确认时选 `strict`。核对后，去掉 `--dry-run` 仅更新标记范围。命令会记住模式，迁移旧版生成区必须明确选择。目标不存在时新建。遇到覆盖文件、标记残缺或配置路径含软链接时先人工检查。Claude 配置目录下的 `agent-harness-rule-activation.ignore` 每行一个要排除的规则名，两个目标共用。
 
-**缺点：** session 启动需要联网；引用多了有 rate-limit 风险；本地覆盖不易（需 fork）。
+也可以用 [Claude 本地导入](https://code.claude.com/docs/en/memory)引用已审核的片段。若本机路径匹配，可写 `@~/.claude/agent-harness/rules/output-brevity/snippet.md`。不要重复注入，也不要把远程原始网址当成验证过的本地导入。核对用户和项目规则目录中是否另有同类规则。
 
-## 方式 B：本地 clone + @ imports
+[OpenCode](https://opencode.ai/docs/instructions/) 按项目加载指令。生成的 `opencode.json` 只列明确的相对路径，在其他项目要合并能从目标位置解析的路径，或使用经核对的项目指令。检查命令只验证仓库投影。需要严格模式时在目标项目明确要求逐步确认。
 
-一次性：
+## 技能
 
-```bash
-git clone https://github.com/jajupmochi/agent-harness.git ~/.claude/agent-harness
-```
+选一个 [Codex 发现渠道](../USAGE.zh.md#codex-本地激活)。用户链接指向当前源码，插件用缓存。仅处于可用状态的插件仍需安装。用 `codex plugin list --available --json` 核对实际市场标识。含 Claude 专属钩子注册的目录不适合用作 Codex 插件。角色和钩子需独立核对，不假定会随源码或发布自动更新。
 
-然后在项目 `CLAUDE.md`（或全局 `~/.claude/CLAUDE.md`）：
+## 验证
 
-```markdown
-@~/.claude/agent-harness/rules/pre-edit-confirmation/snippet.md
-```
+执行 `node bin/rule-activation.mjs --agent codex --check`。查 Claude 时将 `codex` 换为 `claude`。加 `--verbose` 查看规则名。生成区缺失、过期或存在 Codex 全局覆盖时检查会失败。在无敏感信息的测试项目核对项目指令链和实际请求。偏好变化后新开线程，恢复旧线程可能同时带入新旧版本。复现实验与限制见[审计](strategy/AUDIT_REPORT_2026-12-27.zh.md)。
 
-**优点：** session 启动更快（无网络）、离线可用、本地易覆盖（直接改 clone 出的文件）、可 pin 到具体 commit/tag。
-
-**缺点：** 手动 `git pull` 才更新；本地改了又忘的话会和 upstream 不同步。
-
-## 方式 C：作为 Plugin 安装
-
-Phase 10 交付 `.claude-plugin/plugin.json` 后：
-
-```bash
-/plugin install jajupmochi/agent-harness
-```
-
-**优点：** 最原生——安装技能直接作为 `/init-agent-config` 斜杠命令；自动注册选定的 rules / hooks / skills；marketplace 管更新。
-
-**缺点：** 只有 Phase 10 之后才能用；多了一层间接，调试"这条规则从哪来"多一步。
-
-## 对比
-
-| 维度 | A：Raw URL | B：本地 clone | C：Plugin |
-|---|---|---|---|
-| Session 启动联网 | 需要 | 不需要 | 部分 |
-| 更新机制 | 自动（live） | `git pull` | `/plugin update` |
-| 本地覆盖 | 需 fork | 改 clone | 需 fork |
-| 安装技能挂为 `/` 命令 | 不可 | 部分（手动调） | 可 |
-| 当前可用（Phase 1） | 是 | 是 | 暂不可 |
-| Pin 版本 | URL 里写死 | `git checkout <tag>` | plugin 版本号 |
-
-## 混用
-
-可以组合。常见模式：
-
-- **全局** `~/.claude/CLAUDE.md` 用 **方式 B**（clone），稳定且离线可用。
-- **项目级** `CLAUDE.md` 用 **方式 A**（raw URL）只引入项目相关子集（比如只要 static-site 那部分）。
-- Phase C 上线后，把一个或两个换成 Plugin 形式获得斜杠命令体验。
-
-`setup/init-agent-config` 技能（Phase 8）会根据用户偏好把对应形式写进新项目的 `CLAUDE.md`。
+回退前对比现有生成区与刚安装的版本。若生成区未发生后续修改，只从备份恢复这部分，保留其他段落、后续编辑和原来的技能链接。新建文件只有在仍与生成结果完全一致时才可移除。

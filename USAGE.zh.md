@@ -113,19 +113,38 @@ ln -s ~/.claude/agent-harness/setup/init-agent-config ~/.claude/skills/init-agen
 
 ### Codex 本地激活
 
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27 -->
+
+先在仓库根目录执行 `node scripts/install-codex-local.js --dry-run`。预演不写文件。安装器保留不同内容、失效链接和同名目录，跳过有软链接的父目录。遇到 `skip` 时，按提示检查相应路径。注册市场条目不能证明插件已启用。
+
+新环境需要单一来源时，用 `--links-only` 或 `--plugin-only`。两者都不安装指令、钩子或角色，也不移除旧来源。默认完整安装保留两个来源。[Codex 会列出同名技能](https://learn.chatgpt.com/docs/build-skills)，并存时按实际路径选择。插件缓存可能落后于工作树。
+
+| 入口 | 用户链接 | 插件 |
+|---|---|---|
+| `doc-writing`、`task-orchestrator`、`end-of-turn-marker` | 直接指向顶层技能 | 同一来源 |
+| `linux-freeze-triage` | `skills/general/linux-freeze-triage` | 同一来源 |
+| `init-agent-config` | 保留 Claude 项目初始化入口 | 略过，Codex 初始化用 `init-codex-config` |
+| `agent-harness-general`、`claude-desktop-sessions` | 不额外创建链接 | 保留目录索引与桌面助手 |
+| `autopilot` | 保留带脚本的共享源 | 通过 Codex 包装层读取共享源 |
+
+以前写死的 20 个链接遗漏了表格前两行的四项。现在安装器和插件共用一份映射。插件逐个列出目录，避免递归加载十对同名源技能与包装层。使用 Codex 时，`autopilot`、`end-of-turn-marker` 和 `verify-visual` 需要显式调用。其他技能可以成为候选，是否选用取决于模型。
+
+`npm run verify:codex` 需要 Python 3 及 PyYAML 检查元数据。可另跑 `python3 scripts/test_codex_skill_discovery.py`，用 Codex CLI 的 [skills/list](https://learn.chatgpt.com/docs/app-server) 和临时回环服务检查技能目录、普通请求中的候选项与显式注入。这个测试使用本地模拟响应，不测试模型选择效果。
+
 Codex 使用的发现位置和 Claude Code 不同。这个路径不会改动 `~/.claude` 或 Claude 插件安装。
 
+以下完整安装命令只适用于已核对且不带 Claude 插件专属钩子注册的源码根目录。新环境若只用插件，先执行 `node scripts/install-codex-local.js --plugin-only --dry-run`，确认后去掉 `--dry-run` 登记，再执行 `codex plugin list --available --json`。仅登记未启用时，按实际标识安装，例如 `codex plugin add agent-harness@personal`。已有环境先核对缓存和链接，避免重复。
+
 ```bash
-cd ~/.claude/agent-harness
 npm run verify:codex
 npm run activate:codex
 ```
 
 安装脚本会：
 
-1. 把经过实测的 20 个用户技能软链到 `~/.agents/skills/`。
+1. 把经过实测的 24 个用户技能软链到 `~/.agents/skills/`。
 2. 把本仓库软链到 `~/plugins/agent-harness`。
-3. 用 `INSTALLED_BY_DEFAULT` 创建或更新 `~/.agents/plugins/marketplace.json`。
+3. 为新条目指定 `INSTALLED_BY_DEFAULT`。已有同名冲突会保留，并提示跳过。
 4. 安装精简的 `~/.codex/AGENTS.md`；除非使用 `--force`，不会覆盖不同内容。
 5. 把三条 hook 命令渲染成绝对路径，写到 `~/.codex/hooks.json`。
 6. 把四个自定义 Agent 配置安装到 `~/.codex/agents/`。

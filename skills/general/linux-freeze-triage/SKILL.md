@@ -1,8 +1,9 @@
 ---
 name: linux-freeze-triage
-description: Use when a Linux desktop/laptop goes black-screen, frozen, or unresponsive (often after idle, or when running a GPU/video app like Zoom/Chrome), and you must find the REAL cause instead of guessing. Covers ruling out suspend/sleep, NVIDIA driver kernel-vs-userspace version mismatch from auto-upgrades, OOM meltdowns, PCIe link errors, and DPMS/display-wake hangs. Bundles a near-zero-cost watchdog to capture the next freeze and a read-only diagnostic battery. Apply before recommending any fix for a freeze/black-screen.
+description: "Diagnose Linux freezes and black screens using read-only evidence before suggesting a fix."
 ---
 
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27 -->
 # /linux-freeze-triage
 
 Find the real cause of a Linux freeze / black-screen by evidence, not by guessing from the symptom.

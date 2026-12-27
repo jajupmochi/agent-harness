@@ -1,7 +1,10 @@
 ---
 name: verify-template
-description: Run project verification from Codex before claiming work is done. Use before marking a phase complete, opening a PR, or saying tests/lint/build pass.
+description: "Find project checks and reproduce CI locally for release readiness or a broad regression review."
 ---
+
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27 -->
+Resolve this skill directory to its real path before opening sibling files.
 
 # verify-template
 

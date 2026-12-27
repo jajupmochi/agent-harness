@@ -1,56 +1,44 @@
 # memory-supervisor
 
-> Records each round into the project's memory automatically, so the flywheel spins without the agent remembering to turn it.
+> Optional Claude Stop hook that records counts of completed edits.
+
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27 -->
 
 ## Master TOC
 
-- [What it does](#what-it-does)
-- [Why it is a hook and not a habit](#why-it-is-a-hook-and-not-a-habit)
-- [Install](#install)
-- [Enabling it](#enabling-it)
-- [Where memory lands](#where-memory-lands)
+- [Behavior](#behavior)
+- [Registration](#registration)
+- [Storage](#storage)
 
-## What it does
+## Behavior
 
-A `Stop` hook that reads the stop payload's `transcript_path`, extracts the round deterministically, and
-records it through `mem.py`. No model call is involved: the script is plumbing, and the recorded content
-is the model's own verbatim turn.
+The [supervisor](../../skills/memory-flywheel/scripts/supervise.py) is off by default. When enabled,
+it examines at most the last 2 MiB of the local transcript. It needs a user turn and successful tool
+receipts for `Edit`, `MultiEdit`, `Write` or `NotebookEdit`. It skips incomplete turns, read-only work,
+failed operations and repeated Stop events with the same completed calls. A count describes tool
+receipts, not a verified code change. It cannot detect changes made through shell commands.
 
-The script itself lives with the skill it belongs to, at
-[`skills/memory-flywheel/scripts/supervise.py`](../../skills/memory-flywheel/scripts/supervise.py). This
-hook directory ships only the registration, so there is one copy of the code rather than two.
+The stored body looks like `Change: Edit=2, Write=1`. Titles and keywords come from fixed labels.
+The script never copies conversation text, tool inputs, drafts, reasoning or tool results to memory.
+Malformed input produces a short diagnostic on stderr without the underlying payload and leaves
+Stop nonblocking. To record a decision, evidence location or next step, use a reviewed
+[manual handoff](../../skills/memory-flywheel/SKILL.md#record-a-handoff).
 
-## Why it is a hook and not a habit
+## Registration
 
-`skills/memory-flywheel` shipped tested and working, and had recorded **zero** rounds. Nothing invoked it.
-Asking an agent to remember to record its own memory is asking the failing component to fix itself, which
-is the same reason `task-ledger` is a hook rather than a rule.
+The [snippet](settings.snippet.json) expects the skill to exist at
+`$HOME/.claude/skills/memory-flywheel/scripts/supervise.py`. Check this first. Register the hook only
+when the user asks for it. Preview the change with
+`node bin/deploy-hooks.mjs --hook memory-supervisor --enable-new`. Add `--apply` to register.
 
-## Install
+Registration alone leaves recording off. Set `AGENT_HARNESS_MEM_SUPERVISE=1` in the host environment
+or set `supervise=on` in `supervise.conf` beside the script. An explicit environment value takes
+precedence. Set it to `0` to disable future recording without touching prior notes.
 
-```bash
-node bin/deploy-hooks.mjs --apply --hook memory-supervisor --enable-new
-```
+## Storage
 
-`--enable-new` is required because this hook is off until you ask for it. The deployer never turns on a
-hook you have not opted into.
-
-## Enabling it
-
-Off by default even once registered. Turn it on with either:
-
-- `AGENT_HARNESS_MEM_SUPERVISE=1` in the environment, or
-- a `supervise=on` line in `supervise.conf` next to the deployed script.
-
-Every path is guarded and non-fatal; an error is logged to the memory root rather than crashing the turn.
-
-## Where memory lands
-
-`<project>/.agent/memory/`, beside the task ledger. Memory belongs with the project it is about, so it
-survives being copied to another machine and shows up in a diff, rather than accumulating in a hidden
-home folder nobody looks at.
-
-| Layer | Path | Granularity |
-|---|---|---|
-| Index | `.agent/memory/INDEX.md` | Coarse: one line per round |
-| Rounds | `.agent/memory/rounds/NNNN-round.md` | Fine: the verbatim round |
+Under `<project>/.agent/memory/`, the project name selects the directory containing `INDEX.md`
+and `rounds/NNNN-round.md`. The sibling `.supervise-state/` stores hashes for deduplication.
+Do not publish these directories. Older records remain in place and may contain private material.
+The new index suppresses their original prompt-derived titles and keywords. Existing records,
+logs and state files are never deleted or migrated.

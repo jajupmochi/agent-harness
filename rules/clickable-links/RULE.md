@@ -7,6 +7,14 @@ rationale: The user repeatedly can't act on outputs because references are dead 
 
 # clickable-links
 
+## Mandatory visible full paths for local files
+<!-- AI-Provenance: tool=Codex CLI 0.172.0; model=unknown; effort=unknown; date=2026-11-30 -->
+
+凡向我指出本地文件或目录，无论哪个项目、哪个会话、哪个代理，都必须把可直接复制的完整绝对路径写在回复里。每个文件单独给全，保留原始空格和文件名。
+
+Across all projects and sessions, every agent and subagent must show the complete, directly copyable absolute path of each local file or directory it points the user to in chat, progress updates, handoffs and upload instructions. Start at the filesystem root (or the full drive or network root on Windows) and include every directory and the exact filename. A filename, relative path, tilde, variable, ellipsis, shared prefix or short link label alone does not satisfy this rule. Where clickable links work, use the full path as the visible link text or place the full literal path on its own line next to the link. For paths containing spaces, preserve all spaces and give the unescaped full path on its own line for copying. For multiple items, repeat each complete path. Verify the location of existing files before delivery. Apply this in private instructions to the user; keep local machine paths out of public or external materials and preserve portable relative links within repositories.
+
+
 > Give the WHOLE link, and make it clickable. Never a bare hash, a partial path, or half a URL. If the reader would have to go hunt for it, it's wrong.
 
 ## Master TOC
@@ -32,12 +40,12 @@ Whenever you mention a commit, a file, a line, a PR/issue, a doc, or an external
   - **Path contains a SPACE — emit it BARE, as plain prose text. Do not wrap it in anything.**
     EMPIRICALLY VERIFIED with the user (2026-07-24), after two wrong guesses: the client's
     linkifier detects a raw absolute path *including its spaces* and makes it clickable. Wrapping
-    is what breaks it. All three of these FAILED for a path under `/media/linlin/New Volume1/…`:
+    is what breaks it. All three of these FAILED for a path under `/volumes/example/New Volume1/…`:
     a markdown link `[x](/path/with space/f.md)`, a `file:///…%20…` URI, and a CommonMark
     angle-bracket destination `[x](</path/with space/f.md>)`. Backticks also suppress it, because
     inline code is not linkified. So write:
 
-        /media/linlin/New Volume1/projects/x/docs/README.md
+        /volumes/example/New Volume1/projects/x/docs/README.md
 
     on its own, in the sentence — no brackets, no parentheses, no backticks, no scheme, no
     percent-encoding. This is the opposite of the usual instinct to "make it a proper link", and
@@ -59,7 +67,7 @@ References are only useful if the reader can ACT on them. A bare hash, a non-lin
 | `commit c6141ac` | `` `c6141ac` (local, not pushed — in `/abs/repo`) `` or `https://github.com/org/repo/commit/c6141ac…` |
 | `scripts/validate_config.py` (plain text) | `[validate_config.py](…/scripts/validate_config.py)` or `/abs/.../scripts/validate_config.py:1` |
 | `[daily-runs/2026-06-29.md](<repo>/docs/…/daily-runs/2026-06-29.md)` (relative target — dead in chat / on phone) | `[daily-runs/2026-06-29.md](/media/…/<repo>/docs/…/daily-runs/2026-06-29.md)` (absolute target — clicks) |
-| A space-bearing path wrapped in ANY of: `[doc](…)`, `` `…` ``, `file:///…%20…`, `[doc](<…>)` — all four verified DEAD | the bare path as plain text: `/media/linlin/New Volume1/x/doc.md` — verified clickable |
+| A space-bearing path wrapped in ANY of: `[doc](…)`, `` `…` ``, `file:///…%20…`, `[doc](<…>)` — all four verified DEAD | the bare path as plain text: `/volumes/example/New Volume1/x/doc.md` — verified clickable |
 | "PR #5" | `https://github.com/org/repo/pull/5` |
 | "see their careers page" | the full posting URL |
 | a URL cut to fit a line | the whole URL, even if long |

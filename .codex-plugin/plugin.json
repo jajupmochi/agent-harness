@@ -1,6 +1,6 @@
 {
   "name": "agent-harness",
-  "version": "0.1.0+codex.20260708120738",
+  "version": "0.2.0+codex.20261227",
   "description": "Codex adapter for Linlin's agent-harness workflows, reusable skills, project setup guidance, hooks, recommendations, tooling preferences, templates, and safe Codex update repair.",
   "author": {
     "name": "Linlin Jia",
@@ -20,7 +20,33 @@
     "default-installed",
     "codex-update"
   ],
-  "skills": "./skills/",
+  "skills": [
+    "./skills/verify-template/",
+    "./skills/preview-template/",
+    "./skills/long-running-tasks/",
+    "./skills/verify-visual/",
+    "./skills/privacy-redact/",
+    "./skills/code-verifier/",
+    "./skills/research-critic/",
+    "./skills/system-cleanup/",
+    "./skills/general/linux-freeze-triage/",
+    "./skills/autoresearch-toolfinder/",
+    "./skills/autopilot/",
+    "./skills/figma-design-fetch/",
+    "./skills/figma-authoring-constraints/",
+    "./skills/memory-flywheel/",
+    "./skills/task-relationship-analysis/",
+    "./skills/prompt-library/",
+    "./skills/agent-update-watcher/",
+    "./skills/tui-installer/",
+    "./skills/doc-writing/",
+    "./skills/task-orchestrator/",
+    "./skills/agent-config-adapter/",
+    "./skills/init-codex-config/",
+    "./skills/end-of-turn-marker/",
+    "./skills/agent-harness-general/",
+    "./skills/claude-desktop-sessions/"
+  ],
   "interface": {
     "displayName": "agent-harness",
     "shortDescription": "Codex adapter for agent-harness workflows",

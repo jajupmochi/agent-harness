@@ -8,7 +8,6 @@ export const target = ".claude-plugin/plugin.json";
 export function render(source) {
   const s = source.shared;
   const c = source.claude;
-  const inv = source.inventory;
   const obj = {
     $schema: c.$schema,
     name: s.name,
@@ -21,20 +20,10 @@ export function render(source) {
     // verified by the installer's own validation error ("repository: expected string, received object").
     repository: typeof s.repository === "string" ? s.repository : s.repository.url,
     keywords: c.keywords,
-    // NOTE: no explicit "skills" array. CC AUTO-DISCOVERS every skills/*/SKILL.md in the plugin; listing them
-    // explicitly too makes CC load each skill TWICE (verified: explicit list -> 31 skills w/ dups + ~3.6k tok;
-    // auto-discovery only -> 20 clean skills + ~2.0k tok). So we let auto-discovery do it. (`inv.skills` is still
-    // the canonical curated list consumed by the codex/opencode projectors and bin/deploy-skills.mjs.)
-    rules: inv.rules,
-    // NOTE: hooks are intentionally NOT emitted here. CC's plugin hooks want an event-keyed OBJECT
-    // ({"Stop":[{hooks:[{type,command}]}]}), not this array of dir paths (the array fails validation). More
-    // importantly, on an installed machine the review-gate hook is already delivered via ~/.claude/settings.json;
-    // emitting it in the plugin too would DOUBLE-fire it. So the plugin ships SKILLS; hooks stay in settings.json
-    // (and rules stay in CLAUDE.md). See docs/PLUGIN_INSTALL.md.
-    templates: inv.templates,
-    recommendations: inv.recommendations,
-    tooling: inv.tooling,
-    _notes: c.notes,
+    // AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27
+    // Auto-discovery covers top-level skills. Keep internal inventory fields
+    // in the shared source. Claude ignores them and reports warnings.
+    // Hook registration is separate and must not duplicate user settings.
   };
   return stableJson(obj);
 }

@@ -36,6 +36,21 @@ def run(root, *args, expect=None):
     return p
 
 
+# AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27
+# A first open in a directory without a Git marker must still reject redirected
+# state. The linked directory need not contain a ledger before the operation.
+with tempfile.TemporaryDirectory(prefix="ledger-root-") as td:
+    project = Path(td) / "work"
+    outside = Path(td) / "other"
+    project.mkdir()
+    outside.mkdir()
+    (Path(td) / ".agent/ledger").mkdir(parents=True)
+    (project / ".agent").symlink_to(outside, target_is_directory=True)
+    run(project, "open", "--title", "Synthetic", expect=1)
+    assert not (outside / "ledger").exists() and not (Path(td) / ".agent/ledger/ACTIVE").exists()
+ok("first open outside Git cannot follow a redirected .agent parent")
+
+
 def fresh():
     root = Path(tempfile.mkdtemp(prefix="ledger-"))
     (root / ".agent" / "ledger").mkdir(parents=True)
@@ -121,12 +136,31 @@ run(root, "check", expect=0)
 assert "no such task" in run(root, "triage", "I3", "--into", "T99", expect=1).stderr
 ok("triage: --new creates a task carrying the verbatim text, --drop and --into settle, bad target refused")
 
+# AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27
+# A nested checkout must never read or replace the parent project's active round.
+child = root / "separate-project"
+(child / ".git").mkdir(parents=True)
+pointer = root / ".agent/ledger/ACTIVE"
+prior = pointer.read_bytes()
+assert run(child, "path").returncode != 0
+run(child, "open", "--title", "Independent fixture", expect=0)
+assert pointer.read_bytes() == prior and (child / ".agent/ledger/ACTIVE").is_file()
+ok("nested checkout owns a new ledger, parent pointer stays intact")
+
 # 10. brief carries the user's own words, the acceptance bar, and sibling context
-b = run(root, "brief", "T3", expect=0).stdout
+# AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27
+# Pin the intended profile. A test launched from a real host inherits its variables.
+b = run(root, "brief", "T3", "--profile", "default", expect=0).stdout
 assert "# Task T3 — Bilingual docs" in b
 assert "also make the docs bilingual" in b, "verbatim requirement reaches the sub-agent"
 assert "both files exist" in b, "acceptance bar reaches the sub-agent"
 assert "`T1`" in b and "Do not do these" in b, "sibling context present under the default profile"
+# Exercise automatic selection in a separate child without disturbing the caller's HOME.
+agent_env = {k: v for k, v in os.environ.items() if k not in ("CLAUDE_AGENT", "OPENCODE_CONFIG")}
+agent_env["CODEX_HOME"] = str(root / "codex")
+auto = subprocess.run([sys.executable, str(LEDGER), "brief", "T3"], env=agent_env,
+                      cwd=root, text=True, capture_output=True, check=True).stdout
+assert "both files exist" in auto and "Do not do these" not in auto
 bs = run(root, "brief", "T3", "--profile", "small-context", expect=0).stdout
 assert "also make the docs bilingual" in bs
 assert "Do not do these" not in bs, "small-context profile drops sibling context"
@@ -209,7 +243,7 @@ ok("REGRESSION: newlines in title/acceptance/reason cannot forge a task or a sta
 (root / ".agent/ledger/profiles.json").write_text(json.dumps({
     "default": {"view": "compact", "enforce": True, "brief_includes": ["acceptance"], "note": "test"}}))
 run(root, "open", "--title", "Profile test", "--task", "a|b", expect=0)
-pb = run(root, "brief", "T1", expect=0).stdout
+pb = run(root, "brief", "T1", "--profile", "default", expect=0).stdout
 assert "## Acceptance" in pb and "Sibling" not in pb, "profiles.json narrowed the brief"
 ok("profiles.json: overrides the built-in profile without a code change")
 

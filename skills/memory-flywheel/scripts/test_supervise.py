@@ -27,38 +27,31 @@ def ok(m):
     print("  ok:", m)
 
 
-# 1. _text_from_message tolerates the shapes a Claude transcript uses
-assert sup._text_from_message("hello") == "hello"
-assert sup._text_from_message({"content": "hi"}) == "hi"
-assert sup._text_from_message({"content": [{"type": "text", "text": "a"}, {"type": "text", "text": "b"}]}) == "a\nb"
-assert sup._text_from_message({"content": [{"type": "tool_use", "name": "Bash"}]}) == ""  # non-text ignored
-ok("_text_from_message handles str / content-str / block-list / non-text")
+# AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27
+# Only confirmed edits from the latest exchange count. Never retain tool arguments or text.
+from test_privacy import exchange
 
-# 2. extract_round pulls the LATEST user+assistant + tools, deterministically
-messages = [
-    {"type": "user", "message": {"role": "user", "content": "old question"}},
-    {"type": "assistant", "message": {"role": "assistant", "content": "old answer"}},
-    {"type": "user", "message": {"role": "user", "content": "deploy the widget pipeline please"}},
-    {"type": "assistant", "message": {"role": "assistant", "content": [
-        {"type": "text", "text": "done deploying"},
-        {"type": "tool_use", "name": "Bash"},
-        {"type": "tool_use", "name": "Edit"},
-    ]}},
-]
+messages = exchange("Write", call_id="old") + exchange()
 r = sup.extract_round(messages)
-assert r is not None
-assert r["title"] == "deploy the widget pipeline please", r["title"]
-assert "## User\ndeploy the widget pipeline" in r["body"], r["body"]
-assert "done deploying" in r["body"]
-assert "Bash, Edit" in r["body"], r["body"]
-assert "old question" not in r["body"], "must record only the LATEST round"
-assert "deploy" in r["keywords"] and "widget" in r["keywords"], r["keywords"]
-ok("extract_round: latest round only, verbatim body, tools, keywords")
+assert r["body"] == "Change: Edit=1"
+assert r["title"] == "Completed editing operations"
+assert r["keywords"] == "edit"
+ok("only the latest successful editing operations are counted")
 
-# 3. empty / no-text -> None
+# Unmatched, failed, unknown or read-only results cannot establish a change.
+assert sup.extract_round(exchange()[:-2]) is None
+assert sup.extract_round(exchange("Read")) is None
+assert sup.extract_round(exchange(failed=True)) is None
 assert sup.extract_round([]) is None
 assert sup.extract_round([{"type": "user", "message": {"content": ""}}]) is None
-ok("extract_round: empty -> None")
+ok("unconfirmed or empty exchanges do not create records")
+
+# Duplicate result blocks do not represent additional edits.
+extra = exchange("Write", call_id="other")
+two = sup.extract_round(messages + extra[1:] + extra[2:])
+assert two["body"] == "Change: Edit=1, Write=1"
+assert two["token"] != r["token"]
+ok("edit count and token reflect unique completed operations")
 
 # 4. enabled() honors env and defaults off
 assert sup.enabled({"AGENT_HARNESS_MEM_SUPERVISE": "1"}) is True
@@ -86,12 +79,12 @@ with tempfile.TemporaryDirectory() as root:
     try:
         status = sup.run(payload, mem_root=root, mem=mem)
         assert status == "recorded:myproj", status
-        # a round file exists under the project, with the verbatim body
+        # A round contains counts alone, never session text.
         rounds = os.path.join(root, "myproj", "rounds")
         files = os.listdir(rounds)
         assert len(files) == 1, files
         content = open(os.path.join(rounds, files[0]), encoding="utf-8").read()
-        assert "deploy the widget pipeline" in content and "done deploying" in content
+        assert "Change: Edit=1" in content and "synthetic_draft_canary" not in content
         assert "kind: round" in content
         # INDEX.md was refreshed by mem.cmd_record -> cmd_index
         assert os.path.isfile(os.path.join(root, "myproj", "INDEX.md"))
@@ -101,7 +94,7 @@ with tempfile.TemporaryDirectory() as root:
         assert len(os.listdir(rounds)) == 1, "must not double-record an unchanged turn"
     finally:
         del os.environ["AGENT_HARNESS_MEM_SUPERVISE"]
-ok("run(): records verbatim round + index, then dedups the unchanged turn")
+ok("run(): records counts + index, then dedups the unchanged turn")
 
 # 7. run() is safe/no-op when disabled or transcript missing
 assert sup.run({"session_id": "s", "transcript_path": "/no/such"}, mem_root=tempfile.gettempdir()) == "disabled"

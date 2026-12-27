@@ -1,77 +1,31 @@
-# Consumption
-
-> Three ways to use this library in a downstream project. Choose at `setup/init-agent-config` time, or mix.
-
 > **Language:** English | [中文](CONSUMPTION.zh.md)
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27 -->
 
-## Master TOC
+# Use the harness
 
-- [Option A: Raw URL imports](#option-a-raw-url-imports)
-- [Option B: Local clone + @ imports](#option-b-local-clone--imports)
-- [Option C: Plugin install](#option-c-plugin-install)
-- [Comparison](#comparison)
-- [Mixing modes](#mixing-modes)
+[Instructions](#instructions) · [Skills](#skills) · [Verification](#verification)
 
-## Option A: Raw URL imports
+## Instructions
 
-Your project's `CLAUDE.md` includes lines like:
+Keep project constraints local. For long term preferences, review the ten snippets selected in [the shared source](../adapters/manifest.source.json). From a trusted checkout, preview one destination at a time.
 
-```markdown
-@https://raw.githubusercontent.com/jajupmochi/agent-harness/main/rules/pre-edit-confirmation/snippet.md
-@https://raw.githubusercontent.com/jajupmochi/agent-harness/main/rules/phased-planning/snippet.md
+```sh
+node bin/rule-activation.mjs --agent codex --profile adaptive --apply --dry-run
+node bin/rule-activation.mjs --agent claude --profile adaptive --apply --dry-run
 ```
 
-**Pros:** always live (any rule update lands without action), no clone, easy to discover (Claude follows the link), zero local setup.
+Back up the file named by the preview. Inspect its existing managed block and any conflicting instructions outside it. Use `strict` to require phase and edit approval. After review, omit `--dry-run` to write only the marked section. The CLI remembers the selected profile. Existing unversioned blocks need an explicit selection. A missing file gets a new block. An override, ambiguous markers or linked configuration path needs manual review. A shared ignore file named `agent-harness-rule-activation.ignore` in the Claude configuration directory accepts one rule name per line.
 
-**Cons:** requires network on session start; rate-limit risk if you import many; harder to override locally without forking.
+[Claude imports](https://code.claude.com/docs/en/memory) can instead reference reviewed local files, for example `@~/.claude/agent-harness/rules/output-brevity/snippet.md` if this is the actual clone path. Avoid duplicate delivery. A remote raw URL is not a verified local import. Inspect additional rules in the user's and project's rules directories.
 
-## Option B: Local clone + @ imports
+[OpenCode](https://opencode.ai/docs/instructions/) reads project instructions in context. This checkout projects explicit relative paths into `opencode.json`. In another project, merge only paths resolvable from that project or use its own reviewed instructions. The checker verifies the projection only. Set strict checkpoints in the target project when needed.
 
-Once:
+## Skills
 
-```bash
-git clone https://github.com/jajupmochi/agent-harness.git ~/.claude/agent-harness
-```
+Choose one [Codex discovery path](../USAGE.md#codex-local-activation). User links reference the current checkout. A plugin uses a cached copy and needs explicit installation when it is merely available. Check the actual marketplace ID and use `codex plugin list --available --json`. A checkout with a Claude-only hook registration is unsuitable for a Codex plugin. Review role files and hook registrations separately. No automatic update from an installation or a published version is assumed.
 
-Then in a project's `CLAUDE.md` (or `~/.claude/CLAUDE.md` for global):
+## Verification
 
-```markdown
-@~/.claude/agent-harness/rules/pre-edit-confirmation/snippet.md
-```
+Run `node bin/rule-activation.mjs --agent codex --check` or replace `codex` with `claude`. Inspect the selected sources with `--verbose`. A different managed block, a missing file or a global Codex override fails the check. Inspect the project chain and the actual prompt in a clean, non-sensitive test project. Start a fresh thread after changing preferences. Restoring an earlier thread can retain both sets of instructions. See the [audit](strategy/AUDIT_REPORT_2026-12-27.md) for limits and probes.
 
-**Pros:** faster session start (no network), offline-friendly, easy to override locally (edit the cloned file), can pin to a specific commit/tag.
-
-**Cons:** manual `git pull` to get updates; out-of-sync risk if you edit locally and forget.
-
-## Option C: Plugin install
-
-Once Phase 10 ships `.claude-plugin/plugin.json`:
-
-```bash
-/plugin install jajupmochi/agent-harness
-```
-
-**Pros:** most native — exposes the setup skill as `/init-agent-config` slash command, registers selected rules / hooks / skills automatically, marketplace-managed updates.
-
-**Cons:** only works after Phase 10. Adds an indirection; debugging "where does this rule come from" is one step harder.
-
-## Comparison
-
-| Axis | A: Raw URL | B: Local clone | C: Plugin |
-|---|---|---|---|
-| Network at session start | required | none | partial |
-| Update mechanism | automatic (live) | `git pull` | `/plugin update` |
-| Override locally | requires fork | edit clone | requires fork |
-| Setup skill exposed as `/`-command | no | partial (manual call) | yes |
-| Available today (Phase 1) | yes | yes | not yet |
-| Pin a version | requires URL pinning | `git checkout <tag>` | requires plugin version |
-
-## Mixing modes
-
-You can combine. Common pattern:
-
-- **Global** `~/.claude/CLAUDE.md` uses **Option B** (cloned) for stability and offline use.
-- **Per-project** `CLAUDE.md` uses **Option A** (raw URL) to import only the project-relevant subset (e.g. just the static-site rules).
-- **Once C ships**, swap one or both to plugin form for slash-command UX.
-
-The `setup/init-agent-config` skill (Phase 8) writes the right form into a new project's `CLAUDE.md` based on the user's preference.
+To revert, compare the current marked section with the version just installed. Restore only that section from the backup if unchanged. Keep later edits, other sections and preexisting skill links. If the destination was new, remove it only if it still exactly matches the generated content.

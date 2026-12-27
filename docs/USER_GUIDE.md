@@ -1,8 +1,12 @@
 # agent-harness user guide
 
-> Every capability this harness ships, how you invoke it, a command that proves it works, and whether it is live on this machine.
+> Start with current defaults and local verification. The July 2026 examples record one installation.
 
 > **Language:** English | [中文](USER_GUIDE.zh.md)
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27 -->
+> Deployment observations and test counts below describe a historical environment. For current Codex installation and verification, see [Usage](../USAGE.md#codex-local-activation).
+
+> **Current source** — package and Claude Code `0.2.0`, Codex `0.2.0+codex.20261227`. Check the [inventory](../INVENTORY.md), [profile preview](CONSUMPTION.md) and [audit limits](strategy/AUDIT_REPORT_2026-12-27.md) before updating.
 
 ## Master TOC
 
@@ -20,11 +24,12 @@
 12. [Verification log](#verification-log)
 13. [Known stale docs](#known-stale-docs)
 
-Every command in this guide is run from the repository root unless the text says otherwise. Every result quoted was produced by running the command on 2026-07-18 against branch `feat/harness-meta-optimization-2026-07-18`.
+Run commands from the repository root. Historical results and “Live here” observations refer to `feat/harness-meta-optimization-2026-07-18` on 2026-07-18. Recheck your own installation.
 
 ## Read this first: registered, deployed, fires
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27 -->
 
-A capability passes through three separate states, and treating them as one is the confusion this guide exists to end.
+Check the three stages separately.
 
 | State | What it means | Where you check it |
 |---|---|---|
@@ -32,112 +37,53 @@ A capability passes through three separate states, and treating them as one is t
 | Deployed | The file now sits in the directory the agent actually reads. | `~/.claude/skills/`, `~/.claude/hooks/`, `~/.claude/settings.json` |
 | Fires | Something causes it to run on a real turn. | A hook event, a slash command you type, or the model deciding to use it |
 
-**Skills and rules reach the model by different routes, and this is the part that bit us.** Claude Code auto-discovers any `SKILL.md` under `~/.claude/skills/`, so for a skill, deployed does mean discoverable. Nothing does the equivalent for a rule. The Claude projector at [`adapters/claude.mjs`](../adapters/claude.mjs) emits no rule loader at all, and its own comment says so, that rules stay in `CLAUDE.md`. The `rules` array inside [`.claude-plugin/plugin.json`](../.claude-plugin/plugin.json) is inventory metadata, not a runtime import. A rule reaches the model only when its text sits in a file the agent reads on every turn, which on this machine is `~/.claude/CLAUDE.md`.
-
-The practical consequence is that `design-modes`, `test-first`, `regression-test-on-bugfix`, `incremental-delivery`, `parity-restoration` and `commit-discipline` were registered, shipped and documented for months while never once entering a prompt. [`bin/rule-activation.mjs`](../bin/rule-activation.mjs) closed that gap this round by writing their text into a regeneratable managed block in `~/.claude/CLAUDE.md`. That block is now present and carries all six.
-
-**Deployed still does not guarantee it fires.** A skill sitting in `~/.claude/skills/` is offered to the model, not imposed on it. `code-verifier` has been deployed for months and is named in review-gate form 4, and unverified claims still got through, because nothing forces the model to open it. That is the difference between the two status values below, and it is worth more than any other line in this document.
+**Check what reached the host.** [The Claude projector](../adapters/claude.mjs) omits a `rules` loader. Claude Code and Codex use the selected instructions in `CLAUDE.md` and `AGENTS.md`. OpenCode uses explicit paths in `opencode.json`. A skill can be discoverable without being selected. To verify a claim, inspect what actually ran and which files it used.
 
 ## What makes each capability run
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27 -->
 
-Status answers one question, what makes this run. The live column answers a different one, whether that mechanism is wired up on this machine right now.
+A registered hook can be disabled, untrusted, unmatched or advisory. A blocking decision depends on the host and configuration.
 
 | Status | Meaning |
 |---|---|
-| `enforced` | A hook event runs it. The model cannot decline. If the hook is a blocking one, the turn does not end until the check passes. |
+| `enforced` | A trusted hook or the host blocks a specific action when its condition matches. |
 | `advisory` | Text the model reads, or a tool it may call. It runs when the model chooses to, or when you type the command yourself. |
 | `incomplete` | It ships, but a piece needed to do the job it describes is missing, so it cannot do that job unaided. |
 
 Headline inventory, with the detail in the sections that follow.
 
-| Area | Count | Status | Live on this machine |
-|---|---|---|---|
-| [Rules](#rules) | 27 directories, 26 registered | `advisory` | 26 of 26 reachable in `~/.claude/CLAUDE.md`, verified. `native-capability-first` is the 27th and is inert. |
-| [Skills](#skills) | 23 top level plus 11 in the general bucket, 19 registered | `advisory` | 17 reachable by bare name, 4 more only as `agent-harness:<name>`. `doc-writing` is reachable by neither. |
-| [Hooks](#hooks) | 6 shipped | `enforced` | 3 wired into `~/.claude/settings.json`. `task-ledger`, `block-env-read` and `typecheck-on-edit` are not. |
-| [Slash commands](#slash-commands) | 2 | `advisory` | Both live through the enabled plugin. |
-| [Repository tools](#repository-tools) | 9 in `bin/` and `scripts/` | `advisory` | All run. |
-| [Templates and tooling](#templates-tooling-recommendations-setup) | 3 templates, 3 tooling packs, 20 recommendation files | `advisory` | Read on demand. |
+| Area | Source inventory | How to check |
+|---|---|---|
+| [Rules](#rules) | 32 registered, ten shared snippets | Inspect the selected profile and active project instructions. |
+| [Skills](#skills) | 24 registered | Inspect the source path and invocation policy. |
+| [Hooks](#hooks) | Eight registered, one separate Claude Stop override | Inspect event matchers, scripts and trust. |
+| [Slash commands](#slash-commands) | Two Claude commands | Check the enabled plugin. |
+| [Repository tools](#repository-tools) | Selected commands below | Check the command’s exit code and output. |
+| [Templates and tooling](#templates-tooling-recommendations-setup) | Three templates, three tooling packs and 22 recommendations | Select what fits the project. |
 
-The one enforcement path that reliably fires today is [review-gate](#review-gate). Everything else in the harness is a suggestion the model can decline, which is the honest summary of the whole system.
+[Review reminders](#review-gate) and blocking checks serve different purposes. Neither proves a review was completed.
 
 ## The seven capabilities you asked about
 
 ### 1. The two design modes
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27 -->
 
-**What it does.** Names two modes with opposite defaults so a substantial build settles which one it is in before starting. Prototyping buys speed with high autonomy and deferred test breadth. Scaling buys correctness with bounded autonomy, small reviewed steps and full coverage. The rule also covers mixing them per sub-task, the confirmation needed to switch mid-task, and a capability floor that puts a weak model in scaling mode regardless.
-
-**How to invoke it.** You do not. It is rule text in `~/.claude/CLAUDE.md` and is in the model's context on every turn. The trigger inside the rule is that the model asks which mode applies before a substantial build, or states its read when your message already implies one.
-
-**How to test it.** Confirm the text is reachable.
-
-```bash
-node bin/rule-activation.mjs --check --verbose --agent claude | grep design-modes
-```
-
-Result on this machine: `ok     design-modes                 matched: managed block`.
-
-**Live here.** Yes, through the managed block written this round. Source is [`rules/design-modes/RULE.md`](../rules/design-modes/RULE.md) with the condensed text in [`rules/design-modes/snippet.md`](../rules/design-modes/snippet.md). Status `advisory`.
+The optional [design modes rule](../rules/design-modes/RULE.md) adjusts verification to the risk. A prototype and a production migration both need a real check. Clarify the mode only when the answer changes the work. [Preview the selected profile](CONSUMPTION.md) to see which snippets it includes.
 
 ### 2. Context optimization
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27 -->
 
-**What it does.** There is no context optimization tool. The behaviour is spread across three unrelated pieces, and saying so plainly is more useful than implying a subsystem exists.
-
-1. [`rules/output-brevity`](../rules/output-brevity/RULE.md) cuts what goes into the transcript. It bans echoing tool output back, bans end of batch recaps, and prefers `Edit` over `Write` so only a diff crosses the context rather than a whole file.
-2. [`rules/no-reread-files`](../rules/no-reread-files/RULE.md) stops the same file being pulled in twice. Re-read only when the file actually changed.
-3. [`skills/memory-flywheel`](../skills/memory-flywheel/SKILL.md) moves detail out of the context window and onto disk, so a long session can drop it and recall it later.
-
-Task 2 of the overhaul, on-demand loading and a token footprint measurement, was designed and never built. Nothing in the repository measures a token footprint.
-
-**How to invoke it.** The two rules load as rule text. The skill is invoked by name, covered in the next entry.
-
-**How to test it.** Check both rules are reachable.
-
-```bash
-node bin/rule-activation.mjs --check --verbose --agent claude | grep -E "output-brevity|no-reread"
-```
-
-Result: `ok     output-brevity` and `ok     no-reread-files`, both matched by their own headings in `~/.claude/CLAUDE.md`.
-
-**Live here.** The two rules are live. There is no measurement tool to be live or not. Status `incomplete` as a capability, because the piece that would tell you whether context actually got smaller does not exist.
+[Lead with the answer](../rules/output-brevity/RULE.md). [Reuse reliable context](../rules/no-reread-files/RULE.md) and refresh affected details when evidence changes. Load [memory](../skills/memory-flywheel/SKILL.md) for relevant decisions on demand. Check delivery with `npm run test:instructions`. File size alone cannot show what the host included in a turn.
 
 ### 3. Cross-session information
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27 -->
 
-**What it does.** [`skills/memory-flywheel/scripts/mem.py`](../skills/memory-flywheel/scripts/mem.py) writes each round of work to a per project directory as a plain Markdown file with frontmatter, then recalls it later by keyword scoring. It is deterministic code with no model in the loop, so recall is cheap and repeatable. Recall is weighted by IDF (inverse document frequency) so a query term that appears in every round does not swamp the ranking.
-
-**How to invoke it.** `Skill(memory-flywheel)`, or call the script directly. Four subcommands, `record`, `index`, `recall` and `link`.
-
-**How to test it.** This writes only under the temporary root you pass.
-
-```bash
-mkdir -p /tmp/memdemo
-echo "decided to use grep-native files" | python3 skills/memory-flywheel/scripts/mem.py \
-  record --root /tmp/memdemo --project demo --kind design \
-  --title "Memory layout" --keywords memory,layout
-python3 skills/memory-flywheel/scripts/mem.py index  --root /tmp/memdemo --project demo
-python3 skills/memory-flywheel/scripts/mem.py recall --root /tmp/memdemo --project demo --query "grep-native"
-```
-
-Expected output. `record` prints the path of the round file it wrote. `index` prints nothing and rewrites `INDEX.md`. `recall` prints one scored line, which on this run was `0.001` followed by the path to `0001-design.md`. The full suite is `python3 skills/memory-flywheel/scripts/test_mem.py`, which reported `mem.py: all 11 tests PASS`.
-
-**Live here.** Yes, discoverable as a skill. One caveat covered in [How deployment works](#how-deployment-works-on-this-machine): the deployed copy is a symlink into a separate clone, not this checkout. Status `advisory`.
+[`mem.py`](../skills/memory-flywheel/scripts/mem.py) recalls approved project decisions. For an authorized handoff, supply short lines labeled `Decision:`, `Evidence:`, `Change:` or `Next:`. Exclude prompts, replies and sensitive material. Keep `--root` and `--project` consistent. Exercise recording, recall and privacy with `npm run test:memory` in an isolated environment.
 
 ### 4. Multi-granularity document memory
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27 -->
 
-**What it does.** The same skill, read as two layers. The coarse layer is `INDEX.md`, one table row per round holding id, kind, title and keywords. The fine layer is `rounds/NNNN-<kind>.md`, one file per round holding the verbatim body. The reading protocol is to open the index first and then open only the round files that recall points at, so a long history costs one small table instead of every file.
-
-**How to invoke it.** Same skill. `index` rebuilds the coarse layer, `recall` selects which fine files to open.
-
-**How to test it.** Continue from the previous test and read the two layers.
-
-```bash
-cat /tmp/memdemo/demo/INDEX.md
-cat /tmp/memdemo/demo/rounds/0001-design.md
-```
-
-Expected output. `INDEX.md` holds the heading `# Memory index — demo`, the line `1 round(s). Read this coarse layer first; open only the round files recall points at.` and a four column table whose single row is `| 0001 | design | Memory layout | memory, layout |`. The round file holds frontmatter with `id`, `kind`, `title`, `ts` and `keywords`, then the verbatim body. Both layers were produced by the run above.
-
-**Live here.** Yes, same as the entry above. Status `advisory`.
+Read the project’s `INDEX.md` first. Use `recall` to select relevant, authorized notes under `rounds/`. Older notes may contain sensitive text. Verify past decisions against current evidence. The optional Claude Stop supervisor records activity counts by default when enabled.
 
 ### 5. Adaptive tooling
 
@@ -166,7 +112,7 @@ Expected output. The first run prints `[agent-update-watcher] 3 update(s) of 3 s
 
 **This does not exist.** There is no tool, no script, no hook and no skill that curates plugins.
 
-The claim comes from row 7 of [`docs/OVERHAUL_DELIVERY.md`](OVERHAUL_DELIVERY.md), which reads `Plugin hygiene | rename leftovers, dead-knob templates, malformed-YAML fixes`. Those were three one-off manual edits made during the overhaul, not a capability that runs again. [`docs/strategy/agent-harness-overhaul-2026-07-09/STATUS.md`](strategy/agent-harness-overhaul-2026-07-09/STATUS.md) is the more accurate of the two on this point, marking task 7 partial and naming a periodic cleanup tool as still outstanding.
+The claim comes from row 7 of [`docs/OVERHAUL_DELIVERY.md`](OVERHAUL_DELIVERY.md), which reads `Plugin hygiene | rename leftovers, dead-knob templates, malformed-YAML fixes`. Those were three one-off manual edits made during the overhaul, not a capability that runs again. `docs/strategy/agent-harness-overhaul-2026-07-09/STATUS.md` is the more accurate of the two on this point, marking task 7 partial and naming a periodic cleanup tool as still outstanding.
 
 The nearest thing that does exist is [`recommendations/cc-plugins.md`](../recommendations/cc-plugins.md), a hand maintained list of plugins with no automation attached, and `rules/plugin-preflight`, which tells the model to check a plugin is installed and not deprecated before invoking it. Neither curates anything.
 
@@ -199,22 +145,14 @@ Expected output on a machine with none of them: four lines each beginning `MISSI
 ## Added this round
 
 ### rules/native-capability-first
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27 -->
 
-**What it does.** Puts a three question fit check in front of every other harness feature. Is it necessary for this task shape, would following it produce a worse result than unaided ability, and which is actually stronger. It names the cases that are never exempt, which are verification gates, blocking hooks, privacy handling, destructive confirmations and your own instructions. When the model skips a feature it files a feedback entry rather than skipping silently.
-
-**How to invoke it.** Rule text, same as any other rule.
-
-**How to test it.**
-
-```bash
-node bin/rule-activation.mjs --check --verbose --agent claude | grep -c native-capability
-```
-
-Result on this machine: `0`. **The rule is inert.** It is not in the registered inventory, so `rule-activation.mjs` never considers it, so nothing wrote it into `~/.claude/CLAUDE.md`. Registering it is handled outside this guide. Files are [`rules/native-capability-first/RULE.md`](../rules/native-capability-first/RULE.md) and [`rules/native-capability-first/snippet.md`](../rules/native-capability-first/snippet.md). Status `incomplete` until it is registered and a `--apply` run picks it up.
+[Native capability first](../rules/native-capability-first/RULE.md) is among the ten shared snippets. Use the simplest effective tool and preserve the user’s privacy, permissions and verification requirements. Feedback is optional. Check the [selected instructions](#rules) separately for each host.
 
 ### hooks/task-ledger
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27 -->
 
-**What it does.** Holds one Markdown document per round of work and refuses to end the round while anything in it is unfinished. `capture.sh` on `UserPromptSubmit` appends every mid-round prompt to an inbox before the model can forget it. `gate.sh` on `Stop` blocks while any task is open, any task is marked done without evidence, or any inbox item is untriaged. `ledger.py` reads and writes the document and generates sub-agent briefs, so a handoff is generated rather than remembered. Marking a task done requires `--evidence`, and blocking or dropping one requires `--reason`.
+For an active round, the Claude hook accepts an explicit summary prefixed with `ledger: summary` or `记账： 摘要` on `UserPromptSubmit`. On `Stop` it can block unresolved tasks, missing evidence and untriaged entries in the owning session. Legacy rounds can have project scope. Ordinary prompts stay out of the inbox.
 
 **How to invoke it.** The two hooks fire on the events above once installed. The command line is `python3 hooks/task-ledger/scripts/ledger.py <subcommand>`, with `open`, `add`, `inbox`, `triage`, `start`, `done`, `block`, `drop`, `status`, `check`, `approvals`, `brief`, `view` and `close`.
 
@@ -225,79 +163,38 @@ python3 hooks/task-ledger/scripts/ledger.py status
 npm run test:task-ledger
 ```
 
-Expected output. `status` prints one line for the active round. This machine printed `Harness meta optimization — 8/16 settled · 8 todo` followed by the open task list, reading the live ledger at [`.agent/ledger/`](../.agent/ledger). The test script reported `task-ledger hooks: all 11 tests PASS` after the 16 Python tests.
-
-**Live here.** The document and the command line work. **The hooks are not installed**, so nothing is blocking on the ledger. `~/.claude/hooks/` holds only `review-gate`, a backup of it, and the ssh-guard state directory. Installing it means copying the three scripts and merging [`hooks/task-ledger/settings.snippet.json`](../hooks/task-ledger/settings.snippet.json) into `~/.claude/settings.json`, per [`hooks/task-ledger/README.md`](../hooks/task-ledger/README.md). Status `enforced` by design, not live.
+`status` describes the selected round, if any. Check the event registrations against the [ledger setup](../hooks/task-ledger/README.md). A working CLI alone cannot establish that either hook fired.
 
 ### `bin/rule-activation.mjs`
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27 -->
 
-**What it does.** Reports which registered rules actually reach each agent, and writes the ones that do not into a managed block delimited by begin and end comment markers. Detection is deliberately generous, matching a rule by name or by its snippet heading against the file, because you hand maintain `~/.claude/CLAUDE.md` and duplicating a rule you already wrote costs tokens on every turn. Rules you have covered in your own words go in an ignore file so the detector's miss is expected rather than repeated forever.
-
-**How to invoke it.**
-
-```bash
-node bin/rule-activation.mjs --check                  # report, exit 1 if anything is inert
-node bin/rule-activation.mjs --check --verbose        # with the matching evidence per rule
-node bin/rule-activation.mjs --apply --dry-run        # show the block without writing
-node bin/rule-activation.mjs --apply --agent claude   # write it
-```
-
-**How to test it.**
+[Preview a profile](CONSUMPTION.md) before writing. The following commands leave the target files untouched.
 
 ```bash
-node bin/rule-activation.mjs --check
+node bin/rule-activation.mjs --agent claude --profile adaptive --apply --dry-run
+node bin/rule-activation.mjs --agent codex --profile adaptive --apply --dry-run
+node bin/rule-activation.mjs --agent opencode --check
 npm run test:rule-activation
 ```
 
-Expected output. The check prints one section per agent. This machine printed `26/26 rules reachable` for claude against `~/.claude/CLAUDE.md`, the same for codex against `~/.codex/AGENTS.md`, and for opencode `loads every rule via instructions glob; nothing to write`, then `all registered rules are reachable` and exit 0. The opencode line is genuine rather than a special case, because its config declares an instructions glob over every rule file. The test script reported `rule-activation.mjs: all 26 checks PASS`.
-
-**Live here.** Yes. The managed block is in `~/.claude/CLAUDE.md` and carries `test-first`, `design-modes`, `regression-test-on-bugfix`, `incremental-delivery`, `parity-restoration` and `commit-discipline`. Status `advisory`, in that you run it, but its output is what makes rules load at all.
+An existing unversioned block requires an explicit profile. Preserve a deliberate `strict` choice. Inspect overrides and conflicting instructions outside the managed block before changing anything.
 
 ### `bin/harness-feedback.mjs`
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27 -->
 
-**What it does.** The write end of the loop that `native-capability-first` opens. When a harness feature does not fit, this appends a structured entry to a queue file so the mismatch is recorded rather than silently absorbed. Three verdicts, `native-better` meaning narrow the trigger or retire it, `needs-update` meaning right in principle and stale in detail, and `missing-capability` meaning the harness should capture something it does not. `/harness-sync` is the read end that drains the queue into real edits.
-
-**How to invoke it.**
-
-```bash
-node bin/harness-feedback.mjs --feature rules/phased-planning --verdict native-better \
-  --why "forced a 3-phase plan onto a one-line fix" \
-  --proposal "narrow the trigger to 3+ files AND 5+ tool calls"
-node bin/harness-feedback.mjs --list
-node bin/harness-feedback.mjs --list --all
-```
-
-**How to test it.** The read path is safe to run against the repository.
-
-```bash
-node bin/harness-feedback.mjs --list
-npm run test:harness-feedback
-```
-
-Expected output. `--list` printed `no open entries`, which is correct, because `docs/harness-feedback/QUEUE.md` has not been created yet. The test script reported `harness-feedback.mjs: all 9 tests PASS`. Filing was separately verified against a scratch copy of the script, which wrote the queue file with its header, verdict table and one entry, and then listed it as `open     native-better       rules/phased-planning`. An invalid verdict is rejected with `--verdict must be one of: native-better, needs-update, missing-capability`.
-
-**Live here.** Yes as a script. Nothing calls it automatically, and the rule that would prompt the model to call it is the inert one above. Status `advisory`.
+For an authorized proposal, record only a brief sanitized description of the mismatch and suggested change. Skipping a tool creates no automatic entry. Use `node bin/harness-feedback.mjs --list` to inspect an authorized local queue and `npm run test:harness-feedback` to test the command without filing a real proposal.
 
 ### skills/doc-writing
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27 -->
 
-**What it does.** Encodes the documentation preferences mined from two real project sessions, 262 prompts reduced to 102 verbatim preferences and 48 consolidated rules, organized by document type. It ships [`scripts/doccheck.py`](../skills/doc-writing/scripts/doccheck.py), a linter for the subset a machine can check: leaked secrets, bare references that should be links, undefined jargon, a missing diagram, missing required sections, tables and lists that will not render, staleness markers, and flat dash lists past three items. Per type required sections and the acronym stoplist live in [`doccheck.config.json`](../skills/doc-writing/doccheck.config.json) so they are tunable without touching the script.
+Use [project documentation](../skills/doc-writing/references/project-docs.md) for manuals, technical reports and algorithms. Consult [academic editing](../skills/doc-writing/references/academic-editing.md) for manuscripts, rebuttals and proposals as needed. For a short polish, return the requested edit and preserve meaning, order and qualifications. Use `research-critic` only when judging scientific evidence or methods. Routine proofreading and translation alone need no scientific review.
 
-**How to invoke it.** `Skill(doc-writing)` once it is deployed. The linter runs standalone today.
-
-**How to test it.**
-
-```bash
-python3 skills/doc-writing/scripts/doccheck.py docs/USER_GUIDE.md --type readme
-python3 skills/doc-writing/scripts/test_doccheck.py
-```
-
-Expected output. The linter prints one line per finding with level, check name, rule id and line number, then a summary, exiting 0 when clean, 1 on warnings and 2 on errors. The test script reported `doccheck.py: 20/20 tests PASS`.
-
-**Live here.** **The skill is not discoverable by any route.** It is absent from the registered inventory, so the deployer never places it under `~/.claude/skills/`, and it is also absent from the clone the plugin serves, so the `agent-harness:doc-writing` form does not resolve either. It does not appear in the session skill catalog. The linter works when called by path. Status `advisory`, not live.
+Check [`doccheck.py`](../skills/doc-writing/scripts/doccheck.py) with `npm run test:doccheck`. A formatting check cannot establish the accuracy of a research conclusion. Resolve references from the copy of the skill that the host selected.
 
 ### skills/prompt-library and its mined corpus
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27 -->
 
-**What it does.** Curates reusable prompts as greppable Markdown, each carrying the original, an optimized rewrite, and a when not to use section that is where the judgement lives. A privacy gate refuses to store anything still holding paths, emails, tokens, usernames or codenames, so the library stays publishable. `plib_mine.py` is new this round and extracts prompts out of local session history. The mined corpus landed at [`recommendations/prompt-library/`](../recommendations/prompt-library/) with 18 entries and an index, covering feature specs, skill authoring, documentation, deployment, data platform work, research design, bug triage, reporting and proposal writing.
+Use the [prompt library](../recommendations/prompt-library/) for sanitized reusable examples. Import private history only when explicitly requested. Check the selected scope and redact before sharing.
 
 **How to invoke it.** `Skill(prompt-library)`, or the script with `scan`, `add`, `index`, `find` or `mine`.
 
@@ -310,7 +207,7 @@ python3 skills/prompt-library/scripts/test_plib.py
 
 Expected output. `find` prints scored paths, highest first. This machine returned four hits led by score `9` on `documentation-completeness-audit-and-backlog-consolidation.md`. The test script reported `plib.py + plib_mine.py: all 24 tests PASS`.
 
-**Live here.** The skill is discoverable, with one gap. `--root` defaults to `recommendations/prompt-library` resolved against the working directory, and the clone the deployed skill points at does not contain that directory, so the default only resolves when you run it from this checkout. Pass `--root` explicitly from anywhere else. Status `advisory`.
+`--root` defaults to `recommendations/prompt-library` relative to the working directory. Supply it explicitly when using another checkout.
 
 ### `hooks/review-gate/scripts/statsbar.sh`
 
@@ -334,74 +231,39 @@ bash hooks/review-gate/scripts/test_statsbar.sh
 
 Expected output. `--help` prints the header comment block including the two format names and the usage example. The test script reported `statsbar.sh: all 20 checks PASS`.
 
-**Live here.** Yes. It is deployed at `~/.claude/hooks/review-gate/statsbar.sh` and is byte identical to the branch copy. Status `advisory`, and it is quoted inside the review-gate brief, which pushes the model to generate the bar rather than hand draw one.
+The renderer is optional. Its output alone cannot prove a review occurred.
 
 ### The review-gate brief file
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27 -->
 
-**What it does.** Claude Code renders a Stop hook's reason string to your terminal verbatim. The review brief is roughly three kilobytes of instructions aimed at the model, not a message for you, and it was being dumped into your terminal on every code changing turn. `core.sh` now writes the brief to a file and returns a short pointer, and the pointer is what gets displayed. The file path is passed in by `gate.sh` as `RG_BRIEF_FILE`, landing under `~/.claude/review-state/` named by session id.
-
-Three further changes shipped in the same edit. The changed file list is one path per line instead of space joined, because a space joined list becomes unsplittable the moment a path contains a space, and this checkout lives under a directory whose name contains one. The review body is now a Markdown table rather than prose bullets, with anything longer than a short clause pushed into numbered notes under the table. And the brief now asks for the counts as a generated `statsbar.sh` bar.
-
-**How to test it.**
-
-```bash
-npm run test:review-gate-core
-grep -n "RG_BRIEF_FILE" hooks/review-gate/scripts/gate.sh
-```
-
-Expected output. The test script reported `core.sh: all 22 checks PASS`. The grep returns the two lines in `gate.sh` where the variable is documented and set.
-
-**Live here.** Yes. `core.sh`, `gate.sh`, `track.sh` and `statsbar.sh` in `~/.claude/hooks/review-gate/` are byte identical to the branch copies. `precommit.sh` differs, and the deployed one is the newer of the two, carrying the ssh-guard work that landed on `main` after this branch was cut. Status `enforced`.
+A July 2026 implementation wrote a Markdown brief on Stop. The current [review gate](#review-gate) prompts during the editing turn and checks locally at Stop by default. Update the entire script set and event registrations together when migrating.
 
 ## Rules
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27 -->
 
-27 rule directories, 26 of them registered. All rules are `advisory` by nature, since a rule is text that persuades rather than a mechanism that compels. What varies is whether the text reaches the model at all.
+The [inventory](../INVENTORY.md) lists 32 rules. Ten snippets form the shared default. `adaptive` allows authorized, reversible edits directly. `strict` adds phase and editing checkpoints when selected. Both preserve explicit limits and publication permissions.
 
-Full descriptions are in [`rules/README.md`](../rules/README.md) and the per rule tables in [`INVENTORY.md`](../INVENTORY.md). This section covers only how a rule reaches the model and how you check it, which is the part no other document states.
-
-Three routes exist, and each agent uses exactly one.
-
-1. **Claude Code** reads `~/.claude/CLAUDE.md`. A rule is present either because you wrote it there yourself, or because `rule-activation.mjs --apply` put it in the managed block, or because it is listed in the ignore file as already covered in your own words.
-2. **Codex** reads `~/.codex/AGENTS.md` by the same mechanism.
-3. **opencode** declares an instructions glob over every rule file in [`opencode.json`](../opencode.json), so it loads all of them with no block needed.
-
-The single test for all three.
-
-```bash
-node bin/rule-activation.mjs --check --verbose
-```
-
-Expected output, one block per agent, then `all registered rules are reachable` and exit 0. On failure it lists each unreachable rule and exits 1. Current state on this machine, verified.
-
-| Agent | Target | Reachable | Notes |
-|---|---|---|---|
-| claude | `~/.claude/CLAUDE.md` | 26 of 26 | 19 matched by your own headings, 6 by the managed block, 1 by the ignore file |
-| codex | `~/.codex/AGENTS.md` | 26 of 26 | Same mechanism |
-| opencode | [`opencode.json`](../opencode.json) | 26 of 26 | Instructions glob, nothing to write |
-
-The one rule outside this picture is `native-capability-first`, which is not registered and therefore not reachable anywhere. See [its entry above](#rulesnative-capability-first).
-
-The ignore file lives at `~/.claude/agent-harness-rule-activation.ignore` and currently holds one entry, `root-cause-before-fix`, because your own code change engineering principles already carry the full seven step procedure in different words.
+Use `node bin/rule-activation.mjs --agent codex --check --verbose` or change `codex` to `claude`. The check compares files. The OpenCode check validates explicit paths in [`opencode.json`](../opencode.json). Use `npm run probe:instructions` and `npm run probe:resume` to inspect what a local Codex submits to a synthetic endpoint. Restored threads may include both old and new preferences. Test a changed preference in a fresh thread.
 
 ## Skills
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27 -->
 
-23 skill directories at the top level, 11 more inside the general bucket, 19 registered. Every skill is `advisory`. Claude Code offers a discovered skill to the model and the model decides whether to open it.
+The [skill index](../skills/README.md) covers 24 registered skills. Check the selected path, especially if plugin and user entries share a name. Codex requires an explicit invocation of `verify-visual`, `autopilot` and `end-of-turn-marker`. Exact output takes priority over a status marker.
 
-**The two layer layout.** A name that appears both at `skills/<name>/` and at `skills/general/<name>/` is not a duplicate. The general bucket holds the canonical skill, and the top level file is a thin Codex wrapper that tells Codex to read the canonical one and then adapts it to Codex conventions. Compare [`skills/verify-template/SKILL.md`](../skills/verify-template/SKILL.md) at 991 bytes against [`skills/general/verify-template/SKILL.md`](../skills/general/verify-template/SKILL.md) at 2168 bytes to see the pattern.
+- Use [dependency analysis](../skills/task-relationship-analysis/SKILL.md) for shared inputs, conflicting edits or ordering. Handle independent tasks directly, even when there are three or more. Request a full matrix when it adds value.
+- For [visual verification](../skills/general/verify-visual/SKILL.md), inspect a rendered view against the supplied reference and report any missing evidence.
+- Use [writing support](#skillsdoc-writing) for documentation or research writing. Pure proofreading does not require a research audit.
 
-**How to invoke any skill.** Use the `Skill` tool with the bare name for a skill deployed under `~/.claude/skills/`, or the `agent-harness:<name>` form for one served by the enabled plugin. Several skills are reachable both ways.
-
-**How to test whether a skill is live.**
+Preview each host from the intended checkout.
 
 ```bash
-ls ~/.claude/skills/ | grep -x doc-writing || echo "not deployed"
-node bin/deploy-skills.mjs                     # dry run, shows the plan for every skill
-node bin/deploy-skills.mjs --apply             # write the symlinks
+node bin/deploy-skills.mjs
+node scripts/install-codex-local.js --dry-run
 ```
 
-Current deployment state, verified by the dry run. It reported `plan: link=4 relink=30 ok=0 kept=4 nosrc=0`, meaning 4 targets are absent, 30 exist but point at a different copy of the repository, and 4 are real directories the deployer will not touch because they are your own standalone versions.
+The first command needs `--apply` to write Claude Code and OpenCode links. The second **writes unless `--dry-run` is present**. On a fresh home, choose `--links-only` or `--plugin-only` for a single channel. These choices leave existing channels in place. Run `npm run probe:skills` for a separate local Codex discovery and explicit invocation check.
 
-Per skill status for the ones with runnable behaviour. Every test command was run and every result is the real one.
+**Historical examples from July 2026.** These results belong to the installation at the time.
 
 | Skill | Test command | Result | Live here |
 |---|---|---|---|
@@ -412,112 +274,92 @@ Per skill status for the ones with runnable behaviour. Every test command was ru
 | [`agent-update-watcher`](../skills/agent-update-watcher/SKILL.md) | `python3 skills/agent-update-watcher/scripts/test_check_updates.py` | `all 6 tests PASS` | yes, no fetcher |
 | [`tui-installer`](../skills/tui-installer/SKILL.md) | `bash skills/tui-installer/scripts/test_install_tui.sh` | `all 11 checks PASS` | yes |
 | [`task-relationship-analysis`](../skills/task-relationship-analysis/SKILL.md) | `python3 skills/task-relationship-analysis/scripts/test_scaffold.py` | `all 6 tests PASS` | yes |
-| [`doc-writing`](../skills/doc-writing/SKILL.md) | `python3 skills/doc-writing/scripts/test_doccheck.py` | `20/20 tests PASS` | no, not deployed and not registered |
+| [`doc-writing`](../skills/doc-writing/SKILL.md) | `python3 skills/doc-writing/scripts/test_doccheck.py` | `20/20 tests PASS` | registered, check local deployment |
 | [`figma-design-fetch`](../skills/figma-design-fetch/SKILL.md) | `node skills/figma-design-fetch/scripts/test_visual_diff.mjs` | not run, needs the pixelmatch dependency | yes as a skill |
 
-The remaining skills are prose only, with no script to exercise. They are `code-verifier`, `research-critic`, `verify-template`, `preview-template`, `verify-visual`, `privacy-redact`, `long-running-tasks`, `figma-authoring-constraints`, `task-orchestrator`, `end-of-turn-marker`, `agent-config-adapter` and `init-codex-config`. For those, the test is that the model can find them, which you check by listing `~/.claude/skills/` or by asking for the skill by name in a session.
-
-Five of the top level skills are not registered, so `deploy-skills.mjs` never places them under `~/.claude/skills/` and none of them is reachable by its bare name. Four of the five still arrive by the other route, because the enabled plugin serves the clone's whole skill directory, so `task-orchestrator`, `end-of-turn-marker`, `agent-config-adapter` and `init-codex-config` are all callable as `agent-harness:<name>`. `doc-writing` is the exception. It is absent from the clone as well, so neither route reaches it.
-
-**Where `code-verifier` sits, since it is the sharpest example of advisory.** It is deployed, it is a real directory rather than a symlink because it is your own standalone copy, and it is named in review-gate form 4. None of that makes it run. Nothing in the harness blocks a completion claim on having opened it. Treating a deployed verification skill as a guarantee is exactly the mistake this guide is written to prevent.
+To support a claim, inspect the test, actual output and exit status. Finding `code-verifier` in a list does not show that a check ran.
 
 ## Hooks
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27 -->
 
-6 hook directories. Hooks are the only `enforced` mechanism in the harness, and only three of the six are wired into `~/.claude/settings.json` on this machine.
+[Eight hooks](../INVENTORY.md#hooks) are registered. For Claude Code, `node bin/deploy-hooks.mjs` previews installation. Review the plan and back up the affected files. `--apply` refreshes existing registrations and `--enable-new` opts into adding missing ones. Check the resulting scripts and event matchers. For Codex, review and trust the rendered commands in `/hooks`.
 
-**How to check what is actually wired.**
-
-```bash
-python3 -c "import json,os;d=json.load(open(os.path.expanduser('~/.claude/settings.json')));print(json.dumps(d['hooks'],indent=1))"
-```
-
-Verified state of that file right now.
-
-| Hook | Event | Matcher | Wired here | Status |
-|---|---|---|---|---|
-| [`review-gate`](../hooks/review-gate/README.md) tracker | `PostToolUse` | `Write\|Edit` | yes, calls `track.sh` | `enforced` |
-| [`review-gate`](../hooks/review-gate/README.md) commit guard | `PreToolUse` | `Bash` | yes, calls `precommit.sh` | `enforced` |
-| [`review-gate`](../hooks/review-gate/README.md) stop gate | `Stop` | all | yes, calls `gate.sh` | `enforced` |
-| [`ruff-format-on-edit`](../hooks/ruff-format-on-edit/README.md) | `PostToolUse` | `Write\|Edit` | yes, inline command rather than a script file | `enforced` |
-| [`jq-validate-json`](../hooks/jq-validate-json/README.md) | `PostToolUse` | `Write\|Edit` | yes, inline command | `enforced` |
-| [`block-env-read`](../hooks/block-env-read/README.md) | `PreToolUse` | `Read` | no | `enforced` by design, not live |
-| [`typecheck-on-edit`](../hooks/typecheck-on-edit/README.md) | `PostToolUse` | `Write\|Edit` | no | `enforced` by design, not live |
-| [`task-ledger`](../hooks/task-ledger/README.md) capture | `UserPromptSubmit` | all | no | `enforced` by design, not live |
-| [`task-ledger`](../hooks/task-ledger/README.md) round gate | `Stop` | all | no | `enforced` by design, not live |
-
-Two further entries in that file come from outside this branch. `ssh-guard` on `PreToolUse` was added on `main` after this branch was cut and is live. The autopilot session check on `SessionStart` comes from the autopilot skill.
+The separate Claude [`needs-user-stop` override](../hooks/needs-user-stop/README.md) can suppress a blocking Stop. Leave it disabled when the check must hold the session open.
 
 ### review-gate
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27 -->
 
-**What it does.** Tracks which files a turn changed, then on `Stop` returns a review brief and blocks the turn from ending until one review round has happened. The brief lists numbered review forms covering correctness, minimal change, modularity, fake run detection, commit and doc hygiene, adversarial inputs, and a red to green regression test when the turn fixed a bug. Per function review is added when a small module changed. It also guards `git commit` and `git push` through the `PreToolUse` matcher on `Bash`.
+The [current review gate](../hooks/review-gate/README.md) requests a review in the editing turn. By default, Stop checks locally without requiring an extra model turn or a Markdown report. Older registrations may still behave differently.
 
-**How to invoke it.** You do not. It fires on `Stop` for every turn that changed code.
+| Host | Event | Behavior |
+|---|---|---|
+| Claude Code | `UserPromptSubmit` | `track.sh` clears stale tracking after an interrupted turn. |
+| Claude Code | `PostToolUse` | `Write` and `Edit` identify paths and prompt for review. Review shell writes separately. |
+| Claude Code | `PreToolUse` | `precommit.sh` checks Bash publishing actions. A local commit is allowed by default. Publishing still requires authorization. |
+| Claude Code | `Stop` | `gate.sh` runs local checks. `stop_mode=local` is the default. Explicit `block` or `feedback` may request one extra review. |
+| Codex | `PreToolUse` | Record metadata before potential Bash writes in Git. |
+| Codex | `PostToolUse` | Attribute Bash, `apply_patch`, Edit and Write changes. Send at most one reminder via `additionalContext`. |
+| Codex | `Stop` | Report local lint or relevant Git warnings via `systemMessage` and clear the turn’s records. |
+| OpenCode | `session.idle` | Return an advisory review through the [idle handler](../.opencode/plugin/review-gate.js). |
 
-**How to test it.**
+Update [Claude registrations](../hooks/review-gate/settings.snippet.json) with the full set of scripts, including `review_session.sh`. For Codex, [the template](../hooks.json) calls [the shell adapter](../scripts/codex_review_gate.sh) and [`codex_turn.py`](../hooks/review-gate/scripts/codex_turn.py). A Stop-only installation misses the edit events. Changes outside the tracked paths require manual review.
+
+Codex [Ruff](../scripts/codex_ruff_format_on_edit.sh) and [JSON](../scripts/codex_jq_validate_json.sh) checks run locally without downloads or file changes by default. If Ruff is missing, only Python syntax is checked. For authorized edits, set `--format` for formatting or `--fix` for safe fixes on the installed Ruff command.
 
 ```bash
 npm run test:review-gate-core
 bash hooks/review-gate/scripts/test_precommit.sh
-cat ~/.claude/hooks/review-gate/review-gate.conf
+bash scripts/test_codex_review_gate.sh
+npm run test:opencode-review
 ```
 
-Expected output. `core.sh: all 22 checks PASS` and `precommit.sh: all 22 tests PASS`. The config file on this machine reads `block_commit=0` and `stop_mode=block`.
-
-**Two settings worth knowing.** `stop_mode=block` is the default and is what makes the review unavoidable, at the cost of the round being labelled a stop hook error by recent Claude Code versions. The label is cosmetic and the review still runs. `stop_mode=feedback` gets a clean label but the review becomes skippable, which is to say advisory. There is no output that both blocks and avoids the label. `block_commit=0` leaves `git commit` free while `git push` stays guarded.
-
-**Cross agent.** The review logic lives in one shared `core.sh` with thin per agent shims, so Claude Code, Codex and opencode run the same review. The Codex shim is [`scripts/codex_review_gate.sh`](../scripts/codex_review_gate.sh) and the opencode one is under [`.opencode/plugin/`](../.opencode/plugin). Test them with `bash scripts/test_codex_review_gate.sh` and `npm run test:opencode-review`, which reported `opencode review helper: all 6 checks PASS`.
-
-### The other five hooks
-
-Each ships with its own README carrying the install snippet, and each has a test.
-
-| Hook | What it does | Test command | Result |
-|---|---|---|---|
-| [`ruff-format-on-edit`](../hooks/ruff-format-on-edit/README.md) | Runs ruff format and ruff check on a Python file after the model writes it | `bash scripts/test_codex_ruff_format_on_edit.sh` | pass, as part of `npm run verify:codex` |
-| [`jq-validate-json`](../hooks/jq-validate-json/README.md) | Blocks the next tool call if invalid JSON was written to a configured path | covered by the inline command in `~/.claude/settings.json` | wired and live |
-| [`block-env-read`](../hooks/block-env-read/README.md) | Denies reading any `.env` file so secrets never enter the transcript | `bash hooks/block-env-read/test_block_env.sh` | `block-env.sh: all 12 checks PASS` |
-| [`typecheck-on-edit`](../hooks/typecheck-on-edit/README.md) | Runs prettier then a no-emit type check after a TypeScript edit, and a type error blocks the turn | `bash hooks/typecheck-on-edit/test_typecheck.sh` | not run, needs a TypeScript toolchain |
-| [`task-ledger`](../hooks/task-ledger/README.md) | Refuses to end a round with unfinished tasks | `npm run test:task-ledger` | `all 11 tests PASS` after 16 Python tests |
+`npm run probe:hooks` additionally exercises a local Codex session with synthetic responses. It checks event delivery, not the quality of a model review. See [all hooks](../hooks/README.md) for formatting, JSON validation, type checks, environment protection, SSH safeguards, the task ledger and optional memory counts.
 
 ## Slash commands
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27 -->
 
-Two commands, both `advisory` since you type them, and both live through the enabled plugin.
+Check which Claude plugin commands the current session offers. Invoke only the one you intend to use.
 
 | Command | What it does | Test |
 |---|---|---|
-| `/harness-sync` | Updates agent-harness, shows what changed, recommends the parts relevant to the current task, asks before applying, and activates the latest rules in the current session without a restart. It is also the read end of the harness feedback queue. | Type `/harness-sync` in a session, or read [`commands/harness-sync.md`](../commands/harness-sync.md) |
+| `/harness-sync` | Check available updates and review the proposed changes before applying them. | Read [`commands/harness-sync.md`](../commands/harness-sync.md). |
 | `/figma-fetch` | Fetches a Figma design node, meaning its code, assets and screenshot, into a gitignored import directory through the Figma MCP. | Type `/figma-fetch <node-url>`, or read [`commands/figma-fetch.md`](../commands/figma-fetch.md) |
 
-To confirm both are registered with the plugin, check that the `agent-harness` plugin is enabled in `~/.claude/settings.json` under `enabledPlugins`. It is, sourced from a local directory marketplace pointing at the clone described below.
+Check the selected plugin source and enabled state. A running thread may retain older instructions.
 
 ## Repository tools
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27 -->
 
-Nine tools under [`bin/`](../bin) and [`scripts/`](../scripts). All are `advisory` in the sense that you or the model must run them, though two of them are what make other things work at all.
+The table lists selected repository tools. Results are historical examples, including later model and installer updates. The test commands give fresh evidence.
 
 | Tool | What it does | Invoke | Test | Result |
 |---|---|---|---|---|
-| [`bin/rule-activation.mjs`](../bin/rule-activation.mjs) | Reports and fixes registered but inert rules | `node bin/rule-activation.mjs --check` | `npm run test:rule-activation` | `all 26 checks PASS` |
+| [`bin/rule-activation.mjs`](../bin/rule-activation.mjs) | Check the selected instructions | `node bin/rule-activation.mjs --check` | `npm run test:rule-activation` | Depends on local configuration |
 | [`bin/harness-feedback.mjs`](../bin/harness-feedback.mjs) | Records a harness feature that did not fit | `node bin/harness-feedback.mjs --list` | `npm run test:harness-feedback` | `all 9 tests PASS` |
-| [`bin/deploy-skills.mjs`](../bin/deploy-skills.mjs) | Symlinks every registered skill into each agent's global skill directory, additive and non clobbering, dry run by default | `node bin/deploy-skills.mjs --apply` | `npm run test:deploy-skills` | `all 9 checks PASS` |
+| [`bin/deploy-skills.mjs`](../bin/deploy-skills.mjs) | Preview Claude Code and OpenCode links | `node bin/deploy-skills.mjs` | `npm run test:deploy-skills` | Review targets before `--apply` |
 | [`build.mjs`](../build.mjs) | Regenerates all three agent manifests from the one canonical source | `node build.mjs` | `npm run check:manifests` | `check OK: all manifests match source` |
 | [`adapters/test-projection.mjs`](../adapters/test-projection.mjs) | Byte parity gate between the source inventory and each generated manifest | `npm run test:projection` | same | `all 3 parity test(s) PASS` |
-| [`scripts/resolve_model.mjs`](../scripts/resolve_model.mjs) | Resolves the model id for an agent and a task tier | `node scripts/resolve_model.mjs claude research` | `npm run test:models` | `all 31 checks PASS`, and the invocation above returned `claude-opus-4-8` |
-| [`scripts/install-codex-local.js`](../scripts/install-codex-local.js) | Installs 20 user skills, the plugin entry, user agent instructions, hooks and four custom agent profiles into Codex | `npm run install:codex` | `npm run test:codex-install` | `isolated 20-skill/user-surface install PASS` |
+| [`scripts/resolve_model.mjs`](../scripts/resolve_model.mjs) | Checks [model choices](MODEL_ROUTING.md) for a host | `node scripts/resolve_model.mjs claude research --json` | `npm run test:models` | `{"source":"host","model":null,"effort":null}` | <!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27 -->
+| [`scripts/install-codex-local.js`](../scripts/install-codex-local.js) | Preview links, marketplace registration, instructions, hooks and profiles | `node scripts/install-codex-local.js --dry-run` | `npm run test:codex-install` | Activation requires a separate check |
 | [`scripts/verify-codex-adapter.js`](../scripts/verify-codex-adapter.js) | Structural checks over the whole Codex adapter | `npm run verify:codex` | same | runs the installer, model, ruff and review-gate tests together |
 | [`scripts/codex-update-safe.js`](../scripts/codex-update-safe.js) | Safe Codex updater for release asset rollout windows | `npm run update:codex` | no dedicated test | not exercised |
 
 Two more scripts, [`scripts/actions-budget.mjs`](../scripts/actions-budget.mjs) and the workflow templates under [`templates/actions-frugal-ci/`](../templates/actions-frugal-ci), landed in the same round but are owned by separate work and are not documented here. `node scripts/actions-budget.mjs --help` describes an offline budget check over `.github/workflows` on disk, reporting which workflows fire on a pull request, on a merge and on a schedule, how far each fans out, and the billable minutes floor.
 
-**The one command that runs everything.**
+**Run the ten checks from the July example.** Stop at the first failure and keep the evidence visible.
 
 ```bash
-for t in check:manifests test:projection test:opencode-review test:deploy-skills \
-         test:rule-activation test:models test:codex-install test:harness-feedback \
-         test:task-ledger test:review-gate-core; do npm run --silent $t >/dev/null 2>&1 \
-  && echo "PASS $t" || echo "FAIL $t"; done
+(
+  set -e
+  for t in check:manifests test:projection test:opencode-review test:deploy-skills \
+           test:rule-activation test:models test:codex-install test:harness-feedback \
+           test:task-ledger test:review-gate-core; do
+    npm run "$t"
+  done
+)
 ```
 
-All ten printed pass on this machine on 2026-07-18.
+The original log reported ten successes on 2026-07-18. This subset excludes the optional host probes.
 
 ## Templates, tooling, recommendations, setup
 
@@ -527,14 +369,15 @@ All `advisory`. These are read or copied, never executed against you.
 |---|---|---|
 | Templates | A Python research package using uv, ruff and pytest; a static personal academic site with internationalization; and a frugal continuous integration workflow set | [`templates/README.md`](../templates/README.md) |
 | Tooling | Python with uv and ruff, Node with nvm, and a permissions allowlist snippet | [`tooling/README.md`](../tooling/README.md) |
-| Recommendations | 20 files covering plugins, marketplaces, command line tools, UI and animation libraries, auditing, docs, machine learning research, cluster patterns, reference projects, and the terminal stack | [`recommendations/README.md`](../recommendations/README.md) |
+| Recommendations | 22 inventory entries covering tools, research and workflows | [`recommendations/README.md`](../recommendations/README.md) |
 | Setup | The interactive scaffold that composes the right subset of everything above into a project | [`setup/init-agent-config/SKILL.md`](../setup/init-agent-config/SKILL.md) |
 
 The scaffold is invoked as `/init-agent-config` or `Skill(init-agent-config)`. It asks about project type, language preferences and context tags, then writes a project specific `CLAUDE.md`, a settings file and starter files. Step by step walkthroughs for a new Python research package, a new static site and an existing project are already in [`USAGE.md`](../USAGE.md), which this guide does not duplicate.
 
 ## How deployment works on this machine
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27 -->
 
-This section exists because the answer to whether a change is live depends on a detail that no other document states.
+**Historical case from 2026-07-18.** The two checkouts and measurements below belonged to the old installation. They illustrate why the actual source matters.
 
 There are two copies of this repository on this machine, and the agent reads the other one.
 
@@ -552,30 +395,30 @@ So a skill added on this branch is not live until either the clone is updated, o
 
 **One divergence in the other direction.** The deployed `precommit.sh` is newer than the branch copy. It carries the ssh-guard work that landed on `main` after this branch was cut, and this branch does not contain `hooks/ssh-guard` at all. Rebasing onto `main` is tracked separately.
 
-**Codex behaves differently from the other two.** Claude Code and opencode use symlinks and pick up clone updates automatically. The Codex plugin cache is copy based, so it needs `codex plugin remove` followed by `codex plugin add` after each clone update.
-
-**How to check any of this yourself.**
+**Current Codex check.** User links follow their source. Plugins can use a cached copy. Full setup covers 24 user links, local marketplace registration, instructions, hooks and four role profiles. The plugin lists 25 entries, including 23 names shared with the links. If `CODEX_HOME` is set, Codex configuration follows it. User links remain under `~/.agents/skills/`.
 
 ```bash
-readlink -f ~/.claude/skills/memory-flywheel        # which copy the agent actually reads
-node bin/deploy-skills.mjs                          # the full plan, writes nothing
-node bin/rule-activation.mjs --check                # whether rules reach each agent
-grep -c "agent-harness:rules:begin" ~/.claude/CLAUDE.md   # 1 if the managed block is present
+node scripts/install-codex-local.js --dry-run
+codex plugin list --available --json
+node bin/rule-activation.mjs --agent codex --check
 ```
 
-## Verification log
+Confirm the actual marketplace ID and enabled state before any authorized installation. Availability alone leaves activation unverified. Start a new task to check `/skills` and `/hooks`. See [Codex activation](../USAGE.md#codex-local-activation).
 
-Everything below was run on 2026-07-18 from this checkout. Nothing in this guide is claimed without a run behind it.
+## Verification log
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27 -->
+
+The July 2026 log is retained for comparison. Later adapter examples include `test:models`, `test:codex-install` and `resolve_model.mjs`. Old counts, deployment plans and rule reachability are historical observations. For current evidence see the [December audit](strategy/AUDIT_REPORT_2026-12-27.md).
 
 | Command | Result |
 |---|---|
 | `npm run check:manifests` | `check OK: all manifests match source` |
 | `npm run test:projection` | `projection: all 3 parity test(s) PASS` |
-| `npm run test:opencode-review` | `opencode review helper: all 6 checks PASS` |
+| `npm run test:opencode-review` | Installed review core, path isolation and event checks |
 | `npm run test:deploy-skills` | `deploy-skills.mjs: all 9 checks PASS` |
 | `npm run test:rule-activation` | `rule-activation.mjs: all 26 checks PASS` |
-| `npm run test:models` | `resolve_model: all 31 checks PASS` |
-| `npm run test:codex-install` | `install-codex-local: isolated 20-skill/user-surface install PASS` |
+| `npm run test:models` | `# fail 0` |
+| `npm run test:codex-install` | `install-codex-local: isolated 24-skill/user-surface install PASS` |
 | `npm run test:harness-feedback` | `harness-feedback.mjs: all 9 tests PASS` |
 | `npm run test:task-ledger` | `task-ledger hooks: all 11 tests PASS` |
 | `npm run test:review-gate-core` | `core.sh: all 22 checks PASS` |
@@ -594,30 +437,23 @@ Everything below was run on 2026-07-18 from this checkout. Nothing in this guide
 | `node bin/harness-feedback.mjs --list` | `no open entries` |
 | `python3 hooks/task-ledger/scripts/ledger.py status` | `Harness meta optimization — 8/16 settled · 8 todo` |
 | `bash skills/tui-installer/scripts/install-tui.sh --check` | `4 of 4 recommended tools missing.` |
-| `node scripts/resolve_model.mjs claude research` | `claude-opus-4-8` |
+| `node scripts/resolve_model.mjs claude research --json` | `{"source":"host","model":null,"effort":null}` |
 | `node bin/deploy-skills.mjs` | `plan: link=4 relink=30 ok=0 kept=4 nosrc=0` |
 
 Two tests were not run, and neither result is claimed. [`hooks/typecheck-on-edit/test_typecheck.sh`](../hooks/typecheck-on-edit/test_typecheck.sh) needs a TypeScript toolchain, and [`skills/figma-design-fetch/scripts/test_visual_diff.mjs`](../skills/figma-design-fetch/scripts/test_visual_diff.mjs) needs the pixelmatch dependency.
 
 ## Known stale docs
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27 -->
 
-Found while writing this guide, listed rather than edited, since these files belong to other work.
+**July 2026 findings, retained for provenance.** Counts and file locations below describe the old snapshot. Use [the current inventory](../INVENTORY.md) for today’s source.
 
-1. **[`docs/strategy/agent-harness-overhaul-2026-07-09/STATUS.md`](strategy/agent-harness-overhaul-2026-07-09/STATUS.md) contradicts [`docs/OVERHAUL_DELIVERY.md`](OVERHAUL_DELIVERY.md), and both carry the same date.** The status dashboard marks task 8 for the terminal stack and task 9 for the prompt library as not started, tasks 3 and 4 for memory as missing, and task 5 as designed only. The delivery summary says all five shipped, and the code confirms the delivery summary. The status dashboard also lists its own tally as one done, eight partial, two researched and four missing, which no longer describes anything.
+1. **`docs/strategy/agent-harness-overhaul-2026-07-09/STATUS.md` contradicts [`docs/OVERHAUL_DELIVERY.md`](OVERHAUL_DELIVERY.md), and both carry the same date.** The status dashboard marks task 8 for the terminal stack and task 9 for the prompt library as not started, tasks 3 and 4 for memory as missing, and task 5 as designed only. The delivery summary says all five shipped, and the code confirms the delivery summary. The status dashboard also lists its own tally as one done, eight partial, two researched and four missing, which no longer describes anything.
 2. **The same status dashboard contradicts itself.** Its header states that the review-gate de-fork is complete across all three agents, and its recommended next sequence opens by proposing that same de-fork as the next step.
 3. **[`docs/OVERHAUL_DELIVERY.md`](OVERHAUL_DELIVERY.md) undercounts.** It states 16 published skills and 20 rules. The repository now holds 23 top level skill directories and 27 rule directories. Its task 7 row also reads as though plugin hygiene were a shipped capability, when the three items behind it were one off manual edits.
 4. **[`INVENTORY.md`](../INVENTORY.md) headline counts are behind its own tables.** The rules section says 14 rules and then lists 26 rows. The skills section says 8 general bucket skills and then lists 11 rows, while omitting `memory-flywheel`, `prompt-library`, `agent-update-watcher`, `tui-installer`, `task-relationship-analysis`, `doc-writing` and `task-orchestrator` entirely. The hooks section says 2 hooks and lists 4, omitting `review-gate` and `task-ledger`. Registration is owned elsewhere, so this guide records the drift rather than repairing it.
 5. **[`README.md`](../README.md) section headings are approximate.** They read 15 or more workflow rules and 8 hooks, against 27 rule directories and 6 hook directories.
 
 ## Remaining gaps
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27 -->
 
-Collected in one place, each with what it costs you today.
-
-1. **`rules/native-capability-first` is inert.** It is unregistered, so it never enters any agent's context. Everything it governs, including the feedback loop into `harness-feedback.mjs`, is inactive until it is registered and a `--apply` run picks it up.
-2. **`skills/doc-writing` is not discoverable.** Unregistered and undeployed, so the model will not find it by name and will keep writing documents without it. The linter still works by path.
-3. **`hooks/task-ledger` is not installed.** The round document and its command line work, but nothing blocks on unfinished work, which is the entire point of the hook.
-4. **`agent-update-watcher` has no fetcher.** It compares versions you supply. Nothing obtains them and no timer runs it.
-5. **Automatic plugin curation does not exist.** No tool was ever built for it.
-6. **There is no context footprint measurement.** Task 2 of the overhaul was designed and not built, so no number tells you whether context optimization is working.
-7. **This branch is behind `main`.** The deployed `precommit.sh` and the whole `hooks/ssh-guard` directory exist on `main` and not here.
-8. **Deployed skills point at a different clone.** Until `deploy-skills.mjs --apply` runs from this checkout, or the clone is updated, nothing new from this branch is reachable by skill name.
+The July checklist flagged missing activation, mismatched checkouts, an unregistered rule, missing hooks and gaps in automation. The source now registers `native-capability-first` and ships the ledger. For an actual installation, confirm that the target profile, skill paths and event registrations agree. An update snapshot comparator still requires supplied data. Neither automatic plugin curation nor a measured reduction in context use follows from these checks.

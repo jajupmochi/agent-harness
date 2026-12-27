@@ -1,35 +1,10 @@
 {
-  "_doc": "Canonical model-tier map (overhaul task 10, adaptive model). Per agent, per capability tier. Deterministic resolver: scripts/resolve_model.mjs. Codex values mirror the tested local config and custom-agent profiles; opencode values generate opencode.json. Claude values remain advisory for sub-agent routing. NEVER auto-configure provider switching for Claude Code (account-ban risk).",
+  "_doc": "Offline compatibility routes only. Empty maps delegate to the host. Supply a private copy via --config and a verified provider inventory via --capabilities. See docs/MODEL_ROUTING.md.",
   "tiers": ["high", "mid", "small"],
   "agents": {
-    "claude": {
-      "high": "claude-opus-4-8",
-      "mid": "claude-sonnet-5",
-      "small": "claude-haiku-4-5"
-    },
-    "codex": {
-      "high": "gpt-5.6-sol",
-      "mid": "gpt-5.6-terra",
-      "small": "gpt-5.6-luna"
-    },
-    "opencode": {
-      "high": "anthropic/claude-sonnet-4-5",
-      "mid": "anthropic/claude-sonnet-4-5",
-      "small": "anthropic/claude-haiku-4-5"
-    }
-  },
-  "effort": {
-    "_doc": "Reasoning effort per agent tier. resolve_model.mjs exposes it with --effort. Custom Codex reviewer uses the mid-tier terra model with an explicit xhigh exception in codex/agents/harness-reviewer.toml.",
-    "claude": {
-      "high": "high",
-      "mid": "max",
-      "small": "low"
-    },
-    "codex": {
-      "high": "xhigh",
-      "mid": "high",
-      "small": "medium"
-    }
+    "claude": {},
+    "codex": {},
+    "opencode": {}
   },
   "task_tier": {
     "research": "high",

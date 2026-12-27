@@ -4,6 +4,9 @@
 
 > **Language:** English | [中文](INVENTORY.zh.md)
 
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27 -->
+> [Adaptive release](docs/ADAPTIVE_RELEASE.md) · [Current defaults, activation and evidence](docs/strategy/AUDIT_REPORT_2026-12-27.md) · [Model routing](docs/MODEL_ROUTING.md) · [Evaluation](docs/SEMANTIC_EVAL.md) · [Portability](docs/SKILL_PORTABILITY.md)
+
 ## Master TOC
 
 - [Status](#status)
@@ -19,9 +22,12 @@
 
 ## Status
 
-**Current phase:** P1 through P11 complete (v0.1.0 shipped 2026-04-29). External publishing is tracked in [PUBLISHING.md](PUBLISHING.md). Git history was scrubbed with `git filter-repo` to remove pre-rename setup-skill literals and user-specific absolute paths (see the commit log for the rewrite).
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27 -->
+**Source versions** — Claude Code and the package use `0.2.0`. Codex uses `0.2.0+codex.20261227`. Check the installed version separately.
 
-Every count below is checked against [`adapters/manifest.source.json`](adapters/manifest.source.json), which is the source of truth. The per-agent manifests are generated from it by `node build.mjs`, and `node build.mjs --check` fails when they drift.
+**History** P1 through P11 complete (v0.1.0 shipped 2026-04-29). External publishing is tracked in [PUBLISHING.md](PUBLISHING.md). Git history was scrubbed with `git filter-repo` to remove pre-rename setup-skill literals and user-specific absolute paths (see the commit log for the rewrite).
+
+The [source manifest](adapters/manifest.source.json) lists registered items. Use `node build.mjs --check` to compare the generated manifests with that source.
 
 1. P1: Foundation ✓
 2. P1.5: Discovery (gitignored) ✓
@@ -40,75 +46,77 @@ See [docs/PHILOSOPHY.md](docs/PHILOSOPHY.md) and README's "Build history" for de
 
 ## Rules
 
-✅ 31 rules + index README. Initial 9 populated in P2 (2026-04-29), 5 added 2026-05-21 from the global `~/.claude/CLAUDE.md` evolution (end-of-turn-marker, always-on-verification, autorun-mode, multi-round-redesign, latex-edit-policy), the rest distilled from later sessions. `native-capability-first` sits at the top because it decides whether the other 30 apply at all.
+32 registered rules. Ten snippets form the shared default. The other entries are available for individual workflows.
 
 | Rule | Scope | One-line |
 |---|---|---|
-| [`native-capability-first`](rules/native-capability-first/RULE.md) | universal | Highest precedence. Before invoking any harness feature, judge whether it fits this task and whether following it would produce a worse result than your own unaided ability. Carries a never-exempt list — the verification gates, the enforcement hooks, privacy, destructive-action confirmations, and the user's own instructions |
+| [`native-capability-first`](rules/native-capability-first/RULE.md) | universal | Prefer the simplest effective native capability. Preserve privacy, user choices and safety checks. |
 | [`chinese-output`](rules/chinese-output/RULE.md) | personal | Final user-facing output in Chinese; intermediate stays English |
-| [`pre-edit-confirmation`](rules/pre-edit-confirmation/RULE.md) | universal | List exact targets + 1-line plan + wait for explicit "go" before any Edit / Write |
+| [`pre-edit-confirmation`](rules/pre-edit-confirmation/RULE.md) | universal | Do authorized reversible work directly. Confirm unclear scope, irreversible steps and explicit strict checkpoints. |
 | [`no-ssh-username-probing`](rules/no-ssh-username-probing/RULE.md) | universal | Confirm the exact SSH user first; try once; ask on failure — never loop candidate usernames (trips fail2ban → self-inflicted IP ban). Enforced by the `ssh-guard` hook |
 | [`root-cause-before-fix`](rules/root-cause-before-fix/RULE.md) | personal | Before fixing any bug: git log/blame + compare with baseline branch + "why now?" (regression vs latent) — never patch-first |
 | [`ai-provenance`](rules/ai-provenance/RULE.md) | universal | Label every AI generated code or document block with tool, model, version and effort (inline comment plus commit trailers) for audit |
 | [`fallback-discipline`](rules/fallback-discipline/RULE.md) | personal | Fallback/pass judged by scenario: deploy allows but must log detail; test/dev must fix-on-spot or raise, never silently hide a bug |
-| [`phased-planning`](rules/phased-planning/RULE.md) | universal | Break tasks (3+ files OR > ~5 tool calls OR multi-step) into numbered phases with per-phase pause |
-| [`plugin-preflight`](rules/plugin-preflight/RULE.md) | universal | Verify plugin / skill / command is installed AND not deprecated before invoking |
-| [`ui-iteration-loop`](rules/ui-iteration-loop/RULE.md) | ui-project | Autonomous 8-iteration UI redesign loop with chrome-devtools screenshots and 4-axis self-critique |
-| [`output-brevity`](rules/output-brevity/RULE.md) | personal | No end-of-batch recap, don't echo tool output, prefer Edit over Write |
-| [`human-readable-output`](rules/human-readable-output/RULE.md) | personal | Write all output (chat and docs) as complete human sentences and tables, not terse AI shorthand; prefer tables for structured info |
-| [`writing-style`](rules/writing-style/RULE.md) | personal | De-AI prose tics. No hyphen-joined compound modifiers, no colon or semicolon opening a trailing clause, no filler emphasis words (important, crucial, genuinely). Edit the user's own text minimally and surgically |
-| [`tool-proactivity`](rules/tool-proactivity/RULE.md) | personal | Installed plugin / skill / MCP fires without asking when matched (with explicit-approval exceptions) |
+| [`phased-planning`](rules/phased-planning/RULE.md) | universal | Plan dependencies and risks when needed. Pause at requested checkpoints. |
+| [`plugin-preflight`](rules/plugin-preflight/RULE.md) | universal | Check availability, compatibility and permissions when needed. |
+| [`ui-iteration-loop`](rules/ui-iteration-loop/RULE.md) | ui-project | Compare rendered work with the reference, then iterate on observed gaps. |
+| [`output-brevity`](rules/output-brevity/RULE.md) | personal | Lead with the answer. Honor exact output constraints. |
+| [`human-readable-output`](rules/human-readable-output/RULE.md) | personal | Give concise, actionable answers in the requested form. |
+| [`writing-style`](rules/writing-style/RULE.md) | personal | Preserve meaning, qualifications and technical terms. Edit only the requested scope. |
+| [`tool-proactivity`](rules/tool-proactivity/RULE.md) | personal | Use a tool when it adds value within the authorized scope. |
 | [`browser-session-hygiene`](rules/browser-session-hygiene/RULE.md) | personal | Close agent-opened browser tabs at task end; signed-in browsing stays read-only; chrome-devtools autoConnect vs Playwright per job. Companion doc: `recommendations/opencode-browsers.md` |
 | [`business-doc-standards`](rules/business-doc-standards/RULE.md) | personal | Business/funding docs for a non-business founder: textbook voice, currency by audience, external-sources-only with clickable + locally archived citations, abbreviation tables, reproducible numbers, reading guide |
-| [`no-reread-files`](rules/no-reread-files/RULE.md) | personal | Trust your in-session memory of file contents; re-read only on actual change |
+| [`no-reread-files`](rules/no-reread-files/RULE.md) | personal | Reuse reliable context. Refresh affected details when evidence changes. |
 | [`bilingual-docs`](rules/bilingual-docs/RULE.md) | optional | `NAME.md` + `NAME.zh.md` convention (consumer-side opt-in via `setup/init-agent-config`) |
-| [`end-of-turn-marker`](rules/end-of-turn-marker/RULE.md) | personal | Every turn ends with `[END:FINAL]` / `[END:WAIT]` / `[END:NEEDS_USER]` on its own line |
-| [`always-on-verification`](rules/always-on-verification/RULE.md) | research-pkg | Before any code / test / results claim, invoke `code-verifier` (artifact authenticity) and/or `research-critic` (inferential soundness) |
-| [`autorun-mode`](rules/autorun-mode/RULE.md) | personal | When user says "autorun" / "全力跑" / "think a lot" + scope: higher-autonomy cadence + multi-pass review + branch hygiene |
-| [`multi-round-redesign`](rules/multi-round-redesign/RULE.md) | ui-project | N-round UI redesign protocol with date-stamped `00-plan.md` + `round-N.html`/`.png`/`.notes.md` + final spec lock + production-lock round |
+| [`end-of-turn-marker`](rules/end-of-turn-marker/RULE.md) | personal | Optional workflow marker. Omit it for exact output. |
+| [`always-on-verification`](rules/always-on-verification/RULE.md) | research-pkg | Verify claims with relevant checks. Look for alternative explanations of research conclusions. |
+| [`autorun-mode`](rules/autorun-mode/RULE.md) | personal | Continue authorized work through verification, without automatic publishing or configuration changes. |
+| [`multi-round-redesign`](rules/multi-round-redesign/RULE.md) | ui-project | Choose iterations using measured gaps and the user’s requested scope. |
 | [`latex-edit-policy`](rules/latex-edit-policy/RULE.md) | research-pkg | When editing `.tex`/`.sty`/`.cls`/`.bib`: hard fixes direct; soft (content) edits comment-don't-delete with `% [orig YYYY-MM-DD]` inline backup (overrides output-brevity for LaTeX content) |
 | [`clickable-links`](rules/clickable-links/RULE.md) | personal | Every commit / file / line / PR / doc / source reference is a full clickable link — never a bare hash, partial path, or half URL |
 | [`design-artifacts`](rules/design-artifacts/RULE.md) | personal | Designed an API / UI? List endpoints with clickable local test links (Swagger/Storybook) + give the live preview link + embed a screenshot — in the doc and in the summary |
 | [`test-first`](rules/test-first/RULE.md) | personal | Write tests before/alongside any code change, at every level touched; run the full suite with a before and after delta, not just the target test |
-| [`design-modes`](rules/design-modes/RULE.md) | personal | Prototyping vs scaling mode — ask up front which one, confirm on switch; sets how much rigor/verification a change gets |
+| [`design-modes`](rules/design-modes/RULE.md) | personal | Match verification to risk and the user’s goal. |
 | [`regression-test-on-bugfix`](rules/regression-test-on-bugfix/RULE.md) | universal | Every bug fix MUST ship a regression test that fails on the old code and passes after the fix (red→green); a behavioral fix without one is not done |
 | [`incremental-delivery`](rules/incremental-delivery/RULE.md) | universal | Ship completed, independent pieces as they finish (verify → push staging → remote+visual verify → report per piece); don't idle-wait for the whole batch. Hold only genuinely dependent / unverifiable / authorization-gated work |
 | [`parity-restoration`](rules/parity-restoration/RULE.md) | universal | Reconciling env↔env (staging↔prod, 1:1 restore)? Enumerate a component and page plan first so nothing is missed, compare each deterministically, then route by direction: reference→target data auto-synced, target→reference additions listed for the owner. Never modify the reference |
 | [`commit-discipline`](rules/commit-discipline/RULE.md) | universal | Every commit follows conventional-commit format (`type(scope): description`); no empty or one-word messages. For non-native models, the `commit-msg` hook from `scripts/codex_commit_msg.sh` enforces it |
+| [`deploy-process`](rules/deploy-process/RULE.md) | optional | Authorized deployment procedures and backups. |
 
 See [`rules/README.md`](rules/README.md) for usage details and scope-tag definitions.
 
 ## Skills
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27 -->
 
 ✅ 24 registered skills + index README — the 23 below plus [`init-agent-config`](setup/init-agent-config/SKILL.md), which keeps its own [Setup](#setup) section. Initial 5 populated in P4 (2026-04-29), 2 added 2026-05-21 from user-level always-on gates, the rest distilled from real sessions.
 
-Registration matters beyond bookkeeping. [`bin/deploy-skills.mjs`](bin/deploy-skills.mjs) reads this same list out of [`adapters/manifest.source.json`](adapters/manifest.source.json) and symlinks each entry into every agent's native skill directory, so a skill missing from the manifest is never shipped to opencode no matter how long the directory has existed.
+[Preview Claude Code and OpenCode links](bin/deploy-skills.mjs) without flags. The [Codex installer](scripts/install-codex-local.js) requires `--dry-run` to preview. “Auto” means eligible for selection. Repository maintenance skills in `.agents/skills/` stay local.
 
 | Skill | Bucket | Trigger | Purpose |
 |---|---|---|---|
 | [`verify-template`](skills/general/verify-template/SKILL.md) | general | `/verify` | Run CI gates locally; customize per project |
 | [`preview-template`](skills/general/preview-template/SKILL.md) | general | `/preview` | Start local dev server; customize per project type |
 | [`long-running-tasks`](skills/general/long-running-tasks/SKILL.md) | general | auto / `/long-running-tasks` | Decision tree: background subagent vs Monitor vs explicit timeout |
-| [`verify-visual`](skills/general/verify-visual/SKILL.md) | general | auto on UI changes | chrome-devtools MCP screenshot + 4-axis self-critique against reference |
+| [`verify-visual`](skills/general/verify-visual/SKILL.md) | general | explicit in Codex | Check a rendered view against the supplied reference. |
 | [`privacy-redact`](skills/general/privacy-redact/SKILL.md) | general | `/privacy-redact <file>` | Scan + redact usernames, absolute paths, secrets, codenames |
 | [`code-verifier`](skills/general/code-verifier/SKILL.md) | general | auto / `/code-verifier` | Three-layer gate before any "tests pass" / "code works" / "results show X" claim — detects fake-run patterns (a result hardcoded, a test that asserts nothing, an exception swallowed) |
-| [`research-critic`](skills/general/research-critic/SKILL.md) | general | auto / `/research-critic` | Six-question audit on every research claim (falsifiability, design, fair comparison, leakage, proportional conclusion, alternatives) |
+| [`research-critic`](skills/general/research-critic/SKILL.md) | general | research judgments | Check methods, comparisons and support for conclusions. Skip routine proofreading. |
 | [`system-cleanup`](skills/general/system-cleanup/SKILL.md) | general | auto / `/system-cleanup` | Diagnose a full Linux disk (df/du/dpkg/snap/docker) → prioritized, risk-tagged cleanup; safe user-level deletions + sudo items handed to the user; covers VS Code WebStorage bloat, old kernels, and write failures on an NTFS (Windows filesystem) data disk. Ships `cleanup.sh`. |
 | [`linux-freeze-triage`](skills/general/linux-freeze-triage/SKILL.md) | general | auto / `/linux-freeze-triage` | Find the real cause of a Linux freeze/black-screen by evidence (rule out sleep, NVIDIA kernel/userspace mismatch from auto-upgrades, OOM, PCIe link, DPMS hang); bundles a near-zero-cost watchdog + read-only diagnostic battery. Ships `diagnose.sh` + `freeze-watch.sh`. |
 | [`figma-design-fetch`](skills/figma-design-fetch/SKILL.md) | general | auto on figma.com URL / `/figma-fetch <node-url>` | Full Figma→code pipeline via the official MCP: OAuth connect, pre-fetch design lint, 5-step flow (extract real values → map to design-system tokens → implement → visual self-check gate → report) to a gitignored `.design-imports/`. Ships `scripts/visual-diff.mjs` (pixelmatch objective gate) + the 6 tested gotchas. |
 | [`figma-authoring-constraints`](skills/figma-authoring-constraints/SKILL.md) | general | auto (designer asks / empty variables / pixel-snapshot output) | The 20 Figma-side authoring constraints (variables/tokens, auto layout, components/variants, naming, Dev Mode/Code Connect, no raster placeholders) that make a design cleanly code-able; the design half of the figma-design-fetch pipeline. |
 | [`autoresearch-toolfinder`](skills/general/autoresearch-toolfinder/SKILL.md) | general | auto / `/autoresearch-toolfinder` | Find the right autoresearch or research-agent tool from a local cached index of two awesome-autoresearch lists (alvinreal + yibie, 550+ entries). `query.py` returns only the few matches instead of loading the whole catalogue into context; weekly refresh, with upstream changes tracked by content hash. |
-| [`autopilot`](skills/general/autopilot/SKILL.md) | general | `/autopilot` | Set up or manage the daily autonomous project driver — a system timer that starts one fresh autorun session a day to advance a project, passing review-gate, re-planning, estimating effort formally, and self-healing when stuck. |
-| [`doc-writing`](skills/doc-writing/SKILL.md) | general | auto on any human-facing document / `/doc-writing` | Document preferences mined from two real project sessions (define every term in place, prove every claim and say how a tester re-proves it, full clickable links, a diagram where one helps). Ships [`scripts/doccheck.py`](skills/doc-writing/scripts/doccheck.py), a linter for the mechanically checkable subset. |
-| [`task-orchestrator`](skills/task-orchestrator/SKILL.md) | general | auto / `/task-orchestrator` | Research → Design → Plan → Execute → Verify pipeline for every atomic task. Adapts how strict the plan template is to the detected model capability, and records better approaches back into the templates. |
-| [`task-relationship-analysis`](skills/task-relationship-analysis/SKILL.md) | general | auto before any 3+ task request | Map how the requested tasks relate (synergies, conflicts, shared substrate, ordering) before executing, so three tasks that share one piece are not built three separate times. Scaffolds a pairwise matrix and a synthesis checklist. |
-| [`memory-flywheel`](skills/memory-flywheel/SKILL.md) | general | auto / `/memory-flywheel` | Per-project cross-session working memory so a long session does not lose detail to context compaction. Records each round to a project memory directory, reads a coarse index first, then opens only what keyword recall points at. |
-| [`prompt-library`](skills/prompt-library/SKILL.md) | general | `/prompt-library` | Save and reuse good prompts across projects and agents, and mine past ones out of local Claude Code / Codex / Copilot / opencode history into browsable, greppable Markdown. |
+| [`autopilot`](skills/general/autopilot/SKILL.md) | general | explicit in Codex | Coordinate authorized background work. |
+| [`doc-writing`](skills/doc-writing/SKILL.md) | general | on demand | Project documents, proposals and papers. Preserve meaning in short edits. Load the [academic guide](skills/doc-writing/references/academic-editing.md) as needed. |
+| [`task-orchestrator`](skills/task-orchestrator/SKILL.md) | general | on demand | Plan dependent, high risk or multi-session work using available host tools. |
+| [`task-relationship-analysis`](skills/task-relationship-analysis/SKILL.md) | general | linked tasks | Resolve shared dependencies, conflicts and ordering. Three or more independent edits need no matrix. Use a matrix on request or for many overlapping dependencies. |
+| [`memory-flywheel`](skills/memory-flywheel/SKILL.md) | general | on demand | Recall decisions or record a short approved handoff. |
+| [`prompt-library`](skills/prompt-library/SKILL.md) | general | on demand | Reuse sanitized prompts. Import private history only on explicit request. |
 | [`agent-update-watcher`](skills/agent-update-watcher/SKILL.md) | general | auto / `/agent-update-watcher` | Track the agent ecosystem (new or updated CLIs, plugins, skills) without constant polling. Checks a declared source list only after a minimum interval, then reports only what changed against the recorded version. |
 | [`tui-installer`](skills/tui-installer/SKILL.md) | general | `/tui-installer` | Install, or only plan, the terminal stack for driving several coding agents on Ubuntu (zellij + claude-squad + lazygit + delta). Dry-run by default; `--apply` asks per tool. |
 | [`agent-config-adapter`](skills/agent-config-adapter/SKILL.md) | general | auto / `/agent-config-adapter` | Adapt an agent configuration or plugin to another agent or model route — Claude Code, Codex, Gemini, Cursor, local models, or a non-native backend such as DeepSeek. |
 | [`init-codex-config`](skills/init-codex-config/SKILL.md) | general | `/init-codex-config` | Scaffold or migrate a project to use agent-harness from Codex through `AGENTS.md`, `.codex/hooks.json`, and `.agents/skills`, leaving the original Claude setup untouched. |
-| [`end-of-turn-marker`](skills/end-of-turn-marker/SKILL.md) | general | auto at end of turn | Close every turn with a visible divider header and numbered summary items carrying `[END:FINAL]`, `[END:WAIT]`, or `[END:NEEDS_USER]`. The skill half of the rule of the same name. |
+| [`end-of-turn-marker`](skills/end-of-turn-marker/SKILL.md) | general | explicit in Codex | Add a requested status marker. Exact format wins. |
 
 Future buckets (populated in P7 with templates):
 
@@ -118,8 +126,9 @@ Future buckets (populated in P7 with templates):
 See [`skills/README.md`](skills/README.md) for usage details.
 
 ## Hooks
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27 -->
 
-✅ 7 hooks + index README. The first two were populated in P3 (2026-04-29); `typecheck-on-edit`, `block-env-read`, `ssh-guard`, `review-gate`, and `task-ledger` were added later from real sessions.
+Eight hooks are in the deployment inventory. The optional Claude Stop override is separate.
 
 | Hook | Event | Matcher | Context | One-line |
 |---|---|---|---|---|
@@ -128,10 +137,14 @@ See [`skills/README.md`](skills/README.md) for usage details.
 | [`typecheck-on-edit`](hooks/typecheck-on-edit/README.md) | `PostToolUse` | `Write\|Edit` | frontend / TypeScript | After a `.ts(x)` edit: prettier + `tsc --noEmit`; **type errors exit 2 and block the turn** (Figma→code quality spine) |
 | [`block-env-read`](hooks/block-env-read/README.md) | `PreToolUse` | `Read` | any repo with secrets | Deny reading `.env*` so secrets never enter the transcript (exit 2) |
 | [`ssh-guard`](hooks/ssh-guard/README.md) | `PreToolUse` | `Bash` | any project with SSH access | Block SSH username-probing (2nd distinct `user@host` in a burst) — the fail2ban-tripping pattern that IP-bans you; enforces `no-ssh-username-probing` (exit 2) |
-| [`review-gate`](hooks/review-gate/README.md) | `PostToolUse` + `Stop` + `PreToolUse` | `Write\|Edit`, `Bash` | any repo where an agent writes code | Un-skippable review of every code-changing turn. T0 logs each changed file, T1 blocks the `Stop` until linters are clean and one review round has produced a Markdown report, T2 leaves `git commit` free but blocks remote publishing unless the project is on `push-whitelist.txt` |
-| [`task-ledger`](hooks/task-ledger/README.md) | `Stop` + `UserPromptSubmit` | — | any round with more than about ten sub-tasks | One task document per round. The `Stop` gate refuses to end the round while a task is open, a task is marked done without evidence, or a mid-run requirement is untriaged; the `UserPromptSubmit` capture records mid-round requirements before they can be forgotten |
+| [`review-gate`](hooks/review-gate/README.md) | Claude `UserPromptSubmit`, `PreToolUse`, `PostToolUse`, `Stop` | `Write`, `Edit`, `Bash` | code changes | Reset tracking, guard publishing, prompt for review in the editing turn and run local checks at Stop. Blocking review is optional. |
+| [`task-ledger`](hooks/task-ledger/README.md) | Stop + UserPromptSubmit | — | active round | Check evidence in the owning session. Capture only explicit ledger summaries. Legacy rounds can be project scoped. |
+| [`memory-supervisor`](hooks/memory-supervisor/README.md) | Stop | — | opt in | Activity counts only by default when enabled. |
+| [`needs-user-stop`](hooks/needs-user-stop/README.md) | Stop | — | Claude | Optional override outside bulk deployment. Keep off with mandatory gates. |
 
-See [`hooks/README.md`](hooks/README.md) for install instructions.
+See [hook setup](hooks/README.md) and the [host guide](docs/MULTI_AGENT_GUIDE.md). Codex needs all three events in [`hooks.json`](hooks.json). An older Stop-only registration misses edit attribution.
+
+Codex [Ruff](scripts/codex_ruff_format_on_edit.sh) and [JSON](scripts/codex_jq_validate_json.sh) checks run locally without downloads or file changes by default. If Ruff is missing, only Python syntax is checked. For authorized edits, set `--format` for formatting or `--fix` for safe fixes on the installed Ruff command.
 
 ## Recommendations
 
@@ -157,7 +170,7 @@ See [`hooks/README.md`](hooks/README.md) for install instructions.
 | [github-actions-frugality.md](recommendations/github-actions-frugality.md) | always (any repo with workflows) | Keeping remote Actions minutes low — verified 2026 billing facts and rates, ranked levers, a four tier local-to-remote scheme with profiles, self-hosted runner break-even and security, `act` limits, pre-push gates. Ships [`templates/actions-frugal-ci/`](templates/actions-frugal-ci/TEMPLATE_README.md) + [`scripts/actions-budget.mjs`](scripts/actions-budget.mjs) |
 | [tui-for-agents.md](recommendations/tui-for-agents.md) | agent-workflow / terminal-first | Terminal stack for driving several coding agents at once (claude-squad + Zellij/tmux + lazygit + delta) with multi-session, sub-agent, diff-review and human-in-the-loop coverage, plus the honest gaps on agent-to-agent interaction |
 | [codex-marketplaces.md](recommendations/codex-marketplaces.md) | codex | Third-party marketplaces, skill bundles, and curated collections for Codex |
-| [codex-plugins.md](recommendations/codex-plugins.md) | codex | Plugins, MCP servers, and external tools approved for Codex; installed ones auto-invoke per the `tool-proactivity` rule |
+| [codex-plugins.md](recommendations/codex-plugins.md) | codex | Choose relevant plugins, MCP servers and external tools within the authorized scope. |
 | [opencode-browsers.md](recommendations/opencode-browsers.md) | opencode | Browser access for OpenCode CLI sessions: built-in (desktop-only) browser, chrome-devtools MCP `--autoConnect` to the user Chrome, Playwright MCP; verified 2026-09-22 on OpenCode v2.0.12 |
 | [reference/apt-packages.md](recommendations/reference/apt-packages.md) | always (lookup) | apt-installed packages — knowledge table only, never auto-install |
 | [reference/vscode-extensions.md](recommendations/reference/vscode-extensions.md) | always (lookup) | VS Code extensions — knowledge table only, CC-friendly defaults flagged |
@@ -201,29 +214,31 @@ See [`setup/README.md`](setup/README.md) for usage.
 ## Repo tooling
 
 Scripts that maintain the harness itself rather than a downstream project. They are not part of the six manifest categories, so nothing else indexes them.
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27 -->
 
 | Script | What it does |
 |---|---|
 | [`build.mjs`](build.mjs) | Generates the per-agent manifests from [`adapters/manifest.source.json`](adapters/manifest.source.json). `--check` exits non-zero when a generated manifest has drifted from the source |
-| [`bin/deploy-skills.mjs`](bin/deploy-skills.mjs) | Symlinks every manifest skill into each agent's native skill directory (`~/.claude/skills/`, `~/.config/opencode/skills/`), which is why an unregistered skill never reaches opencode |
-| [`bin/rule-activation.mjs`](bin/rule-activation.mjs) | Reports rules that are registered but inert. A rule reaches the model only when its text sits in a file the agent actually reads, and `--apply` appends the missing ones into a regeneratable managed block |
-| [`bin/harness-feedback.mjs`](bin/harness-feedback.mjs) | Write end of the `native-capability-first` feedback loop. Appends a structured entry to `docs/harness-feedback/QUEUE.md` when a feature did not fit, so skipping it once turns into fixing it; `/harness-sync` drains the queue |
+| [`bin/deploy-skills.mjs`](bin/deploy-skills.mjs) | Preview Claude Code and OpenCode links. `--apply` writes them. |
+| [`bin/rule-activation.mjs`](bin/rule-activation.mjs) | Check selected instructions. Preview Claude Code or Codex managed blocks with `--apply --dry-run`. OpenCode uses explicit paths. |
+| [`bin/harness-feedback.mjs`](bin/harness-feedback.mjs) | Record a short, sanitized proposal on request. Skipping a feature creates no automatic entry. |
 | [`bin/capability-receipt.mjs`](bin/capability-receipt.mjs) | Reads a session transcript and reports, per capability, whether there is evidence it actually fired. Detection signatures live in `adapters/capabilities.json`, so new coverage is a config edit |
 | [`scripts/actions-budget.mjs`](scripts/actions-budget.mjs) | Offline budget check for a repo's GitHub Actions workflows — what fires on a pull request, a merge, and a schedule, the billable minutes floor, and findings such as a missing paths filter or a non-Linux runner |
 | [`hooks/review-gate/scripts/statsbar.sh`](hooks/review-gate/scripts/statsbar.sh) | Shared renderer that turns a counted breakdown into an aligned bar chart, so review-gate and task-ledger report the same shape in a terminal and in Markdown |
 
 ## Codex adapter
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27 -->
 
 Merged from branch `codex-adapter` (2026-07-08). This keeps the Claude Code surface intact and adds Codex-specific entrypoints.
 
 | Item | Purpose |
 |---|---|
-| [`.codex-plugin/plugin.json`](.codex-plugin/plugin.json) | Codex plugin manifest with `skills: "./skills/"` |
-| [`hooks.json`](hooks.json) | Source template rendered to absolute commands in user or project Codex hooks; not declared as a plugin hook |
+| [`.codex-plugin/plugin.json`](.codex-plugin/plugin.json) | Generated list of 25 individual directories. |
+| [`hooks.json`](hooks.json) | Render absolute commands for Codex `PreToolUse`, `PostToolUse` and `Stop`. [The adapter](scripts/codex_review_gate.sh) calls [`codex_turn.py`](hooks/review-gate/scripts/codex_turn.py). |
 | [`codex/`](codex) | Canonical user guidance, four custom Agent profiles, and review-only model/MCP config example |
 | [`skills/init-codex-config`](skills/init-codex-config/SKILL.md) | Apply agent-harness to Codex projects through `AGENTS.md`, `.codex/hooks.json`, and `.agents/skills` |
 | [`skills/agent-config-adapter`](skills/agent-config-adapter/SKILL.md) | General workflow for adapting an agent configuration to another agent/model route |
-| [`scripts/install-codex-local.js`](scripts/install-codex-local.js) | Install 20 user skills, policy-installed plugin entry, user `AGENTS.md` and hooks files, and four custom Agents without overwriting different files by default |
+| [`scripts/install-codex-local.js`](scripts/install-codex-local.js) | `--dry-run` previews. A full run writes 24 links, marketplace registration, instructions, hooks and four profiles. Activating the plugin is separate. Its 25 entries share 23 names with the links. |
 | [`scripts/verify-codex-adapter.js`](scripts/verify-codex-adapter.js) | Structural checks paired with isolated installer, model-route, ruff, and review-gate tests |
 | [`scripts/codex-update-safe.js`](scripts/codex-update-safe.js) | Safe Codex CLI updater for release-asset rollout windows |
 | [`docs/CODEX_ADAPTATION_PLAN.md`](docs/CODEX_ADAPTATION_PLAN.md) | Full function inventory, research notes, architecture options, and execution plan |

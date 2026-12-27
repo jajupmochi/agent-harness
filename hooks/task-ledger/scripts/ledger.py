@@ -36,6 +36,10 @@ Commands
 from __future__ import annotations
 
 import argparse
+import hashlib
+import io
+import stat
+from contextlib import redirect_stdout
 import json
 import os
 import re
@@ -433,35 +437,61 @@ def parse(path: Path) -> Ledger:
 # --------------------------------------------------------------------------- storage
 
 
+# AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27
 def project_root(start: Path | None = None) -> Path:
-    """Nearest ancestor holding .agent/ledger, else .git, else cwd."""
+    """Use the nearest ledger or checkout. Never search beyond a nested checkout."""
     cur = (start or Path.cwd()).resolve()
     for d in [cur, *cur.parents]:
-        if (d / LEDGER_DIR).is_dir():
-            return d
-    for d in [cur, *cur.parents]:
-        if (d / ".git").exists():
+        if (d / LEDGER_DIR.parent).is_symlink() or (d / LEDGER_DIR).is_symlink():
+            raise LedgerError("ledger directory must stay inside its project")
+        if (d / LEDGER_DIR).is_dir() or (d / ".git").exists():
             return d
     return cur
+
+
+# AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27
+def session_key():
+    """Only a pseudonymous value may enter the round or loop counter name."""
+    sid = os.environ.get("TL_SESSION_ID") or os.environ.get("CLAUDE_CODE_SESSION_ID")
+    if not sid:
+        return None
+    return hashlib.sha256(sid.encode()).hexdigest()
+
+
+def check_target(path):
+    if path.is_symlink() or (path.exists() and (not path.is_file() or path.stat().st_nlink != 1)):
+        raise LedgerError("ledger files must be regular, unlinked files")
 
 
 def active_path(root: Path | None = None) -> Path | None:
     root = root or project_root()
     af = root / ACTIVE_FILE
+    check_target(af)
     if not af.exists():
         return None
     name = af.read_text(encoding="utf-8").strip()
     if not name:
         return None
     p = root / LEDGER_DIR / name
-    return p if p.exists() else None
+    if Path(name).name != name or not name.endswith(".md") or p.is_symlink():
+        raise LedgerError("ACTIVE must identify a local round document")
+    check_target(p)
+    if not p.exists():
+        raise LedgerError("ACTIVE names a missing round document")
+    return p
 
 
 def load_active(root: Path | None = None) -> Ledger:
     p = active_path(root)
     if p is None:
         raise NoActiveRound("no active round (nothing to enforce). Start one: ledger.py open --title '...'")
-    return parse(p)  # a parse failure raises LedgerError, which callers must NOT treat as "no round"
+    led = parse(p)  # A corrupt ledger must never look like an absent one.
+    owner = led.meta.get("session-key")
+    if owner and not re.fullmatch(r"[0-9a-f]{64}", owner):
+        raise LedgerError("invalid session ownership metadata")
+    if owner and owner != session_key():
+        raise NoActiveRound("no active round for this session")
+    return led
 
 
 def save(led: Ledger, entry: str | None = None):
@@ -481,6 +511,7 @@ def save(led: Ledger, entry: str | None = None):
     if entry:
         led.log.append(f"{now()} r{rev} {entry}")
     led.path.parent.mkdir(parents=True, exist_ok=True)
+    check_target(led.path)
     led.path.write_text(led.render(), encoding="utf-8")
 
 
@@ -520,6 +551,13 @@ def cmd_open(a):
     slug = re.sub(r"[^a-z0-9]+", "-", a.title.lower()).strip("-")[:40] or "round"
     rid = f"{datetime.now(timezone.utc):%Y-%m-%d}-{slug}"
     path = root / LEDGER_DIR / f"{rid}.md"
+    # AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27
+    # An unrelated session must not replace ACTIVE, even with --force.
+    if active_path(root):
+        previous = load_active(root)
+        if not previous.meta.get("session-key") and session_key() and not previous.can_close():
+            raise LedgerError("settle the existing project round before opening a scoped round")
+    check_target(path)
     if path.exists() and not a.force:
         raise LedgerError(f"{path} already exists (use --force to overwrite)")
     led = Ledger(path, title=a.title, meta={
@@ -528,6 +566,8 @@ def cmd_open(a):
         "model": a.model or os.environ.get("CLAUDE_MODEL", "unknown"),
         "profile": a.profile or "auto",
     })
+    if session_key():
+        led.meta["session-key"] = session_key()
     for spec in a.task or []:
         title, _, acc = spec.partition("|")
         led.tasks.append(Task(led.next_task_id(), title.strip(), acceptance=acc.strip()))
@@ -677,6 +717,84 @@ def cmd_check(a):
     return 2
 
 
+# AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27
+def stop_counter(root, limit):
+    """Track retries in a private regular file. Never interpret counter text as shell code."""
+    state = Path(os.environ.get("TL_STATE_DIR") or root / LEDGER_DIR / ".state").absolute()
+    if state.resolve() != state:
+        raise LedgerError("linked loop state directory")
+    state.mkdir(mode=0o700, parents=True, exist_ok=True)
+    target = state / ((session_key() or "legacy") + ".rounds")
+    check_target(target)
+    flags = os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW | os.O_NONBLOCK
+    with os.fdopen(os.open(target, flags, 0o600), "r+", encoding="ascii") as stream:
+        st = os.fstat(stream.fileno())
+        if not stat.S_ISREG(st.st_mode) or st.st_nlink != 1:
+            raise LedgerError("unsafe counter")
+        value = stream.read(16).strip() or "0"
+        if not re.fullmatch(r"[0-9]{1,8}", value):
+            raise LedgerError("invalid counter")
+        count = int(value) + 1
+        stream.seek(0)
+        stream.write(str(0 if count > limit else count))
+        stream.truncate()
+    return count
+
+
+def cmd_stop(a):
+    """Claude Stop hook. A foreign event must not see task text or leave counter state."""
+    try:
+        event = json.load(sys.stdin)
+        cwd, sid = event.get("cwd"), event.get("session_id")
+        if not isinstance(cwd, str) or not os.path.isabs(cwd) or not os.path.isdir(cwd):
+            return
+        os.chdir(cwd)
+        if isinstance(sid, str) and sid.strip() and sid.isprintable():
+            os.environ["TL_SESSION_ID"] = sid
+        else:
+            # A legacy project round remains enforceable without an identifier.
+            # Never inherit a parent identity when the event supplied none.
+            os.environ.pop("TL_SESSION_ID", None)
+            os.environ.pop("CLAUDE_CODE_SESSION_ID", None)
+    except (AttributeError, ValueError, OSError):
+        return
+
+    try:
+        root = project_root()
+        settings = {}
+        for config in (root / LEDGER_DIR / "task-ledger.conf",
+                       Path.home() / ".claude/hooks/task-ledger/task-ledger.conf"):
+            if config.is_file() and not config.is_symlink():
+                for line in config.read_text(encoding="utf-8").splitlines():
+                    pair = re.fullmatch(r"\s*(enabled|max_rounds)\s*=\s*([0-9]{1,6})\s*(?:#.*)?", line)
+                    if pair:
+                        settings.setdefault(pair[1], int(pair[2]))
+        if settings.get("enabled") == 0:
+            return
+        report = io.StringIO()
+        with redirect_stdout(report):
+            result = cmd_check(a)
+        if result == 0:
+            return
+    except (LedgerError, OSError, UnicodeError) as exc:
+        print(json.dumps({"decision": "block", "reason": f"The task ledger could not be read: {exc}"}))
+        return
+
+    reason = report.getvalue()
+    limit = settings.get("max_rounds", 6)
+    try:
+        rounds = stop_counter(root, limit)
+    except (LedgerError, OSError, ValueError, RuntimeError) as exc:
+        # Counter errors must not erase a required task check.
+        print(json.dumps({"decision": "block", "reason": reason + f"Loop counter unavailable: {exc}"}))
+        return
+    if rounds > limit:
+        message = reason + f"Loop guard after {rounds} blocks. The round is NOT complete. Report unfinished work and blockers."
+        print(json.dumps({"hookSpecificOutput": {"hookEventName": "Stop", "additionalContext": message}}))
+    else:
+        print(json.dumps({"decision": "block", "reason": reason}))
+
+
 def cmd_approvals(a):
     """Print every parked item as a question, for the single end-of-run approval batch.
 
@@ -776,6 +894,7 @@ def build_parser():
 
     ck = sub.add_parser("check", help="exit 2 if the round cannot close yet")
     ck.set_defaults(fn=cmd_check)
+    sub.add_parser("hook-stop", help="process a Claude Stop event on stdin").set_defaults(fn=cmd_stop)
 
     ap = sub.add_parser("approvals", help="parked items, rendered as the end-of-run approval batch")
     ap.add_argument("--json", action="store_true")

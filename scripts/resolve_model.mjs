@@ -1,65 +1,98 @@
 #!/usr/bin/env node
-// resolve_model.mjs — deterministic model resolver for the adaptive-model map (task 10).
-// Reads adapters/models.config.json and answers "which model should agent A use for tier/task-kind T?".
-//   node scripts/resolve_model.mjs <agent> <tier|task-kind> [--effort]
-//   e.g. resolve_model.mjs claude research           -> claude-opus-4-8   (research -> high tier)
-//        resolve_model.mjs claude mid                -> claude-sonnet-5
-//        resolve_model.mjs claude mid --effort       -> max               (spawn the mid sub-agent at max effort)
-//        resolve_model.mjs opencode small            -> anthropic/claude-haiku-4-5
-// Also exported as resolveModel / resolveEffort(config, agent, key) for programmatic use / tests.
+// AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27
+// Offline advisory resolver. A null field means omit that parameter when calling the host.
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { dirname, join } from "node:path";
+import { parseArgs } from "node:util";
 
-// Resolve a tier/task-kind key to a concrete tier name (shared by model + effort resolution).
-function resolveTier(config, agent, key) {
-  const tiers = (config.agents || {})[agent];
-  if (!tiers) throw new Error(`unknown agent: ${agent} (known: ${Object.keys(config.agents || {}).join(", ")})`);
-  const tier = config.tiers?.includes(key) ? key : (config.task_tier || {})[key];
-  if (!tier) throw new Error(`unknown tier/task-kind: ${key} (tiers: ${(config.tiers || []).join(", ")}; task-kinds: ${Object.keys(config.task_tier || {}).join(", ")})`);
-  return tier;
+function tierFor(config, agent, key) {
+  if (!Object.hasOwn(config.agents, agent)) throw new Error("unknown agent: " + agent);
+  if (config.tiers.includes(key)) return key;
+  if (Object.hasOwn(config.task_tier, key) && config.tiers.includes(config.task_tier[key])) {
+    return config.task_tier[key];
+  }
+  throw new Error("unknown tier/task-kind: " + key);
 }
 
-export function resolveModel(config, agent, key) {
-  const tier = resolveTier(config, agent, key);
-  const model = ((config.agents || {})[agent] || {})[tier];
-  if (!model) throw new Error(`agent ${agent} has no model for tier ${tier}`);
-  return model;
+function token(value, field) {
+  if (typeof value !== "string" || !value || /[\s\x00-\x1f]/u.test(value)) {
+    throw new Error("expected a nonempty " + field);
+  }
+  return value;
 }
 
-// Reasoning effort for the tier (Agent-tool enum). Returns null if none is declared for this agent (e.g.
-// opencode/codex set effort via their own config, not here) — callers then use the agent's own default.
-export function resolveEffort(config, agent, key) {
-  const tier = resolveTier(config, agent, key);
-  return (((config.effort || {})[agent] || {})[tier]) ?? null;
+// Require a caller-supplied snapshot of models and efforts allowed on this provider.
+// Never infer account access from a bundled product catalog or query a provider.
+export function resolveRoute(config, agent, key, { capabilities: cap, model, effort } = {}) {
+  const tier = tierFor(config, agent, key);
+  const host = { source: "host", model: null, effort: null };
+  if (cap === undefined) {
+    if (model === undefined && effort === undefined) return host;
+    throw new Error("explicit model or effort requires capabilities");
+  }
+  if (cap?.agent !== agent) throw new Error("capabilities for the wrong agent");
+  if (typeof cap.inherit !== "boolean") throw new Error("inherit must be boolean");
+  token(cap.provider, "provider");
+  if (!cap.models || typeof cap.models !== "object" || Array.isArray(cap.models)) {
+    throw new Error("expected a model inventory for this provider");
+  }
+
+  let source = model === undefined ? "host" : "explicit";
+  if (model === undefined && !cap.inherit) {
+    const choice = config.agents[agent][tier];
+    if (!choice) throw new Error("no compatibility route for " + agent + "/" + tier);
+    if (choice.provider !== cap.provider) throw new Error("compatibility provider mismatch");
+    model = token(choice.model, "model");
+    if (effort === undefined) effort = choice.effort;
+    source = "compatibility";
+  }
+  if (model === undefined && effort === undefined && cap.currentModel === undefined) return host;
+  const id = token(model === undefined ? cap.currentModel : model, "model");
+  if (agent === "opencode" && !id.startsWith(cap.provider + "/")) {
+    throw new Error("model provider mismatch");
+  }
+  if (!Object.hasOwn(cap.models, id) || !Array.isArray(cap.models[id])) {
+    throw new Error("model unavailable in provider inventory: " + id);
+  }
+  if (effort !== undefined && !cap.models[id].includes(token(effort, "effort"))) {
+    throw new Error("unsupported effort for model " + id);
+  }
+  return { source, model: model ?? null, effort: effort ?? null };
 }
 
-function loadConfig() {
-  const root = dirname(dirname(fileURLToPath(import.meta.url)));
-  return JSON.parse(readFileSync(join(root, "adapters", "models.config.json"), "utf8"));
-}
+export const resolveModel = (...args) => resolveRoute(...args).model;
+export const resolveEffort = (...args) => resolveRoute(...args).effort;
 
 function main() {
-  const args = process.argv.slice(2);
-  const wantEffort = args.includes("--effort");
-  const [agent, key] = args.filter((a) => a !== "--effort");
-  if (!agent || !key) {
-    console.error("usage: resolve_model.mjs <agent> <tier|task-kind> [--effort]");
-    process.exit(2);
+  const { values, positionals, tokens } = parseArgs({
+    allowPositionals: true, tokens: true,
+    options: {
+      effort: { type: "boolean" }, json: { type: "boolean" },
+      model: { type: "string" }, "set-effort": { type: "string" },
+      capabilities: { type: "string" }, config: { type: "string" },
+    },
+  });
+  const names = tokens.filter(t => t.kind === "option").map(t => t.name);
+  if (positionals.length !== 2 || (values.effort && values.json) ||
+      new Set(names).size !== names.length) {
+    throw new Error("usage: resolve_model.mjs AGENT TIER|TASK [--effort|--json] " +
+      "[--config MAP] [--capabilities SNAPSHOT] [--model ID] [--set-effort LEVEL]");
   }
-  try {
-    const cfg = loadConfig();
-    if (wantEffort) {
-      const e = resolveEffort(cfg, agent, key);
-      process.stdout.write((e ?? "") + "\n"); // empty line = agent's own default effort
-    } else {
-      process.stdout.write(resolveModel(cfg, agent, key) + "\n");
-    }
-  } catch (e) {
-    console.error(String(e.message || e));
-    process.exit(1);
-  }
+  const load = path => JSON.parse(readFileSync(path, "utf8"));
+  const config = load(values.config ?? new URL("../adapters/models.config.json", import.meta.url));
+  const route = resolveRoute(config, ...positionals, {
+    model: values.model, effort: values["set-effort"],
+    capabilities: values.capabilities === undefined ? undefined : load(values.capabilities),
+  });
+  const field = values.effort ? route.effort : route.model;
+  console.log(values.json ? JSON.stringify(route) : field ?? "");
 }
 
-// Run main only when invoked directly (not when imported by the test).
-if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) main();
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  try {
+    main();
+  } catch (error) {
+    console.error(error.message);
+    process.exitCode = 1;
+  }
+}

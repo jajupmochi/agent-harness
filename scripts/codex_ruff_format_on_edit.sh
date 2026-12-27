@@ -1,70 +1,37 @@
 #!/usr/bin/env bash
-set -euo pipefail
-
-input="$(cat || true)"
-
-extract_paths() {
-  if command -v jq >/dev/null 2>&1; then
-    printf '%s' "$input" | jq -r '
-      [
-        .tool_input.file_path?,
-        .tool_input.filePath?,
-        .tool_input.path?,
-        .tool_input.args.file_path?,
-        .tool_input.args.filePath?,
-        .tool_input.args.path?,
-        .tool_response.file_path?,
-        .tool_response.filePath?,
-        .file_path?,
-        .filePath?,
-        .path?
-      ]
-      | .[]
-      | select(type == "string" and length > 0)
-    ' 2>/dev/null || true
-
-    printf '%s' "$input" | jq -r '
-      [
-        .tool_input.patch?,
-        .patch?
-      ]
-      | .[]
-      | select(type == "string")
-      | split("\n")[]
-      | capture("^\\*\\*\\* (?:Add|Update) File: (?<path>.+)$").path?
-    ' 2>/dev/null || true
-  else
-    printf '%s\n' "$input" | sed -n 's/.*"file[Pp]ath"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p'
-    printf '%s\n' "$input" | sed -n 's/^\*\*\* \(Add\|Update\) File: \(.*\)$/\2/p'
-  fi
-}
-
-format_file() {
-  local file="$1"
-  case "$file" in
-    *.py) ;;
-    *) return 0 ;;
+# AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27
+# Read-only by default. Only flags in the installed command can opt into writes.
+set -uo pipefail
+format=--check
+fix=--no-fix
+for option in "$@"; do
+  case "$option" in
+    --format) format="" ;;
+    --fix) fix=--fix ;;
+    *) printf '%s\n' '{"systemMessage":"Unknown Python review option. No files were changed."}'; exit 0 ;;
   esac
-  [ -f "$file" ] || return 0
-
-  if command -v ruff >/dev/null 2>&1; then
-    ruff format "$file" >/dev/null 2>&1 || true
-    ruff check --fix "$file" >/dev/null 2>&1 || true
-    return 0
-  fi
-
-  if command -v uv >/dev/null 2>&1 && uv run --no-sync ruff --version >/dev/null 2>&1; then
-    uv run --no-sync ruff format "$file" >/dev/null 2>&1 || true
-    uv run --no-sync ruff check --fix "$file" >/dev/null 2>&1 || true
-    return 0
-  fi
-
-  if command -v uvx >/dev/null 2>&1; then
-    uvx ruff format "$file" >/dev/null 2>&1 || true
-    uvx ruff check --fix "$file" >/dev/null 2>&1 || true
-  fi
-}
-
-extract_paths | sort -u | while IFS= read -r file; do
-  [ -n "$file" ] && format_file "$file"
 done
+here="$(cd -P -- "$(dirname -- "$0")" && pwd)" || exit 0
+command -v python3 >/dev/null || exit 0
+# Source only the installed path selector. Never load a consumer's hook or project environment.
+. "$here/codex_jq_validate_json.sh" || exit 0
+unset RUFF_OUTPUT_FILE RUFF_CACHE_DIR RUFF_CONFIG
+failed=0
+unavailable=0
+while IFS= read -r -d '' ruff && IFS= read -r -d '' file; do
+  if [[ -n "$ruff" ]]; then
+    "$ruff" format --isolated --no-cache ${format:+"$format"} -- "$file" >/dev/null 2>&1 || failed=1
+    "$ruff" check --isolated --no-cache "$fix" --no-unsafe-fixes -- "$file" >/dev/null 2>&1 || failed=1
+  else
+    # Parse only. Do not import a project, write bytecode or run a package manager.
+    python3 -I -c 'import sys; compile(sys.stdin.buffer.read(), "<edit>", "exec")' \
+      < "$file" >/dev/null 2>&1 || failed=1
+    if [[ -z "$format" || "$fix" == --fix ]]; then unavailable=1; fi
+  fi
+done < <(codex_edit_targets ruff)
+if [[ "$failed" == 1 ]]; then
+  printf '%s\n' '{"systemMessage":"Local Python checks failed. Review the edited code before finishing."}'
+elif [[ "$unavailable" == 1 ]]; then
+  printf '%s\n' '{"systemMessage":"Ruff is unavailable. Checked syntax only and left the files unchanged."}'
+fi
+exit 0

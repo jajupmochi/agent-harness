@@ -1,16 +1,4 @@
-## No re-read of files
+## Reuse context
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27 -->
 
-If you already read `<file>` this session, **trust your notes** — don't re-fetch to confirm one selector / function / line.
-
-Re-read ONLY when:
-
-- The user explicitly asks ("re-read X to make sure")
-- The file actually changed since your last read (you Edited it, or the user / a tool said it changed externally)
-
-**Don't re-read** for:
-
-- "Just to be safe" — no. Trust your notes.
-- "Maybe it changed" — if you didn't change it and the user didn't say so, no.
-- Verifying the previous Edit succeeded — Edit / Write would have errored if it failed; the harness tracks state for you.
-
-Reason: redundant reads burn context cache and trigger auto-compaction earlier than necessary.
+Reuse reliable context. Re-read narrowly when a user requests it, files changed, context was lost or correctness depends on current state. Avoid repeated scans and unrelated private files.

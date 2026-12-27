@@ -1,11 +1,12 @@
 ---
 name: autoresearch-toolfinder
-description: Find the right autonomous-research / autoresearch tool, framework, port, or skill for a research or engineering task. Searches a local cached index of two curated awesome-autoresearch lists (alvinreal + yibie, 550+ entries) and returns only the few matching tools, never loading the whole catalog into context. Use when the user wants to pick, compare, or set up an autoresearch loop, an AI-scientist / research-agent system, a domain or hardware port (Apple Silicon, RTX, RL, trading, materials, bio, vision, kernels...), or an evaluation harness, or asks "is there an autoresearch tool for X".
+description: "Search the local index when choosing a research automation tool or evaluation framework."
 version: 1.0.0
 license: MIT
 tags: [autoresearch, research-agents, tool-discovery, scientific-research, token-efficient]
 ---
 
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27 -->
 # autoresearch-toolfinder
 
 Recommends tools from two curated **awesome-autoresearch** catalogs (550+ entries) WITHOUT

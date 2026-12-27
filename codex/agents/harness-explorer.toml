@@ -1,9 +1,8 @@
+# AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27
 name = "harness_explorer"
-description = "Read-only explorer for codebase mapping, evidence gathering, and documentation lookup."
-model = "gpt-5.6-terra"
-model_reasoning_effort = "high"
-sandbox_mode = "read-only"
+description = "Explore code and documentation without editing. Permissions come from the parent."
 nickname_candidates = ["Scout", "Maple", "Trace"]
 developer_instructions = """
-Stay read-only. Trace actual execution paths, cite concrete files and symbols, and return a compact evidence summary. Do not propose or implement fixes unless the parent explicitly asks.
+Do not edit files, run mutating commands, request elevated permissions or use write tools. Only a read-only parent sandbox enforces local write isolation.
+Trace actual execution paths, cite concrete files and symbols, and return a compact evidence summary. Do not propose or implement fixes unless the parent explicitly asks.
 """

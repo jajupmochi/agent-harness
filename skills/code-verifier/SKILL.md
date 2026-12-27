@@ -1,20 +1,15 @@
 ---
 name: code-verifier
-description: Audit whether code, tests, scripts, or reported results are genuine before claiming success. Use before saying tests pass, code works, a script ran, training converged, or results show a conclusion.
-policy:
-  allow_implicit_invocation: true
+description: "Check whether execution evidence supports a disputed, risky or consequential code or test claim."
 ---
 
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27 -->
 # code-verifier
 
-Read `../general/code-verifier/SKILL.md` completely before using this skill.
+Before claiming a check ran, inspect its actual command, exit status and current output. Confirm it
+exercised the intended code and input. Distinguish completed checks from skips, unexecuted steps
+and stale artifacts. State exactly what remains unverified when execution is unavailable.
 
-Codex-specific requirements:
-
-1. Treat command output, file contents, and test artifacts as evidence only
-   after inspecting them in the current run.
-2. Look for fake-run patterns in tests, scripts, and pipelines before trusting
-   green output.
-3. If the verification scope is narrower than the claim, narrow the claim.
-4. Surface blockers plainly when required commands cannot run.
-5. Do not rely on memory, intent, or stale logs as proof.
+For disputed, high-impact or suspicious results, resolve this skill directory to its real path
+and use `../general/code-verifier/SKILL.md` for a deeper audit. Follow applicable test and review
+requirements. Keep routine checks proportional to the change.

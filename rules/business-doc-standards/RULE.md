@@ -6,6 +6,9 @@ rationale: Funding materials are read by two very different audiences. The found
 ---
 
 # business-doc-standards
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27 -->
+
+Apply the full workflow to a complete report or funding package. For a single field, short edit or translation, answer only the requested scope. Preserve factual qualifications, ownership, required declarations and the distinction between estimates, prospects and confirmed agreements. No extra guide or tables for a single field.
 
 > Consolidated requirements for business, funding and tutorial documents written for this user.
 > Derived from the LIULIAN funding session (2026-09-22) where each item below came from a concrete failure.

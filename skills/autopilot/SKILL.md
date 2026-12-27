@@ -1,38 +1,20 @@
 ---
 name: autopilot
-description: Set up or manage the autopilot daily autonomous project-driver. Configures a daily timer that runs a fresh autorun session to advance a project (features, bug fixes, refactors, design, docs). Use when the user wants to "set up autopilot", schedule autonomous daily work, or configure/inspect the autopilot tool.
-policy:
-  allow_implicit_invocation: false
+description: "Configure a recurring project run or inspect an existing schedule. A one-time autorun needs no timer."
 ---
+
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27 -->
+Resolve this skill directory to its real path before opening sibling files.
 
 # autopilot
 
 > Read `../general/autopilot/SKILL.md` for the full Claude source. This
 > Codex wrapper maps the autopilot workflow to Codex tooling.
 
-## Codex-specific mappings
+## Scheduling
 
-| Claude tool | Codex equivalent |
-|---|---|
-| Claude bash with run_in_background: true | `exec_command` background session |
-| Claude Monitor | `write_stdin` polling |
-| Claude session timer | Codex cron / scheduled goal |
-| /autopilot setup | `/autopilot setup` (same syntax) |
-
-## Quick start
-
-```
-/autopilot setup <project-path>
-```
-
-The skill reads the full autopilot design from
-`docs/autopilot/README.md` and the run prompt from
-`docs/autopilot/PROMPT.md`.
-
-## Codex schedule integration
-
-For daily automation, create a Codex goal with `--repeat daily`:
-
-```bash
-codex goal create --repeat daily "autorun: advance <project> according to autopilot PROMPT.md"
-```
+Read `../../docs/autopilot/README.md` and `../../docs/autopilot/PROMPT.md`
+only for an explicit setup or maintenance request. Confirm the project,
+schedule and permissions before creating a timer. Check which scheduling
+features the current host supports. The supplied timer starts Claude Code,
+so obtain approval for that client and any associated costs first.

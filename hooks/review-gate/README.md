@@ -1,42 +1,100 @@
-# review-gate
+# Review code changes
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27 -->
 
-> Hook-enforced, **un-skippable** review of AI-generated code on **every code-changing turn, in every session**. Closes the gap that skills/rules can't: they are model-discretion (skippable); hooks are harness-run (always execute).
+After the first code edit, the adapter asks for review **within the current
+turn**. It calls for checks of logic, security, scope, side effects, documentation,
+tests and evidence. A patch-only or translation-only response keeps that format.
+The local Stop hook runs the shared checks, including Ruff and ShellCheck where
+installed. A reminder or a clean linter result cannot prove that a person or
+model completed a review.
 
-Full landscape, analysis, and tool comparison: [`docs/ai-code-review/`](../../docs/ai-code-review/README.md).
+## Codex
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27 -->
 
-## What it does (3 tiers + 1 opt-in)
+Install all three registrations in the root [hooks file](../../hooks.json)
+through the Codex installer. Review new or changed hook definitions in
+`/hooks`. An older Stop-only installation has no information about who edited
+the files and therefore cannot attribute changes to this turn.
 
-| Tier | Hook | Script | Behavior |
-|---|---|---|---|
-| T0 | `PostToolUse(Write\|Edit)` | `scripts/track.sh` | logs each changed file per session (fail-open) |
-| T1 | `Stop` | `scripts/gate.sh` | on code change: run linters (ruff/shellcheck) + force one review round whose feedback is a **Markdown report** (names each review form + tool; mandates **per-function/module AI review by default** when a function/module changed) and requires findings as a **markdown list** in-session; `{"decision":"block"}` until lint-clean + reviewed. Loop-guarded (≤3), fail-open. **Token note:** per-module AI review every code-turn costs more tokens than lint-only — see [`docs/ai-code-review`](../../docs/ai-code-review/README.md#5-deployment-all-sessions--every-edit--never-skip). |
-| T2 | `PreToolUse(Bash)` | `scripts/precommit.sh` | **`git commit` is FREE** (T1 review still runs & surfaces findings, it just never blocks committing) — unless the user opted in via `review-gate.conf: block_commit=1`. **Remote-publishing** (`git push` / `gh pr create\|merge` / `gh release create`) is hard-blocked **unless the cwd is on `push-whitelist.txt`**. Every block is **NON-FATAL**: `exit 2` denies only that one command and the agent CONTINUES its other work (not pushing blocks nothing else). Config files: `push-whitelist.txt` (per-project push exemptions) + `review-gate.conf` (`block_commit`). |
-| STRICT (opt-in) | `Stop` `type:"agent"` | `strict.snippet.json` | model-judged deep review of the diff (experimental, adds latency) |
+| Event | Scope | Result |
+|---|---|---|
+| PreToolUse | Bash | Skip common read commands. For potential writes in Git, capture metadata for pending code changes. |
+| PostToolUse | Bash, apply_patch, Edit, Write | Compare matching shell snapshots or extract explicit edit paths. Return one fixed review reminder through additionalContext. |
+| Stop | Same session and turn | Run the local checks on recorded files. Report lint failures or relevant Git risks through systemMessage. Consume the records. |
 
-PR-level review (CodeRabbit / Greptile / `/code-review` / security GH Action) is **complementary** — review-gate is the local, continuous, enforced layer.
+An unrelated dirty tree, an earlier nonconventional commit or a protected branch
+alone never starts a review. Once a code change is attributed, the adapter checks
+for uncommitted edits, protected branches, commit naming and commit subjects
+mentioning destructive operations. These are warnings. A commit subject by itself
+cannot establish that an operation occurred. Warning visibility depends on the host.
 
-## Install
+The adapter never passes project text or tool output to a continuation. On
+[Codex Stop](https://learn.chatgpt.com/docs/hooks#stop), a blocking decision
+would create a new prompt. A forced stop would override other hooks. This
+adapter uses neither. It leaves other hooks and tool results intact.
 
-```bash
-# 1) scripts to a stable path (NOT a removable mount)
-mkdir -p ~/.claude/hooks/review-gate
-cp scripts/*.sh ~/.claude/hooks/review-gate/ && chmod +x ~/.claude/hooks/review-gate/*.sh
-# 2) merge the hooks into your settings (all sessions):
-#    settings.snippet.json  ->  ~/.claude/settings.json   (user scope = every project)
-#    (merge under the single "hooks" object; keep existing event keys as siblings)
-# 3) (optional) also merge strict.snippet.json for hook-enforced AI review
-```
-Verify with `/hooks` in Claude Code (lists configured hooks by event).
+Explicit edits work outside Git. Bash detection compares Git-visible paths and
+file metadata before and after the tool. Concurrent writes during that interval
+can be included. Ignored files, shell edits outside Git, tools without matching
+events and changes committed entirely within a single shell call can escape
+detection. Review such changes directly. Symlinks and names containing line
+breaks are excluded from the line-oriented linter input.
 
-## Requirements
-`jq` (used for parsing hook input; if absent, every script fails **open** = allows). Optional: `ruff`, `shellcheck` for deterministic checks. `.py` formatting/lint is already handled by the `ruff-format-on-edit` hook.
+## Claude Code
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27 -->
 
-## Escape hatch
-- Disable everything: set `"disableAllHooks": true` in `~/.claude/settings.json`.
-- Clear a stuck gate for one session: `rm ~/.claude/review-state/<session_id>.changed`.
+Use [settings.snippet.json](settings.snippet.json) to merge registrations into
+the existing hooks object. Keep the other handlers. Copy the shell scripts
+together, including review_session.sh, then inspect the registrations in
+`/hooks`. UserPromptSubmit clears pending records after an interrupted turn.
+PostToolUse tracks the current session's Write and Edit paths in the working
+directory. Shell writes and external paths need separate review.
 
-## Safety design
-All scripts `set +e` and **fail open**: any internal error, missing `jq`, malformed input, or ≥3 block rounds results in `exit 0` (the session is never wedged). The gate only blocks on real lint failures or the once-per-change-set review mandate.
+The default `stop_mode=local` finishes without another model call. Local lint
+failures produce a warning. Existing explicit settings in
+[review-gate.conf](review-gate.conf.example) still apply. Both `block` and
+`feedback` request one extra review when the first Stop follows a code change.
+Both can cost tokens, including [Stop feedback](https://code.claude.com/docs/en/hooks#stop-decision-control).
+Neither requests another pass if `stop_hook_active` is set.
 
-## State
-Per-session files under `~/.claude/review-state/`: `<sid>.changed` (changed files), `<sid>.rounds` (loop guard), `<sid>.reviewed` (review-pass marker). Cleared on a clean pass.
+The experimental [strict agent hook](strict.snippet.json) is a separate opt-in
+that invokes a model at every Stop. Keep it disabled unless that cost is wanted.
+The default shell checks do not install or enable it.
+
+PreToolUse for Bash continues to enforce the [publishing rules](scripts/precommit.sh).
+Local commits are allowed unless `block_commit=1`. Publishing still requires
+the existing authorization and project allowlist or the explicit one-use approval.
+The Stop settings cannot grant that permission.
+
+## State and verification
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27 -->
+
+The adapters use a private `harness-review-v2` directory under `CODEX_HOME` or
+`CLAUDE_CONFIG_DIR` (by default `~/.codex` and `~/.claude`). They do not migrate
+or change permissions on the old `review-state` directory. Records use hashed
+identifiers and contain only local paths or metadata, never prompts or transcripts.
+Stop consumes pending edits. Codex prunes abandoned records on later writes.
+Claude also discards pending records when the next user prompt begins.
+
+The shared core accepts `RG_REVIEW_FORMAT=legacy` for direct callers that need
+the longer report. Presentation never takes priority over the user's exact
+output. The event adapters use fixed context and keep raw diagnostics local.
+
+Run from the repository root with Bash, Git, jq and Python 3.9 or newer.
+
+~~~bash
+bash scripts/test_codex_review_gate.sh
+bash hooks/review-gate/scripts/test_core.sh
+bash hooks/review-gate/scripts/test_precommit.sh
+npm run test:opencode-review
+~~~
+
+The optional command below runs the installed Codex CLI with an empty disposable
+profile and a loopback Responses fixture. It trusts only the three review
+registrations in that temporary profile. It checks real tool execution and
+context delivery for a question, Bash and apply_patch. The fixture does not
+measure model judgment or whether a particular UI displays every warning.
+
+~~~bash
+python3 -I hooks/review-gate/scripts/test_codex_runtime.py
+~~~

@@ -113,19 +113,38 @@ This works because Claude Code can execute shell commands and reads the GitHub U
 
 ### Codex local activation
 
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27 -->
+
+Preview from the repository root with `node scripts/install-codex-local.js --dry-run`. Preview writes nothing. The installer preserves conflicting content, dangling links and real directories, and skips symlinked parents. Review each `skip` message. Marketplace registration alone does not prove that a plugin is enabled.
+
+For a fresh installation with one discovery channel, use `--links-only` or `--plugin-only`. Both modes leave existing channels, instructions, hooks and agent profiles alone. Full setup keeps both channels. [Codex can list duplicate names](https://learn.chatgpt.com/docs/build-skills), so select by path when both appear. Plugin caches can lag behind the working tree.
+
+| Entry | User links | Plugin |
+|---|---|---|
+| `doc-writing`, `task-orchestrator`, `end-of-turn-marker` | Direct top level skill | Same source |
+| `linux-freeze-triage` | `skills/general/linux-freeze-triage` | Same source |
+| `init-agent-config` | Retained for Claude project setup | Omitted. Use `init-codex-config` for Codex |
+| `agent-harness-general`, `claude-desktop-sessions` | No extra links | Catalog and desktop helper |
+| `autopilot` | Shared source with scripts | Codex wrapper reads the shared source |
+
+The previous list of 20 links omitted the four entries in the first two rows. Both channels now share a mapping. The plugin lists individual directories to avoid loading ten pairs of wrappers and sources recursively. In Codex, `autopilot`, `end-of-turn-marker` and `verify-visual` require explicit invocation. Eligibility for implicit selection leaves the choice to the model.
+
+`npm run verify:codex` uses Python 3 and PyYAML for metadata. To check discovery and prompt injection, run `python3 scripts/test_codex_skill_discovery.py` with the Codex CLI installed. It queries [skills/list](https://learn.chatgpt.com/docs/app-server) and uses a temporary loopback fixture to inspect candidate availability and explicit injection. The fixture supplies a reply without testing model selection.
+
 Codex uses separate discovery locations from Claude Code. This path does not change `~/.claude` or the Claude plugin install.
 
+From a reviewed checkout without Claude plugin hook registrations, run the following commands only if you want full setup. For a fresh plugin-only setup, preview with `node scripts/install-codex-local.js --plugin-only --dry-run`, register without `--dry-run`, then run `codex plugin list --available --json`. If available but inactive, choose the exact registered ID and run e.g. `codex plugin add agent-harness@personal`. On an existing machine check caches and links before adding anything.
+
 ```bash
-cd ~/.claude/agent-harness
 npm run verify:codex
 npm run activate:codex
 ```
 
 The activation script:
 
-1. Symlinks the tested 20-skill user set into `~/.agents/skills/`.
+1. Symlinks the tested 24-skill user set into `~/.agents/skills/`.
 2. Symlinks this repository to `~/plugins/agent-harness`.
-3. Creates or updates `~/.agents/plugins/marketplace.json` with `INSTALLED_BY_DEFAULT`.
+3. Creates a new marketplace entry with `INSTALLED_BY_DEFAULT`. Conflicting entries stay unchanged and produce a skip message.
 4. Installs concise user guidance at `~/.codex/AGENTS.md` without overwriting different content unless `--force` is used.
 5. Renders the three hook commands to absolute paths in `~/.codex/hooks.json`.
 6. Installs four custom Agent profiles under `~/.codex/agents/`.

@@ -1,5 +1,5 @@
 {
-  "_doc": "EXAMPLE fixtures for mem_eval.py. Rounds are recorded in order (ids 1..N). `relevant` lists the round ids a query SHOULD retrieve. Swap in real session rounds + gold labels to measure on live data.",
+  "_doc": "EXAMPLE fixtures for mem_eval.py. Rounds are recorded in order (ids 1..N). `relevant` lists the round ids a query SHOULD retrieve. Use short synthetic summaries and gold labels only.",
   "rounds": [
     { "kind": "research", "title": "survey", "keywords": "widgets", "body": "notes about widgets and gadgets" },
     { "kind": "design", "title": "schema", "keywords": "schema", "body": "the storage schema design" },

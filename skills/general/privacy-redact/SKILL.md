@@ -1,8 +1,9 @@
 ---
 name: privacy-redact
-description: Scan a markdown / text file for usernames, absolute paths, secrets, and project codenames; replace with placeholders. Use before promoting any private/draft file into a public commit or recommendation.
+description: "Audit public material for private paths, identifiers, credentials and project references."
 ---
 
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27 -->
 # /privacy-redact
 
 Scan and redact private content from a file before publishing it.

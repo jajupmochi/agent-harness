@@ -120,7 +120,7 @@ assert.strictEqual(checkStateFile("~/.claude/review-state/{sid}.reviewed", { sid
 ok("state signatures: ~, {sid} and relative paths all resolve");
 
 // 9. encodeCwd matches how Claude Code names its transcript directory
-assert.strictEqual(encodeCwd("/media/linlin/New Volume1/projects/x"), "-media-linlin-New-Volume1-projects-x");
+assert.strictEqual(encodeCwd("/volumes/example/New Volume1/projects/x"), "-volumes-example-New-Volume1-projects-x");
 assert.strictEqual(newestTranscript("/definitely/not/a/real/path", root), null);
 ok("encodeCwd + newestTranscript: correct encoding, null when absent");
 

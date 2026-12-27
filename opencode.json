@@ -1,10 +1,16 @@
 {
   "$schema": "https://opencode.ai/config.json",
-  "model": "anthropic/claude-sonnet-4-5",
-  "small_model": "anthropic/claude-haiku-4-5",
   "instructions": [
-    "rules/*/RULE.md",
-    "AGENTS.md"
+    "rules/native-capability-first/snippet.md",
+    "rules/output-brevity/snippet.md",
+    "rules/pre-edit-confirmation/snippet.md",
+    "rules/phased-planning/snippet.md",
+    "rules/autorun-mode/snippet.md",
+    "rules/always-on-verification/snippet.md",
+    "rules/writing-style/snippet.md",
+    "rules/no-ssh-username-probing/snippet.md",
+    "rules/browser-session-hygiene/snippet.md",
+    "rules/latex-edit-policy/snippet.md"
   ],
   "plugin": []
 }

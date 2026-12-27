@@ -1,10 +1,9 @@
 ---
 name: tui-installer
-description: Use to install (or just plan) the recommended terminal/TUI stack for driving multiple AI coding agents on Ubuntu — zellij + claude-squad + lazygit + delta. Dry-run by default (prints the plan, installs nothing); --apply asks y/N per tool. When onboarding agent-harness, offer to run --check and ask before installing anything.
-policy:
-  allow_implicit_invocation: true
+description: "Plan or install requested terminal tools and configuration after checking existing versions."
 ---
 
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27 -->
 # tui-installer
 
 Overhaul task 8 (installer half). Turns the recommendation in `recommendations/tui-for-agents.md` into a

@@ -3,8 +3,8 @@
 """Runnable recall evaluation for the memory flywheel (overhaul task 5's eval, design → runnable skeleton).
 
 Given a fixtures JSON (a synthetic corpus + queries with known-relevant round ids), this builds a real
-memory store via mem.py, runs recall (exact / --fuzzy / --graph per query), and computes recall@k. It is a
-harness: plug REAL sessions + gold labels into the same JSON to measure on live data. The metric code is
+memory store via mem.py, runs recall (exact / --fuzzy / --graph per query), and computes recall@k. Use
+only synthetic or reviewed summaries and labels. The metric code is
 deterministic; no model call, no network.
 
     mem_eval.py --fixtures f.json [--k 5]
@@ -67,7 +67,8 @@ def evaluate(fixtures, k=5):
             import io
             from contextlib import redirect_stdout
             old = sys.stdin
-            sys.stdin = io.StringIO(r.get("body", ""))
+            # AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27
+            sys.stdin = io.StringIO("Change: " + r.get("body", ""))
             try:
                 a = _NS(root=root, project=proj, kind=r.get("kind", "note"),
                         title=r.get("title", ""), keywords=r.get("keywords", ""), ts="2026-01-01")

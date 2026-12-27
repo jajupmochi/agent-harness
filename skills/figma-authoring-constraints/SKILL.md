@@ -1,8 +1,9 @@
 ---
 name: figma-authoring-constraints
-description: Use when a designer asks how to structure a Figma file so it produces clean code, when a design keeps yielding pixel-snapshot output, or when get_variable_defs comes back empty — the 20 Figma-side authoring constraints that make a design cleanly code-able via the Figma MCP.
+description: "Advise designers on Figma structure for implementation, including tokens, components and layout."
 ---
 
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27 -->
 # /figma-authoring-constraints
 
 Figma-side rules that make a design **clean and code-able** *before* it reaches an agent. These are the design

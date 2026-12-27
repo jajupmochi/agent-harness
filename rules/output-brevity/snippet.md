@@ -1,11 +1,4 @@
-## Output brevity & context frugality
+## Short answers
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27 -->
 
-Rules that take priority over default verbosity:
-
-- **Don't echo tool output back.** `git status`, `jq .`, `rg` output already lands in the user's terminal — don't re-summarize "the file now has X lines" when they can see the diff.
-- **No end-of-batch recap paragraphs.** Two sentences max: "done with batch N" + next step. Not a bullet list (`git diff --stat` shows that).
-- **No "plan rewrite" after every sub-step.** If you got OK on a plan, don't reprint after every Edit. Just execute.
-- **Prefer Edit over Write** (only-diff write) for existing files — avoids shipping the whole file through context.
-- **Inline clarifying questions get one-sentence answers** in Chinese, not numbered Q1/Q2/Q3 menus. Only build a menu when decision branches are genuinely complex or irreversible.
-
-When context gets heavy, tell the user "context is heavy, consider `/compact`" rather than silently letting auto-compaction fire.
+先给结论、关键依据和必要的下一步。默认用简短中文回答，细节按需展开。给用户的本地路径必须完整、可直接复制，公共材料不含本机私有路径。Use the language and exact output the user requests. A translation, one sentence, JSON or a patch alone takes priority over progress templates, summaries and end markers.

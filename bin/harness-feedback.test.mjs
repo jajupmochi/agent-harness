@@ -91,5 +91,40 @@ assert.strictEqual(bad.status, 1, `an invalid verdict must exit 1, got ${bad.sta
 assert.match(bad.stderr, /--verdict must be one of/, "the failure reason must reach stderr");
 ok("CLI: --list runs and prints; an invalid verdict exits 1 with a reason");
 
+// AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27
+// Run a disposable copy so even a broken validator can never append to the real feedback queue.
+const isolatedCli = path.join(root, "repo", "bin", "harness-feedback.mjs");
+fs.mkdirSync(path.dirname(isolatedCli), { recursive: true });
+fs.copyFileSync(cli, isolatedCli);
+const privateQueue = path.join(root, "repo", "docs", "harness-feedback", "QUEUE.md");
+const canary = "private-draft-canary";
+const file = (...args) => {
+  const result = spawnSync(process.execPath, [isolatedCli, "--feature", "rules/x", "--verdict", "needs-update",
+    "--why", "unnecessary prompt", "--proposal", "ask only for changed scope", ...args],
+    { encoding: "utf8", env: { ...process.env, AGENT: canary, CLAUDE_MODEL: canary } });
+  assert.ifError(result.error);
+  return result;
+};
+const safe = file();
+assert.strictEqual(safe.status, 0, safe.stderr);
+const initial = fs.readFileSync(privateQueue, "utf8");
+assert.match(initial, /ask only for changed scope/);
+assert.ok(!initial.includes(canary), "ambient identifiers are not user-provided feedback");
+ok("CLI: files a concise observation without harvesting environment values");
+
+// Refuse pasted text, credentials, personal paths and oversized fields before opening the queue.
+for (const args of [
+  ["--why", "User: hello\nAssistant: " + canary], ["--proposal", "password=" + canary],
+  ["--agent", "ghp_" + canary], ["--model", "/home/" + canary], ["--why", "a".repeat(241)],
+  ["--feature", "rules/" + canary + "\n### second"], ["--verdict", "toString"],
+  ["--verdict", canary], [canary],
+]) {
+  const rejected = file(...args);
+  assert.strictEqual(rejected.status, 1, "unsafe or invalid feedback must fail");
+  assert.ok(!(rejected.stdout + rejected.stderr).includes(canary), "refusal must not echo rejected data");
+  assert.strictEqual(fs.readFileSync(privateQueue, "utf8"), initial, "old queue remains byte-identical");
+}
+ok("CLI: rejects unsafe fields without echoing them or altering existing entries");
+
 fs.rmSync(root, { recursive: true, force: true });
 console.log(`\nharness-feedback.mjs: all ${n} tests PASS`);

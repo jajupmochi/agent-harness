@@ -1,22 +1,9 @@
 #!/usr/bin/env node
-// rule-activation.mjs — report and fix registered-but-inert rules.
-//
-// The problem this exists to solve: a rule being registered does NOT mean it loads. `adapters/claude.mjs`
-// deliberately emits no rule loader ("rules stay in CLAUDE.md"), so `.claude-plugin/plugin.json`'s `rules[]`
-// array is inventory metadata, not a runtime import. A rule reaches the model only if its text is in a file
-// the agent actually reads. On this machine that gap left design-modes, test-first, regression-test-on-bugfix,
-// incremental-delivery and parity-restoration registered, shipped, documented — and never once in context.
-//
-// So: --check reports, per rule, whether its text is actually reachable by each agent, and --apply appends
-// the missing ones into a regeneratable managed block.
-//
-//   node bin/rule-activation.mjs --check                 # report all agents, exit 1 if anything is inert
-//   node bin/rule-activation.mjs --check --agent claude
-//   node bin/rule-activation.mjs --apply --agent claude  # write the managed block
-//   node bin/rule-activation.mjs --apply --dry-run       # show the block without writing
-//
-// opencode is reported but never written: its `opencode.json` carries `instructions: ["rules/*/RULE.md"]`,
-// so it already loads every rule from the glob and needs no block.
+// AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27
+// Compare managed text with the current compact profile. No writes by default.
+// Use --apply --dry-run first. Select --agent codex|claude and --profile adaptive|strict.
+// OpenCode is checked against generated project instructions only.
+// The exported legacy name/heading helpers are useful for inventory, never proof of activation.
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -26,12 +13,11 @@ export const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url
 export const BEGIN = "<!-- agent-harness:rules:begin -->";
 export const END = "<!-- agent-harness:rules:end -->";
 
-export function agentTargets(home = os.homedir()) {
+export function agentTargets(home = os.homedir(), env = process.env) {
   return {
-    claude: { file: path.join(home, ".claude", "CLAUDE.md"), writable: true },
-    codex: { file: path.join(home, ".codex", "AGENTS.md"), writable: true },
-    // opencode.json declares instructions: ["rules/*/RULE.md"], so every rule is already loaded by glob.
-    opencode: { file: path.join(REPO_ROOT, "opencode.json"), writable: false, loadsByGlob: true },
+    claude: { file: path.join(env.CLAUDE_CONFIG_DIR || path.join(home, ".claude"), "CLAUDE.md"), writable: true },
+    codex: { file: path.join(env.CODEX_HOME || path.join(home, ".codex"), "AGENTS.md"), writable: true },
+    opencode: { file: path.join(REPO_ROOT, "opencode.json"), writable: false, projected: true },
   };
 }
 
@@ -82,9 +68,12 @@ export function detectActive(rule, text) {
  * Without this, a heavily paraphrased rule reads as inert forever and gets duplicated into the managed
  * block, paying tokens on every turn for text that is already there.
  */
-export function loadIgnores(home = os.homedir()) {
-  const f = path.join(home, ".claude", "agent-harness-rule-activation.ignore");
-  if (!fs.existsSync(f)) return new Set();
+// AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27
+export function loadIgnores(home = os.homedir(), env = process.env) {
+  const dir = env.CLAUDE_CONFIG_DIR || path.join(home, ".claude");
+  if (!path.isAbsolute(dir)) throw new Error("use an absolute CLAUDE_CONFIG_DIR");
+  const f = path.join(dir, "agent-harness-rule-activation.ignore");
+  if (!fs.statSync(f, {throwIfNoEntry:false})) return new Set();
   return new Set(fs.readFileSync(f, "utf8").split("\n")
     .map((l) => l.replace(/#.*/, "").trim()).filter(Boolean));
 }
@@ -153,67 +142,127 @@ export function analyze(agent, target, rules, ignores = new Set()) {
   return { agent, target, exists, raw, outside, results, missing: results.filter((x) => x.needsBlock).map((x) => x.rule) };
 }
 
-function main() {
-  const argv = process.argv.slice(2);
-  const has = (f) => argv.includes(f);
-  const val = (f, d) => (argv.includes(f) ? argv[argv.indexOf(f) + 1] : d);
-  const apply = has("--apply");
-  const dryRun = has("--dry-run");
-  const only = val("--agent", "all");
-
-  const rules = registeredRules();
-  const targets = agentTargets();
-  const ignores = loadIgnores();
-  const verbose = has("--verbose");
-  const agents = only === "all" ? Object.keys(targets) : [only];
-  if (agents.some((a) => !targets[a])) {
-    console.error(`unknown agent (have: ${Object.keys(targets).join(", ")}, or "all")`);
-    process.exit(1);
-  }
-
-  let inert = 0;
-  for (const agent of agents) {
-    const a = analyze(agent, targets[agent], rules, ignores);
-    const active = a.results.filter((r) => r.active).length;
-    console.log(`\n${agent} -> ${a.target.file}${a.exists ? "" : "  (missing)"}`);
-    console.log(`  ${active}/${rules.length} rules reachable`);
-    if (a.target.loadsByGlob) {
-      console.log("  loads every rule via instructions glob; nothing to write");
-      continue;
-    }
-    if (verbose) {
-      for (const r of a.results.filter((x) => x.active)) {
-        console.log(`  ok     ${r.rule.name.padEnd(28)} matched: ${r.evidence}`);
-      }
-    }
-    // Counted off `active`, not off `missing` — a rule already carried by the managed block reaches the
-    // model and is not inert, even though the block has to re-emit it on the next --apply.
-    const unreachable = a.results.filter((x) => !x.active);
-    for (const r of unreachable) {
-      console.log(`  INERT  ${r.rule.name}${r.rule.snippet ? "" : "  (no snippet.md)"}`);
-    }
-    inert += unreachable.length;
-
-    if (apply && a.missing.length) {
-      const block = renderBlock(a.missing);
-      if (dryRun) {
-        console.log(`  --dry-run: would write ${a.missing.length} rule(s), ${block.length} bytes`);
-        continue;
-      }
-      const base = stripManagedBlock(a.raw).replace(/\s*$/, "\n");
-      fs.mkdirSync(path.dirname(a.target.file), { recursive: true });
-      fs.writeFileSync(a.target.file, `${base}\n${block}`, "utf8");
-      console.log(`  wrote managed block with ${a.missing.length} rule(s)`);
-    }
-  }
-
-  if (!apply && inert) {
-    console.log(`\n${inert} registered rule(s) are inert. Fix: node bin/rule-activation.mjs --apply`);
-    process.exit(1);
-  }
-  console.log(inert && apply ? "" : "\nall registered rules are reachable");
+// AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27
+// Check the exact materialized instructions. A name in prose is at most a
+// discovery hint. Neither a manifest nor a heading proves model compliance.
+function selectedRules(inventory) {
+  const { opencode } = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, "adapters/manifest.source.json"), "utf8"));
+  const selected = opencode.instructions.map(file => {
+    const rule = inventory.find(r => file === r.rel + "/snippet.md");
+    if (!rule?.snippet) throw new Error("missing shared source: " + file);
+    return rule;
+  });
+  if (!selected.length || new Set(selected).size !== selected.length) throw new Error("empty or duplicate shared profile");
+  return selected;
 }
 
-// Robust "is this the entry script?" check — comparing import.meta.url to `file://${argv[1]}` breaks when the
-// path contains spaces (import.meta.url percent-encodes them), so resolve both back to plain paths.
-if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) main();
+function regular(file) {
+  const st = fs.lstatSync(file, {throwIfNoEntry:false});
+  if (!st) return "";
+  if (!st.isFile() || st.nlink !== 1) throw new Error("refusing a linked or nonregular target: " + file);
+  return fs.readFileSync(file, "utf8");
+}
+
+function plan(agent, file, rules, requested) {
+  const parent = path.dirname(file);
+  if (!path.isAbsolute(file)) throw new Error("use an absolute configuration directory");
+  for (let p = parent; p !== path.dirname(p); p = path.dirname(p)) {
+    const stat = fs.lstatSync(p, {throwIfNoEntry:false});
+    if (stat && !stat.isDirectory()) throw new Error("review configuration directory link or conflict: " + p);
+  }
+  const raw = regular(file);
+  const start = raw.indexOf(BEGIN);
+  const stop = raw.indexOf(END);
+  if ((start < 0) !== (stop < 0) || start > stop || raw.lastIndexOf(BEGIN)!==start || raw.lastIndexOf(END)!==stop) {
+    throw new Error("ambiguous managed block; preserve the file and inspect markers");
+  }
+  const prior = start < 0 ? "" : raw.slice(start, stop + END.length);
+  const priorMode = prior.match(/<!-- agent-harness:profile=(adaptive|strict) -->/)?.[1];
+  const profile = requested || priorMode || "adaptive";
+  const lines = [BEGIN, "<!-- agent-harness:profile=" + profile + " -->", "# Agent Harness", ""];
+  if (profile === "strict") {
+    lines.push("Strict checkpoints are enabled. Obtain explicit approval before each phase and before editing. List targets and intended changes. Preserve exact output formats and privacy.", "");
+  }
+  lines.push(...rules.map(r=>r.snippet+"\n"),END);
+  const block=lines.join("\n");
+  const after = start < 0 ? raw + (raw && !raw.endsWith("\n") ? "\n" : "") + block + "\n"
+    : raw.slice(0,start) + block + raw.slice(stop+END.length);
+  const shadow = agent === "codex" && regular(path.join(parent,"AGENTS.override.md")).trim().length > 0;
+  return { file, raw, after, shadow, profile, legacy: !!prior && !priorMode, count: rules.length, bytes: Buffer.byteLength(block) };
+}
+
+function writePlan(p) {
+  if (regular(p.file) !== p.raw) throw new Error("file changed since preview");
+  fs.mkdirSync(path.dirname(p.file),{recursive:true,mode:0o700});
+  const prior=fs.lstatSync(p.file,{throwIfNoEntry:false});
+  const tmp = p.file + ".harness-" + process.pid;
+  const fd=fs.openSync(tmp,"wx",0o600);
+  try {
+    fs.writeFileSync(fd,p.after,"utf8");
+    fs.fsyncSync(fd);
+    if (regular(p.file)!==p.raw) throw new Error("concurrent change; nothing replaced");
+    if (prior) {
+      fs.fchmodSync(fd,prior.mode & 0o777);
+      fs.renameSync(tmp,p.file);
+    } else fs.linkSync(tmp,p.file);
+  } finally {
+    fs.closeSync(fd);
+    if (fs.existsSync(tmp)) fs.unlinkSync(tmp);
+  }
+}
+
+function main() {
+  const args=process.argv.slice(2);
+  const options={};
+  for (let i=0;i<args.length;i++) {
+    const key=args[i];
+    if (["--agent","--profile"].includes(key)) {
+      if (!args[i+1] || args[i+1].startsWith("-")) throw new Error("missing value for "+key);
+      options[key]=args[++i];
+    } else if (["--check","--apply","--dry-run","--verbose"].includes(key)) options[key]=true;
+    else throw new Error("unknown option "+key);
+  }
+  const mode=options["--profile"];
+  if (mode && !["adaptive","strict"].includes(mode)) throw new Error("unknown profile");
+  if (options["--check"] && options["--apply"]) throw new Error("choose check or apply");
+  const targets=agentTargets();
+  const only=options["--agent"] || "all";
+  const agents=only==="all"?Object.keys(targets):[only];
+  const inventory=registeredRules(), shared=selectedRules(inventory), ignores=loadIgnores();
+  const apply=options["--apply"], preview=options["--dry-run"];
+  const pending=[];
+  for (const agent of agents) {
+    if (!Object.hasOwn(targets,agent)) throw new Error("unknown agent: "+agent);
+    const target=targets[agent];
+    if (agent==="opencode") {
+      const raw=JSON.parse(regular(target.file));
+      const expected=shared.map(r=>r.rel+"/snippet.md");
+      if (JSON.stringify(raw.instructions)!==JSON.stringify(expected)) throw new Error("OpenCode projection stale; regenerate manifests");
+      console.log("opencode: verified "+expected.length+" projected sources, local host loading unverified");
+      if (mode==="strict" && only===agent) throw new Error("OpenCode strict mode requires an explicit project instruction");
+      continue;
+    }
+    const rules=shared.filter(r=>!ignores.has(r.name));
+    const p=plan(agent,target.file,rules,mode);
+    const current=p.raw===p.after;
+    console.log(agent+" "+p.file+" "+p.profile+": "+(current?p.count:0)+"/"+p.count+" rules reachable in managed text ("+p.bytes+" bytes), "+(inventory.length-p.count)+" on demand or excluded");
+    if(options["--verbose"]) console.log("managed: "+rules.map(r=>r.name).join(", "));
+    if(p.shadow) {
+      console.log("shadowed by nonempty AGENTS.override.md; target untouched");
+      process.exitCode=1;
+    } else if(!current) {
+      if(!apply) process.exitCode=1;
+      else if(preview) console.log("--dry-run: would write "+p.count+" rule(s) inside the managed block");
+      else if(p.legacy && !mode) throw new Error("existing legacy block: preview and select --profile adaptive or strict explicitly");
+      else pending.push(p);
+    }
+  }
+  if(!process.exitCode) for(const p of pending) {
+    writePlan(p);
+    console.log("updated managed block: "+p.file);
+  }
+}
+
+if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
+  try { main(); } catch (err) { console.error(err.message); process.exitCode=1; }
+}

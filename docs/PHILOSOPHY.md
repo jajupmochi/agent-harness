@@ -31,9 +31,9 @@ This library is the consolidation. The cost of one shared distillation is paid o
 
 ### 1. Speed vs. control
 
-Claude is fastest when fully autonomous. But destructive ops, mid-session refactors, and over-eager skill invocation cost real human review cycles.
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27 -->
 
-**Resolution:** explicit "go" gates for destructive / hard-to-reverse / cross-file edits; auto-fire for tools that match a routine task; an opt-in `tool-proactivity` rule for cases where the user wants more autonomy.
+Let authorized, reversible work proceed. Ask when a decision changes scope, exposes information or is difficult to reverse. Offer strict review before each phase and edit when the user chooses it. The number of files or tools does not measure risk.
 
 ### 2. Density vs. discoverability
 
@@ -59,7 +59,7 @@ These show up across nearly all of Linlin's projects and are worth standardizing
 - **`PostToolUse: Write|Edit`** format hook (Python: ruff; JSON: jq).
 - **chrome-devtools MCP** for visual verification on UI work.
 - **Phased planning** for non-trivial tasks.
-- **Pre-edit confirmation** with explicit "go".
+- **Pre-edit confirmation** for explicit checkpoints and actions requiring consent.
 - **Authoritative references** pointer in CLAUDE.md (don't re-derive what's in a sub-doc).
 
 ## Conventions rejected

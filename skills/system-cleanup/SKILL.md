@@ -1,7 +1,10 @@
 ---
 name: system-cleanup
-description: Diagnose and plan Linux disk cleanup from Codex using the source agent-harness system-cleanup skill. Use when disk space is low, the user asks to free space, or a data disk or mount is read-only. Advises first and requires confirmation before destructive or sudo cleanup.
+description: "Diagnose Linux disk usage and assess cleanup candidates. Destructive cleanup requires authorization."
 ---
+
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27 -->
+Resolve this skill directory to its real path before opening sibling files.
 
 # system-cleanup
 
