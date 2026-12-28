@@ -450,6 +450,7 @@ The original phase records below describe what shipped at the time. Current coun
 | 2026-12-28 | Documentation repair | Restored the reference in both languages, updated the diagrams and added staged checks for content loss. Plugin versions remain unchanged. |
 | 2026-12-28 | [Guidance and calibration](docs/CAPABILITY_GUIDE.md) | Added an offline selector keyed by model snapshot, host version, effective effort and domain. Separate access and tool failures from task misses. Keep specialist methods available on demand and preserve the reference and examples. |
 | 2026-12-28 | [Feedback across sessions](docs/CAPABILITY_GUIDE.md#feedback-across-sessions) | Added 118 bilingual selection trials, 120 transfer trials, routing controls and private observation storage. Reuse verified results under matched conditions and withdraw consistently harmful hints. |
+| 2026-12-28 | [Answer position bias](docs/CAPABILITY_GUIDE.md#check-answer-position-bias) | Use fixed-order results for diagnosis only. Rotate choices and count one vote for a stable semantic choice. |
 
 [Full commit history](https://github.com/jajupmochi/agent-harness/commits/main/) · [0.2.0 diff](https://github.com/jajupmochi/agent-harness/compare/ad4cc8f...79fb217) · [0.2.1 diff](https://github.com/jajupmochi/agent-harness/compare/79fb217...ea2d6d3)
 

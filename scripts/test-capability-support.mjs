@@ -160,7 +160,7 @@ test("a disputed guided result never turns into an uncontested miss", () => {
 
 // AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28
 test("public stateless events stay in the same language and evaluation protocol", () => {
-  const key = {language:"zh", protocol:"selection-v1"};
+  const key = {language:"zh", protocol:"verified-project-v1"};
   const tagged = passes.map(e => ({...e, ...key}));
   assert.equal(assess(tagged, key).level, "native");
   assert.equal(assess(tagged, {...key, language:"en"}).samples, 0);
@@ -179,4 +179,19 @@ test("try less help after repeated paired hint regressions, never from replays o
   assert.equal(assess([...paired, {...misses[0], trialId:"other"}]).level, "hint");
   assert.equal(assess([...paired, {...losses[0],outcome:"pass"}]).level, "hint");
   assert.equal(assess([...batch(3),...batch(3,"miss","hint",earlier)]).level, "hint");
+});
+
+// AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28
+test("fixed-order exercises cannot promote or demote a run, including older history", () => {
+  for (const protocol of ["selection-v1", "transfer-v1"]) {
+    for (const rows of [passes, misses]) {
+      const events = rows.map(e => ({...e, protocol}));
+      assert.deepEqual(assess(events,{protocol}), {
+        level:"hint", reason:"unrotated-screen", samples:rows.length, retest:true,
+      });
+      assert.equal(assess(events,{protocol, simple:true}).reason,"simple");
+      assert.equal(assess(events,{protocol, preference:"guided"}).reason,"explicit");
+    }
+    assert.equal(assess([],{protocol}).reason, "no-evidence");
+  }
 });

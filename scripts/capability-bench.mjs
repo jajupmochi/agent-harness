@@ -113,8 +113,9 @@ function shuffler(seed) {
   };
 }
 
-function form(seed, transfer) {
-  if (typeof transfer !== 'boolean') throw new TypeError('Invalid paper');
+// AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28
+function form(seed, transfer, rotate) {
+  if (typeof transfer !== 'boolean' || typeof rotate !== 'boolean') throw new TypeError('Invalid paper');
   const shuffle = shuffler(seed);
   const questions = [];
   const sets = transfer ? [[transferCases, false]] : [[cases, false], [controls, true]];
@@ -128,7 +129,6 @@ function form(seed, transfer) {
       order.splice(positions[i], 0, 0);
       for (const language of ['zh', 'en']) {
         const [task, ...choices] = items[key][language];
-        const options = order.map(j => choices[j]);
         const instruction = language === 'zh'
           ? '选出最佳答案。只回答一个字母 A、B 或 C。'
           : 'Choose the best option. Reply with one letter A, B or C.';
@@ -136,11 +136,17 @@ function form(seed, transfer) {
         const sequence = simple ? ['auto'] : [...levels.slice(offset), ...levels.slice(0, offset)];
         for (const preference of sequence) {
           const { level, advice } = guide({ domain, language, simple, preference });
-          const id = [trialId, language, level, seed].join('.');
-          const body = options.map((s, p) => letters[p] + '. ' + s);
-          const prompt = [task, ...body, advice, instruction].filter(Boolean).join('\n');
-          const item = { id, trialId, domain, language, level, simple, prompt };
-          questions.push({ item, options, expected: letters[positions[i]] });
+          const baseId = [trialId, language, level, seed].join('.');
+          // Consume no extra randomness. The first rotation matches the original form.
+          for (let r = 0; r < (rotate ? letters.length : 1); r++) {
+            const id = rotate ? baseId + '.r' + r : baseId;
+            const indices = order.slice(r).concat(order.slice(0, r));
+            const options = indices.map(j => choices[j]);
+            const body = options.map((s, p) => letters[p] + '. ' + s);
+            const prompt = [task, ...body, advice, instruction].filter(Boolean).join('\n');
+            const item = { id, trialId, domain, language, level, simple, prompt };
+            questions.push({ item, options, expected: letters[indices.indexOf(0)], baseId, indices });
+          }
         }
       }
     }
@@ -148,20 +154,21 @@ function form(seed, transfer) {
   return questions;
 }
 
-export function generate(seed = defaultSeed, transfer = false) {
-  return form(seed, transfer).map(q => q.item);
+export function generate(seed = defaultSeed, transfer = false, rotate = false) {
+  return form(seed, transfer, rotate).map(q => q.item);
 }
 
 async function cli() {
-  const args = process.argv.slice(2);
-  const transfer = args.at(-1) === '--transfer';
-  if (transfer) args.pop();
-  const [mode, seedText, ...rest] = args;
-  if (rest.length || (seedText !== undefined && !/^\d{1,10}$/.test(seedText))) {
+  const [mode, ...args] = process.argv.slice(2);
+  const transfer = args.includes('--transfer');
+  const rotate = args.includes('--rotate');
+  const [seedText] = args.filter(arg => arg !== '--transfer' && arg !== '--rotate');
+  if (args.length !== Number(transfer) + Number(rotate) + Number(seedText !== undefined)
+      || (seedText !== undefined && !/^\d{1,10}$/.test(seedText))) {
     throw new Error('Invalid arguments');
   }
   const seed = seedText === undefined ? defaultSeed : Number(seedText);
-  if (mode === 'generate') return generate(seed, transfer);
+  if (mode === 'generate') return generate(seed, transfer, rotate);
   if (mode !== 'score') throw new Error('Invalid mode');
   let input = '';
   process.stdin.setEncoding('utf8');
@@ -169,14 +176,14 @@ async function cli() {
     input += chunk;
     if (input.length > 2_000_000) throw new RangeError('Input too long');
   }
-  return score(JSON.parse(input), seed, transfer);
+  return score(JSON.parse(input), seed, transfer, rotate);
 }
 
 if (process.argv[1] && process.argv[1] !== '-' && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
   try {
     console.log(JSON.stringify(await cli()));
   } catch {
-    console.error('Expected generate or score, an optional seed and --transfer, and valid score rows on stdin for score.');
+    console.error('Expected generate or score [seed] [--transfer] [--rotate] and valid score rows on stdin for score.');
     process.exitCode = 2;
   }
 }
@@ -223,12 +230,22 @@ function evaluate(record, question) {
   return { ...item, status, choice, expected, exact };
 }
 
+// AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28
+// A forced letter can score once in three attempts. Count one decision only
+// when all positions resolve to the same action, even for the two distractors.
+function consensusFor({ meta, votes }) {
+  const failure = ['infra', 'truncated', 'format'].find(reason => votes.includes(reason));
+  const status = failure ?? (votes.length < letters.length ? 'incomplete'
+    : new Set(votes).size !== 1 ? 'unstable' : votes[0] === 0 ? 'correct' : 'incorrect');
+  return { ...meta, status };
+}
+
 // Summary denominators include only submitted rows. Count syntactically
 // ambiguous outputs independently from incorrect choices and missing runs.
-export function score(records, seed = defaultSeed, transfer = false) {
-  const questions = new Map(form(seed, transfer).map(q => [q.item.id, q]));
+export function score(records, seed = defaultSeed, transfer = false, rotate = false) {
+  const questions = new Map(form(seed, transfer, rotate).map(q => [q.item.id, q]));
   if (!Array.isArray(records) || records.length > questions.size) throw new TypeError('Invalid rows');
-  const results = [], groups = new Map();
+  const results = [], groups = new Map(), rotations = new Map();
   for (const row of records) {
     const question = questions.get(row?.id);
     if (!question) throw new Error('Unknown or repeated trial');
@@ -236,6 +253,15 @@ export function score(records, seed = defaultSeed, transfer = false) {
     const result = evaluate(row, question);
     results.push(result);
     const { language, level, simple } = result;
+    if (rotate) {
+      const { baseId, indices } = question;
+      if (!rotations.has(baseId)) {
+        const { trialId, domain } = result;
+        rotations.set(baseId, { meta: { id: baseId, trialId, domain, language, level, simple }, votes: [] });
+      }
+      const action = result.choice === null ? result.status : indices[letters.indexOf(result.choice)];
+      rotations.get(baseId).votes.push(action);
+    }
     const key = [language, level, simple].join('.');
     const group = groups.get(key) ?? {
       language, level, simple, total: 0, correct: 0, incorrect: 0, format: 0,
@@ -246,5 +272,7 @@ export function score(records, seed = defaultSeed, transfer = false) {
     if (result.exact) group.exact++;
     groups.set(key, group);
   }
-  return { results, summary: [...groups.values()] };
+  const output = { results, summary: [...groups.values()] };
+  if (rotate) output.consensus = [...rotations.values()].map(consensusFor);
+  return output;
 }

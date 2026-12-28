@@ -11,6 +11,7 @@ A reliable model may need only the outcome. Another run on the same model may ne
 - [Offline interface](#offline-interface)
 - [Testing for drift](#testing-for-drift)
 - [Feedback across sessions](#feedback-across-sessions)
+- [Check answer position bias](#check-answer-position-bias)
 
 ## Task decisions
 
@@ -84,3 +85,18 @@ printf '%s\n' '{"model":"example/local","release":"snapshot-a","host":"runner","
 4. On POSIX the private store lives under `XDG_STATE_HOME` or `~/.local/state` at `agent-harness-feedback/capability-history/scores-v1.json`. It holds a random salt, hashed IDs, dates, levels, validator types and outcomes. It rejects links and unsafe modes. Reads create nothing. Each observation commits atomically. A failed batch stops partway. Check its receipt and replay unchanged input. Rows expire after 30 days and are pruned on a subsequent write. No background collector, chat reader or model switch is installed. The caller must authenticate the reviewer and protect the scorer. Input flags alone cannot authenticate a source.
 
 For a [transfer paper](../scripts/selection-transfer.mjs) use `capability-bench.mjs generate --transfer`, `capability-bench.mjs score --transfer` and `calibrate-bench.mjs --transfer`. Four independent decisions in each of writing, research, engineering, interactive work and business give 120 inputs across both languages and three levels. Protocol `transfer-v1` stays separate. Tests pin both papers and answer keys. Version changes to prompts, guidance or grading semantics. Use public items for regression and fresh, unseen items for generalization.
+
+## Check answer position bias
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28 -->
+
+In one local small-model test, 111 of 120 constrained choices were A. A was correct on three of four tasks in one domain and none in another. A domain score could therefore reward position preference. Existing `selection-v1` and `transfer-v1` observations remain available for diagnosis. In automatic mode, matched votes yield `unrotated-screen` with a retest flag and cannot change the assistance level.
+
+```sh
+node scripts/capability-bench.mjs generate --transfer --rotate
+node scripts/capability-bench.mjs score --transfer --rotate < replies.json
+node scripts/calibrate-bench.mjs --transfer --rotate < batch.json
+```
+
+Use three independent contexts per task with cyclic option order and IDs ending in `.r0`, `.r1` and `.r2`. Keep other conditions fixed and expose only prompts. In this example `replies.json` is the per-call answer array. `batch.json` wraps that same array with runtime fields. Preview is the default. Only add `--apply` to the importer after independent verification. Omit `--transfer` on all three commands for the base paper.
+
+Report per-call accuracy separately from consensus. Count a pass or miss only when all three answers select the same semantic option. Fixed letters, inconsistent choices, incomplete groups, format errors, truncation and outages do not vote. Report eligible coverage and abstentions. Use `selection-rotated-v1` or `transfer-rotated-v1` and keep both separate from artifact and human evaluations. Rotations add no independent cases and cannot correct content bias or memorization.

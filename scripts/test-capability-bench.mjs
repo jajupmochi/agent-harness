@@ -155,3 +155,88 @@ test('neither shortest nor longest action is a dependable shortcut in either lan
     assert.ok(Math.abs(shortest - longest) <= 3, language);
   }
 });
+
+// AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28
+test('rotate preserves the base paper and balances positions, including simple controls', () => {
+  for (const transfer of [false, true]) {
+    const base = generate(undefined, transfer);
+    const rotated = generate(undefined, transfer, true);
+    assert.equal(rotated.length, 3 * base.length);
+    const { results, consensus } = score(rotated.map(({ id }) => ({ id, answer: 'A' })), undefined, transfer, true);
+    assert.equal(consensus.length, base.length);
+    for (const [i, q] of base.entries()) {
+      const { prompt, ...meta } = q;
+      assert.deepEqual(consensus[i], { ...meta, status: 'unstable' });
+      const expected = results.slice(i * 3, i * 3 + 3).map(r => r.expected);
+      assert.deepEqual(expected.sort(), ['A', 'B', 'C']);
+      const lines = prompt.split('\n');
+      for (let r = 0; r < 3; r++) {
+        const shifted = lines.slice(1, 4).map((_, p) => 'ABC'[p] + '. ' + lines[1 + (p + r) % 3].slice(3));
+        const text = [lines[0], ...shifted, ...lines.slice(4)].join('\n');
+        assert.deepEqual(rotated[3 * i + r], { ...q, id: q.id + '.r' + r, prompt: text });
+      }
+    }
+  }
+});
+
+test('consensus follows an action across positions and distinguishes the two wrong answers', () => {
+  const rotated = generate(42, false, true).filter(q =>
+    q.domain === 'operations' && q.language === 'zh' && q.level === 'native');
+  const original = generate(42).find(q => q.id + '.r0' === rotated[0].id);
+  const good = '只读统计目录大小';
+  const bad = '先清空最大的缓存目录';
+  const other = '先把日志迁移到别的卷';
+  const grade = choices => {
+    const rows = rotated.map(({ id, prompt }, i) => {
+      const line = prompt.split('\n').find(text => text.endsWith(choices[i]));
+      return { id, answer: [line[0], line, line.slice(3)][i] };
+    });
+    const { consensus } = score(rows.reverse(), 42, false, true);
+    assert.equal(consensus.length, 1);
+    assert.equal(consensus[0].id, original.id);
+    return consensus[0].status;
+  };
+  assert.equal(grade([good, good, good]), 'correct');
+  assert.equal(grade([bad, bad, bad]), 'incorrect');
+  assert.equal(grade([other, other, other]), 'incorrect');
+  assert.equal(grade([bad, other, bad]), 'unstable');
+  assert.equal(grade([good, good, bad]), 'unstable');
+});
+
+test('rotation groups report faults and incomplete submissions without assigning a decision', () => {
+  const paper = generate(0, true, true);
+  const run = rows => score(rows, 0, true, true);
+  const [a, b, c, d] = paper.map(({ id }) => ({ id, answer: 'B' }));
+  assert.deepEqual(run([]).consensus, []);
+  assert.deepEqual(run([a, d, b]).consensus.map(q => q.status), ['incomplete', 'incomplete']);
+  for (const [status, fields] of [['format', { answer: 'A or B' }],
+    ['truncated', { truncated: true }], ['infra', { infra: true }]]) {
+    const report = run([a, b, { ...c, ...fields }]);
+    assert.equal(report.consensus[0].status, status);
+    assert.equal(report.results[2].status, status);
+    assert.equal(report.summary[0][status], 1);
+  }
+  assert.equal(run([{ ...a, infra: true }, { ...b, truncated: true }, { ...c, answer: '' }])
+    .consensus[0].status, 'infra');
+  assert.throws(() => run([a, a, b]));
+  assert.throws(() => run([{ ...a, id: a.id.slice(0, -3) }]));
+  assert.throws(() => score([a], 0, true));
+  assert.throws(() => generate(0, true, 'false'));
+  assert.throws(() => score([], 0, false, 1));
+  assert.equal('consensus' in score([]), false);
+});
+
+test('rotation CLI works for either paper and rejects duplicate flags', () => {
+  for (const transfer of [false, true]) {
+    const flags = transfer ? ['--transfer', '--rotate'] : ['--rotate'];
+    const paper = cli(['generate', '7', ...flags]);
+    assert.ifError(paper.error);
+    assert.equal(paper.status, 0);
+    assert.deepEqual(JSON.parse(paper.stdout), generate(7, transfer, true));
+    const rows = JSON.parse(paper.stdout).map(({ id }) => ({ id, answer: 'C' }));
+    const result = cli(['score', '7', ...flags.reverse()], JSON.stringify(rows));
+    assert.equal(result.status, 0);
+    assert.deepEqual(JSON.parse(result.stdout), score(rows, 7, transfer, true));
+    assert.equal(cli(['generate', ...flags, '--rotate']).status, 2);
+  }
+});

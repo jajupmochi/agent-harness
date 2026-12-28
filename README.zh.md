@@ -454,6 +454,7 @@ npm run test:docs
 | 2026-12-28 | 文档修复 | 恢复双语正文，按当前能力更新图示，增加暂存内容防删检查。插件版本保持不变。 |
 | 2026-12-28 | [能力分级与实测](docs/CAPABILITY_GUIDE.zh.md) | 新增按模型快照、宿主版本、实际推理档位和任务域区分的离线选择器。区分权限、工具故障和真实失误。按需使用专业流程，保留旧文档和范例。 |
 | 2026-12-28 | [跨会话反馈](docs/CAPABILITY_GUIDE.zh.md#跨会话反馈) | 增加中英文 118 条选型对照、120 条迁移对照、技能误触发和点名调用测试。独立验收后按条件复用成绩，提示反复拖累结果时撤去提示。 |
+| 2026-12-28 | [排除选项位置偏差](docs/CAPABILITY_GUIDE.zh.md#排除选项位置偏差) | 旧版单次选择只用于诊断。轮换三个选项，含义一致才计一票。 |
 
 [完整提交历史](https://github.com/jajupmochi/agent-harness/commits/main/) · [0.2.0 差异](https://github.com/jajupmochi/agent-harness/compare/ad4cc8f...79fb217) · [0.2.1 差异](https://github.com/jajupmochi/agent-harness/compare/79fb217...ea2d6d3)
 

@@ -20,7 +20,7 @@ function fields(value, required, optional = []) {
     Object.keys(value).every(k=>required.includes(k) || optional.includes(k)));
 }
 
-function prepare(input, protocol, transfer) {
+function prepare(input, protocol, transfer, rotate) {
   fields(input,[...context,'records']);
   check(context.every(k=>typeof input[k]==='string'));
   const { records } = input;
@@ -32,7 +32,10 @@ function prepare(input, protocol, transfer) {
   }
   // Reconstruct the paper locally. All task metadata and decisions come from
   // the fixed scorer, never from the submitted answers or a supplied score.
-  const { results } = score(records,seed,transfer);
+  const paper = score(records,seed,transfer,rotate);
+  // Three positions measure one choice. Never fall back to individual rounds.
+  const results = rotate ? paper.consensus : paper.results;
+  check(Array.isArray(results) && results.length>0);
   const run = Object.fromEntries(context.map(k=>[k,input[k]]));
   return results.map(({id,trialId,domain,language,level,simple,status})=>{
     const event = {
@@ -44,7 +47,7 @@ function prepare(input, protocol, transfer) {
     recordHistory({...event,outcome:'infra'});
     const outcome = simple ? null : status==='correct' ? 'pass' : status==='incorrect' ? 'miss' : null;
     const skip = simple ? 'simple' : outcome ? null : status;
-    check(!skip && outcome || ['simple','infra','format','truncated'].includes(skip));
+    check((!skip && outcome) || ['simple','infra','format','truncated','unstable','incomplete'].includes(skip));
     return { id, skip, event:{...event,outcome} };
   });
 }
@@ -56,11 +59,11 @@ function prepare(input, protocol, transfer) {
  * input safely. Return no prompts, answers, answer keys or runtime identifiers.
  */
 export function calibrateBench(input, options = {}) {
-  fields(options,[],['apply','transfer']);
-  const { apply = false, transfer = false } = options;
-  check(typeof apply==='boolean' && typeof transfer==='boolean');
-  const protocol = transfer ? 'transfer-v1' : 'selection-v1';
-  const jobs = prepare(input, protocol, transfer);
+  fields(options,[],['apply','transfer','rotate']);
+  const { apply = false, transfer = false, rotate = false } = options;
+  check(typeof apply==='boolean' && typeof transfer==='boolean' && typeof rotate==='boolean');
+  const protocol = (transfer ? 'transfer' : 'selection') + (rotate ? '-rotated-v1' : '-v1');
+  const jobs = prepare(input, protocol, transfer, rotate);
   let failed = false;
   const rows = jobs.map(({id,skip,event})=>{
     const {domain,language,level,outcome} = event;
@@ -86,7 +89,7 @@ const entry = process.argv[1];
 if (entry && entry!=='-' && existsSync(entry) && realpathSync(entry)===fileURLToPath(import.meta.url)) {
   try {
     const args = process.argv.slice(2);
-    check(new Set(args).size===args.length && args.every(k=>['--apply','--transfer'].includes(k)));
+    check(new Set(args).size===args.length && args.every(k=>['--apply','--transfer','--rotate'].includes(k)));
     const chunks = [];
     let bytes = 0;
     for await (const chunk of process.stdin) {
@@ -95,7 +98,7 @@ if (entry && entry!=='-' && existsSync(entry) && realpathSync(entry)===fileURLTo
       chunks.push(chunk);
     }
     const report = calibrateBench(JSON.parse(Buffer.concat(chunks).toString('utf8')), {
-      apply:args.includes('--apply'), transfer:args.includes('--transfer'),
+      apply:args.includes('--apply'), transfer:args.includes('--transfer'), rotate:args.includes('--rotate'),
     });
     console.log(JSON.stringify(report));
     if (report.failed) process.exitCode = 1;

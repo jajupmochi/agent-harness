@@ -11,6 +11,7 @@
 - [离线接口](#离线接口)
 - [判断表现波动](#判断表现波动)
 - [跨会话反馈](#跨会话反馈)
+- [排除选项位置偏差](#排除选项位置偏差)
 
 ## 按成果选择
 
@@ -84,3 +85,18 @@ printf '%s\n' '{"model":"example/local","release":"snapshot-a","host":"runner","
 4. 支持 POSIX 私有目录。优先使用 `XDG_STATE_HOME`，否则用 `~/.local/state`，在其下的 `agent-harness-feedback/capability-history/scores-v1.json` 仅保存随机盐、标识摘要、日期、级别、验收方式和结果。拒绝链接和不安全权限。只读查询不建文件。每条记录原子写入，批次遇错停止，核对回执后可原样重放。旧记录在 30 天后退出统计，下次写入时清理。没有后台采集、自动读取聊天或模型切换。保留独立身份验证和受信任的评分端，标志位本身不能验证身份。
 
 另用[迁移卷](../scripts/selection-transfer.mjs)检查分级。出题、评分、导入三个命令都加 `--transfer`，分别是 `capability-bench.mjs generate --transfer`、`capability-bench.mjs score --transfer` 和 `calibrate-bench.mjs --transfer`。在写作、科研、工程、交互和商业五个领域各有四道独立题，双语三档共 120 条。协议 `transfer-v1` 与默认卷隔离。固定卷和答案指纹由测试锁定，更新题目、提示或评分含义须连同版本一起更新。题目公开后只宜复测，泛化需另备未见题。
+
+## 排除选项位置偏差
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28 -->
+
+一次本地小模型实验中，120 次强制选择有 111 次选 A。一类题四道中有三道正确选项是 A，另一类四道都不是 A。只看分数，会把位置偏好当成专业能力。原有 `selection-v1` 和 `transfer-v1` 成绩仍可统计。匹配到有效成绩时自动模式返回 `unrotated-screen` 并提示复测，不能据此升降辅助等级。
+
+```sh
+node scripts/capability-bench.mjs generate --transfer --rotate
+node scripts/capability-bench.mjs score --transfer --rotate < replies.json
+node scripts/calibrate-bench.mjs --transfer --rotate < batch.json
+```
+
+每题独立投放三次，选项顺序循环移动，标识分别以 `.r0`、`.r1`、`.r2` 结尾。保持其余条件相同，测试端只交付题面。上例的 `replies.json` 是逐次答卷数组，`batch.json` 包含同一数组及运行条件。默认预览，独立核实后才在导入命令追加 `--apply`。默认卷可去掉三个命令的 `--transfer`。
+
+逐次正确率与三次合并判断分开。只接受三次都选择同一个含义的答案。稳定选对记一次通过，稳定选错记一次失误。固定选字母、含义不一致、缺轮、格式错误、截断与服务故障都不投票。报告有效覆盖数和未决数。基础卷与迁移卷分别用 `selection-rotated-v1` 和 `transfer-rotated-v1`，保持诊断、实际产物验收和人工评审分离。轮换不增加独立题数，不能消除内容偏差或背题影响。

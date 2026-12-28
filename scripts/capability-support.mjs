@@ -94,6 +94,11 @@ export function selectSupport(input = {}) {
   const votes = caseVotes(input, today, released);
   const count = votes.length;
   if (!count) return decide("hint", "no-evidence", true);
+  // A fixed letter can look expert in a domain whose answer key favors it.
+  // Retain those observations for diagnostics. They cannot change assistance.
+  if (["selection-v1", "transfer-v1"].includes(input.protocol)) {
+    return decide("hint", "unrotated-screen", true, count);
+  }
   if (today - votes[0].day >= 7) return decide("hint", "stale", true, count);
 
   // Initial policy thresholds, not confidence estimates. Keep all ties at the
