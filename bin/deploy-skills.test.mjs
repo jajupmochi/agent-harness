@@ -39,13 +39,13 @@ fs.writeFileSync(path.join(real, "SKILL.md"), "---\nname: real\n---\n");
 assert.equal(classify(src0, real), "kept");
 ok("classify real-dir -> kept (non-clobber)");
 
-// 5. classify(): a symlink to SOMEWHERE ELSE -> "relink" (candidate, guarded at apply time)
+// 5. classify(): a symlink to SOMEWHERE ELSE -> "kept" (including stale links)
 const foreignTarget = path.join(root, "foreign-src");
 fs.mkdirSync(foreignTarget);
 const foreign = path.join(root, "foreign");
 fs.symlinkSync(foreignTarget, foreign, "dir");
-assert.equal(classify(src0, foreign), "relink");
-ok("classify foreign-symlink -> relink");
+assert.equal(classify(src0, foreign), "kept");
+ok("classify foreign-symlink -> kept");
 
 // 6. classify(): src without SKILL.md -> "nosrc"
 assert.equal(classify(root, absent), "nosrc");

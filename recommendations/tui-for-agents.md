@@ -1,8 +1,10 @@
 # Terminal / TUI Setup for Orchestrating AI Coding Agents
 
-**Task 8 — grounded recommendation doc.** Target environment: Ubuntu, where full
-IDEs (VS Code / JetBrains) are unstable and crash. Goal: a terminal-first stack
-that gives VS-Code-like capability for driving multiple AI coding agents, with:
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28 -->
+
+This historical Ubuntu comparison considers a terminal workflow for developers who cannot rely on a graphical editor. Check the installed versions and permission settings. The package examples are leads for authorized setup only. Do not start sessions, adopt global settings or change approval policy from a recommendation alone.
+
+The comparison covers
 
 1. **Multiple concurrent sessions**
 2. **Multiple sub-agents** + switching / interacting between them
@@ -73,6 +75,7 @@ and (2) by convention (one agent per pane/tab). They do **not** know anything
 about agents, diffs, or approvals — they are the substrate.
 
 ### tmux
+
 - **What:** The veteran terminal multiplexer. Panes, windows, detachable
   sessions that survive SSH drops. Unix-philosophy: minimal, scriptable,
   universally available.
@@ -80,14 +83,15 @@ about agents, diffs, or approvals — they are the substrate.
   one agent per pane/window, switch with prefix keys; (3) only via scripting
   (`send-keys` to pipe text between panes); (4)/(5) — none natively (delegated to
   the agent CLI + a diff tool).
-- **Install (Ubuntu):** `sudo apt install tmux`
+- **Package**. `tmux`
 - **License:** ISC. **URL:** <https://github.com/tmux/tmux>
 
 ### Zellij
+
 - **What:** Modern Rust multiplexer. Sensible defaults with **no config file**,
   on-screen keybinding hints, **floating and pinned panes** (a log/monitor pane
   that stays on top — tmux cannot do this with its strictly-tiled panes),
-  layouts, and a WASM-sandboxed plugin system.
+  layouts, and a plugin system using WebAssembly.
 - **Maps to reqs:** (1) strong — sessions persist like tmux, work identically
   over SSH; (2) manual but the floating/pinned panes make watching several
   agents at once nicer; (3) via layouts + plugins (still not agent-aware); (4)/(5)
@@ -95,24 +99,23 @@ about agents, diffs, or approvals — they are the substrate.
 - **Why it wins for many agent panes:** pinned floating panes let you keep one
   agent's output hovering while you work others; zero-config first run; visual
   keybinding hints lower the cognitive load of juggling many panes.
-- **Install (Ubuntu):** `cargo install zellij` — or download the release binary
-  from GitHub (`bash <(curl -L zellij.dev/launch)`), or `sudo snap install zellij`.
-  *(No official apt package.)*
+- **Source**. Review a specific upstream release or an approved distribution package.
+
 - **License:** MIT. **URL:** <https://github.com/zellij-org/zellij>
 
 ### WezTerm
+
 - **What:** GPU-accelerated terminal **emulator** with *built-in* multiplexing
   (so you don't strictly need tmux/Zellij). Lua-configured; multiplexing works
   locally and over SSH domains.
 - **Maps to reqs:** (1) yes — panes/tabs/workspaces, and its mux server persists;
-  (2) manual; (3) via Lua scripting; (4)/(5) — none natively. **Caveat for this
-  user:** WezTerm needs a GUI environment (it *is* the terminal window). On an
+  (2) manual; (3) via Lua scripting; (4)/(5) — none natively. **Environment requirement.** WezTerm needs a GUI environment (it *is* the terminal window). On an
   Ubuntu box where the graphical stack is the thing that crashes, a GUI-bound
   emulator is a weaker bet than a multiplexer you can run inside any stable
   terminal (or headless over SSH). tmux/Zellij survive a GUI restart; WezTerm's
   window does not.
-- **Install (Ubuntu):** official apt repo, or `sudo apt install wezterm` from
-  their repo; also Flatpak.
+- **Package**. Check the approved source for `wezterm`.
+
 - **License:** MIT. **URL:** <https://github.com/wezterm/wezterm>
 
 **Multiplexer pick: Zellij** for a fresh setup (floating panes + zero-config),
@@ -128,6 +131,7 @@ These are the category that actually maps to the hard requirements (2), (3),
 many agents behind one TUI.
 
 ### claude-squad  *(verified — primary pick in this category)*
+
 - **What:** Go TUI that manages multiple AI terminal agents at once. Each task
   gets an **isolated git worktree** (same repo, own branch, own working dir), and
   each agent runs in its own **tmux** session under the hood. Supported agents
@@ -143,31 +147,28 @@ many agents behind one TUI.
     results to another). No built-in agent-to-agent message bus.
   - (4) **Diff review** — yes: "checkout" a change to **pause** the session and
     review modifications before committing.
-  - (5) **HITL** — yes: review-before-apply, plus an optional **auto-accept**
-    mode for background completion when you want to let it run.
-- **Install (Ubuntu):**
-  - Homebrew (Linuxbrew): `brew install claude-squad` then optionally
-    `ln -s "$(brew --prefix)/bin/claude-squad" "$(brew --prefix)/bin/cs"`
-  - or the upstream install script from the README.
-  - **Prereqs:** `tmux` and `gh` (GitHub CLI).
+- (5) **HITL** includes a review step. Keep approvals enabled.
+- **Setup**. Check for an existing executable and the required `tmux` and `gh` tools. Avoid adding a global shortcut over an existing command.
+
 - **License:** AGPL-3.0. **URL:** <https://github.com/smtg-ai/claude-squad>
 - **Note on "Crystal":** the older *Crystal* multi-agent tool has been rebranded
   **Nimbalyst** — treat "Crystal" as a legacy name, not a separate current
   option. (<https://nimbalyst.com/>)
 
 ### opencode  *(verified — strong single-agent TUI with native multi-session)*
+
 - **What:** Popular open-source terminal-native coding agent (Bubble Tea TUI). A
   **persistent background server** + TUI client, so sessions survive terminal
   disconnects / SSH drops / sleep. Connects to many model providers (Anthropic,
   OpenAI, Gemini, Bedrock, OpenRouter, …). Stores conversations/sessions in
-  SQLite; LSP support; tracks file changes during a session.
+  SQLite, supports the Language Server Protocol (LSP) and tracks changes during a session.
 - **Maps to reqs:** (1) **native multiple concurrent sessions**, each with its
   own context/history/model — e.g. a "research" session separate from an
   "implementation" one; (2) sessions ≈ sub-agents, switch within the TUI; (3)
   not a cross-agent bus (sessions are independent); (4) it tracks and shows file
   changes; (5) built-in permission/approval prompts (see §4).
-- **Install (Ubuntu):** `npm i -g opencode-ai` (or the install script / release
-  binary). **License:** MIT.
+- **Source**. Prefer the project’s existing OpenCode installation. **License**. MIT.
+
 - **URL:** <https://github.com/sst/opencode>  *(note: an older repo lives at
   `opencode-ai/opencode`; the actively maintained one is `sst/opencode`.)*
 
@@ -209,6 +210,7 @@ stage it. Two axes: a **git TUI** (navigate/stage/commit) and a **diff pager**
 (make the diff readable). Best results combine one of each.
 
 ### lazygit  *(git TUI — pick)*
+
 - **What:** Full-featured terminal UI for git: staging by file/hunk/line,
   interactive rebase, custom patches, **worktree support** (pairs naturally with
   claude-squad's worktrees), branch management.
@@ -216,38 +218,39 @@ stage it. Two axes: a **git TUI** (navigate/stage/commit) and a **diff pager**
   surface after an agent edits; (5) it *is* the human gate for what gets
   committed. Can use **delta** or **difftastic** as its diff pager
   (`git.paging.externalDiffCommand`).
-- **Install (Ubuntu):** `sudo apt install lazygit` (recent releases) or
-  `go install github.com/jesseduffield/lazygit@latest`, or via `brew`.
+- **Source**. Check the distribution package or a reviewed upstream release.
+
 - **License:** MIT. **URL:** <https://github.com/jesseduffield/lazygit>
 
 ### gitui
+
 - **What:** Blazing-fast Rust git TUI. Lighter and quicker to start than lazygit
   on very large repos.
 - **Maps to reqs:** (4) yes — stage/commit/diff; slightly fewer power features
   than lazygit (e.g. interactive-rebase workflows are less deep).
 - **Choose it when:** huge repos where startup speed / memory matter.
-- **Install (Ubuntu):** `cargo install gitui` (or release binary).
+- **Package**. `gitui`.
 - **License:** MIT. **URL:** <https://github.com/gitui-org/gitui>
 
 ### delta (git-delta)  *(diff pager — pick)*
+
 - **What:** Syntax-highlighting pager for git diffs: line numbers, side-by-side
   view, themes, word-level highlighting. Configured as git's `core.pager` and/or
   as lazygit's pager.
 - **Maps to reqs:** (4) makes every diff far more readable; pure viewer (no
   staging). Best combined with lazygit for the staging half.
-- **Install (Ubuntu):** `sudo apt install git-delta` (the binary is `delta`), or
-  `cargo install git-delta`.
+- **Package**. `git-delta` provides the `delta` binary.
 - **License:** MIT. **URL:** <https://github.com/dandavison/delta>
 
 ### difftastic (difft)
+
 - **What:** **Structural** diff — parses syntax and diffs the tree, so it ignores
   noise like reflowed whitespace and shows semantically meaningful changes.
   Minimalist output.
 - **Maps to reqs:** (4) excellent for "what actually changed structurally,"
   complementary to delta's line-level highlighting. Use as a git external diff or
   as lazygit's `externalDiffCommand: difft --color=always`.
-- **Install (Ubuntu):** `sudo apt install difftastic` (recent) or
-  `cargo install difftastic`. **License:** MIT.
+- **Package**. `difftastic`. **License:** MIT.
 - **URL:** <https://github.com/Wilfred/difftastic>
 
 **Diff pick:** **lazygit + delta** as the default (readable diffs + full staging),
@@ -257,55 +260,25 @@ add **difftastic** as a toggle for structural review of gnarly refactors.
 
 ## 4. Human-in-the-loop / approval (req 5)
 
-The strongest, most-proven HITL surface is **inside each agent CLI itself** — the
-orchestrator just puts several of these prompts side by side. Verified specifics
-for Claude Code (the primary agent this harness targets):
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28 -->
 
-### Claude Code permission modes (verified)
-- **Default = human-in-the-loop.** As of the v2.1.200-era change, the default
-  requires **positive human authorization for every state-changing action** (file
-  write, shell command, network call) unless the developer opts out.
-- **Modes** (cycle with **Shift+Tab**):
-  - **Manual / default** — pause and require explicit approval for each action.
-  - **acceptEdits** — auto-approve in-workspace file edits, still pause for shell
-    + network.
-  - **Plan mode** — read-only; investigates and proposes, touches nothing until
-    approved.
-  - **Auto mode** — delegates authorization to a classifier model (explicit opt-in).
-- **The prompt:** Claude shows exactly what it plans to do and waits; you pick
-  **Allow**, **Deny** (and can tell it to try differently), or **approve for the
-  rest of the session**.
-- **Docs:** <https://code.claude.com/docs/en/agent-sdk/user-input> and the permission
-  modes overview in the Claude Code docs.
+Check each agent’s active permission settings before opening additional sessions. Shell commands, filesystem changes and network access can have different controls. A terminal multiplexer can display prompts. It cannot enforce the same policy across hosts. See [Claude Code permissions](https://code.claude.com/docs/en/permissions).
 
-### Other agent CLIs
-- **opencode** — interactive permission prompts by default; `--dangerously-skip-permissions`
-  exists for headless runs (leave prompts on for HITL).
-- **Codex / Aider / Gemini CLI** — each has its own approve/confirm-before-apply
-  flow; behavior varies by tool and version (confirm per-tool).
-
-### Review-gate layer (harness-owned)
-This repo already ships a **review-gate** concept (a mandatory AI-code-review /
-approval gate on code-changing turns). That is the natural place to add a
-harness-level HITL surface that is *independent of any one agent CLI* — a single
-approve/reject gate that every agent's output funnels through before commit,
-complementing (not replacing) each CLI's own prompt.
-
----
+The [review hook](../hooks/review-gate/README.md) depends on host support, registration and trust. Verify the relevant evidence for an actual code change. Review completion cannot grant permission to commit, publish or send data.
 
 ## Comparison table
 
-| Tool | Category | (1) Multi-session | (2) Multi-agent + switch | (3) Inter-agent interaction | (4) Diff review | (5) HITL | Install (Ubuntu) | License |
+| Tool | Category | (1) Multi-session | (2) Multi-agent + switch | (3) Inter-agent interaction | (4) Diff review | (5) HITL | Source or package | License |
 |---|---|---|---|---|---|---|---|---|
-| tmux | Multiplexer | Strong (detach/persist) | Manual (pane/window) | Scripting only (`send-keys`) | No | No | `apt install tmux` | ISC |
-| Zellij | Multiplexer | Strong | Manual + floating panes | Layouts/plugins only | No | No | `cargo install zellij` | MIT |
+| tmux | Multiplexer | Strong (detach/persist) | Manual (pane/window) | Scripting only (`send-keys`) | No | No | `tmux` | ISC |
+| Zellij | Multiplexer | Strong | Manual + floating panes | Layouts/plugins only | No | No | `zellij` | MIT |
 | WezTerm | Emulator+mux | Yes (GUI-bound) | Manual | Lua scripting | No | No | apt repo / flatpak | MIT |
-| **claude-squad** | Agent orchestrator | **Strong (worktrees)** | **Yes (instance list)** | Limited (manual hand-off) | **Yes (checkout/pause)** | **Yes (review + auto-accept)** | `brew install claude-squad` | AGPL-3.0 |
-| opencode | Agent CLI + TUI | Native multi-session | Sessions-as-agents | No bus | Tracks file changes | Built-in prompts | `npm i -g opencode-ai` | MIT |
-| lazygit | Git TUI | n/a | n/a | n/a | **Strong (+worktrees)** | Human commit gate | `apt install lazygit` | MIT |
-| gitui | Git TUI | n/a | n/a | n/a | Yes (fast) | Human commit gate | `cargo install gitui` | MIT |
-| delta | Diff pager | n/a | n/a | n/a | **Readable diffs** | n/a | `apt install git-delta` | MIT |
-| difftastic | Diff (structural) | n/a | n/a | n/a | Structural diffs | n/a | `apt install difftastic` | MIT |
+| **claude-squad** | Agent orchestrator | **Strong (worktrees)** | **Yes (instance list)** | Limited (manual hand-off) | **Yes (checkout/pause)** | **Review available** | `claude-squad` | AGPL-3.0 |
+| opencode | Agent CLI + TUI | Native multi-session | Sessions-as-agents | No bus | Tracks file changes | Built-in prompts | `opencode-ai` | MIT |
+| lazygit | Git TUI | n/a | n/a | n/a | **Strong (+worktrees)** | Human commit gate | `lazygit` | MIT |
+| gitui | Git TUI | n/a | n/a | n/a | Yes (fast) | Human commit gate | `gitui` | MIT |
+| delta | Diff pager | n/a | n/a | n/a | **Readable diffs** | n/a | `git-delta` | MIT |
+| difftastic | Diff (structural) | n/a | n/a | n/a | Structural diffs | n/a | `difftastic` | MIT |
 | agent-deck* | Agent orchestrator | Yes* | Yes* | Unknown* | Unknown* | Unknown* | see repo | see repo |
 | hcom* | Agent message bus | via agents* | via agents* | **Yes (bus)** * | No* | No* | see repo | see repo |
 
@@ -319,17 +292,9 @@ complementing (not replacing) each CLI's own prompt.
 **Zellij** (or tmux) session, with **lazygit + delta** for review/staging and
 each agent CLI's **native HITL prompt** as the approve/reject gate.
 
-Why:
-1. It is the **most-proven, verified** tool that actually satisfies requirements
-   (1), (2), (4), and (5) at once: many agents in parallel, isolated per-task git
-   worktrees, one instance list to switch between, checkout-to-review, and
-   auto-accept when you want to let it run.
-2. It supports the exact agent set this harness cares about (Claude Code, Codex,
-   opencode, Aider, Gemini, Amp) via configurable launch commands.
-3. It builds on **tmux**, so it composes cleanly with a standard multiplexer
-   workflow and survives SSH/GUI instability — important on this Ubuntu box.
-4. AGPL-3.0 is fine for internal/dev tooling (note the copyleft if you'd ever
-   redistribute a modified binary).
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28 -->
+
+This combination offered parallel worktrees, an instance list, configurable launch commands and a separate review step. Check support for the actual host versions and the license for the intended use before adopting it.
 
 **Runner-up:** **opencode's built-in multi-session TUI** if you'd rather not add
 an orchestrator — it gives native concurrent sessions, survives disconnects via
@@ -342,53 +307,24 @@ friction.
 watch several agents; zero config), **tmux** if you're SSH-heavy or want the
 mature ecosystem.
 
-### Honest gaps (requirements no proven tool fully meets)
-1. **Requirement (3) — rich interaction *between* running agents.** The verified
-   orchestrators deliberately *isolate* agents (worktrees) and offer only manual
-   hand-off. True agent-to-agent messaging (a shared event bus) exists only in
-   **unverified** newer tools (**hcom**, **amux**'s agent REST API,
-   **thurbox**'s inter-session messaging). If (3) is a hard requirement, the
-   harness should either (a) evaluate/verify one of these, or (b) build a thin
-   message-bus of its own (e.g. a shared file/socket the review-gate already
-   could own).
-2. **Unified cross-agent HITL.** HITL today lives inside each CLI. A single
-   harness-level approve/reject gate that *all* agents funnel through (the
-   review-gate layer) is not something an off-the-shelf TUI provides — it's a
-   build-it opportunity for this repo.
-3. **No terminal tool replaces an IDE's editor-integrated inline diff review.**
-   lazygit + delta is close and often better for agent-generated diffs, but
-   there's no in-terminal "click a squiggle" affordance.
+### Gaps in the earlier comparison
 
----
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28 -->
+
+Session isolation, messaging and approval controls are separate capabilities. Check for native messaging before adding another tool. Avoid relaying private transcripts between sessions. A second review surface should preserve each agent’s existing permissions and user changes.
+
+Compare the actual diff and project status in the intended worktree before any authorized commit. A new terminal or tab alone does not isolate files.
 
 ## Installer approach for agent-harness
 
-A "TUI stack" installer the harness could offer:
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28 -->
 
-1. **Detect what's present** — probe `PATH` for `tmux`, `zellij`, `wezterm`,
-   `claude-squad`/`cs`, `opencode`, `lazygit`, `gitui`, `delta`, `difft`, and the
-   agent CLIs; report a checklist of present/missing.
-2. **Offer a curated install** with the right package manager per tool (they
-   split across `apt`, `cargo`, `npm`, `brew`):
-   - apt: `tmux`, `lazygit`, `git-delta`, `difftastic` (where packaged)
-   - cargo: `zellij`, `gitui` (and cargo fallbacks for delta/difftastic on older Ubuntu)
-   - npm: `opencode-ai`
-   - brew/script: `claude-squad` (+ its `tmux`/`gh` prereqs)
-   Present it as opt-in per tool, not a silent bulk install.
-3. **Wire sane defaults** — set git's pager to delta, drop a lazygit pager config,
-   and (optionally) a Zellij layout that opens an agent pane + a pinned
-   lazygit/log pane.
-4. **Detect when a better tool appears** — keep a small **declarative registry**
-   (a YAML/JSON list of candidate tools with name, category, repo, install
-   command, and a "last-verified" date; front-end-editable, no code change to
-   add a tool). A periodic check (e.g. against
-   `awesome-cli-coding-agents` / `awesome-agent-orchestrators` and each repo's
-   latest release) flags: new entrants in the orchestrator category, and version
-   bumps of installed tools. Surface findings as a "review these" report rather
-   than auto-switching — the category is moving fast and many entrants are still
-   unverified.
+This is a possible setup sequence for a requested terminal workflow. It does not run automatically.
 
----
+1. Find existing tools with `command -v` and identify the actual executable before use.
+2. For an authorized addition, select one reviewed package compatible with the host. Inspect the changes and preserve previous settings.
+3. Offer pager settings or a layout only when requested. Avoid persistent global changes for a temporary review.
+4. For requested update checks, specify the scope, schedule and allowed sources. Report findings without installing or switching tools.
 
 ## Sources
 

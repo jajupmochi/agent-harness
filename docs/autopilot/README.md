@@ -1,4 +1,7 @@
 # autopilot — daily autonomous project-driver (design)
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28 -->
+
+> **Historical design · 2026-06-24 · 2026-06-27.** The instructions and observations below belong to that snapshot. For current behavior, see the [host audit](../HOST_AUDIT.md) and [scheduling guidance](../USER_GUIDE.md#scheduled-work).
 
 A agent-harness plugin that **drives a project forward autonomously, once per day, for ≥30 min per run**,
 treating the project as an industrial-grade deployable product. It plans, executes (feature/bugfix/

@@ -1,6 +1,6 @@
 {
   "name": "agent-harness",
-  "version": "0.2.0+codex.20261227",
+  "version": "0.2.1+codex.20261228",
   "description": "Codex adapter for Linlin's agent-harness workflows, reusable skills, project setup guidance, hooks, recommendations, tooling preferences, templates, and safe Codex update repair.",
   "author": {
     "name": "Linlin Jia",

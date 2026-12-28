@@ -1,4 +1,7 @@
 # Documentation Tools
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28 -->
+
+> The examples are options for an authorized change. Reuse installed project dependencies. A local documentation build does not authorize publishing, changing system packages or scaffolding another project.
 
 > Documentation generators and toolchains. **Context:** `docs-site`.
 
@@ -15,27 +18,13 @@
 |---|---|---|
 | `mkdocs` | Markdown → HTML site generator | `uv pip install mkdocs` (project-local) |
 | `mkdocs-material` | Material-themed extension (canonical theme) | `uv pip install mkdocs-material` |
-| `ghp-import` | Push `_site/` to `gh-pages` branch (used by `mkdocs gh-deploy`) | bundled with mkdocs |
+| `ghp-import` | Publication to a Pages branch | Confirm the destination and authorization before publishing. |
 
-**Bundled install:**
-
-```bash
-uv pip install mkdocs mkdocs-material
-```
-
-**Common commands:**
-
-```bash
-mkdocs serve     # http://127.0.0.1:8000/
-mkdocs build     # generate _site/
-mkdocs gh-deploy # push to gh-pages
-```
-
-**Used in**: `<research-pkg-A>/mkdocs.yml`, `<research-pkg-B>/mkdocs.yml`. Both projects use the Material theme.
+Inspect the project configuration and plugins before building. Use `mkdocs build` for local output and `mkdocs serve` for a local preview when requested. Check the configured output directory first. `mkdocs gh-deploy` can push changes to a remote repository.
 
 ## Sphinx (Python alternative)
 
-When you need RST instead of Markdown, or autodoc from Python source:
+Sphinx supports reStructuredText and API documentation generated from Python source. Review imported modules before running a documentation build.
 
 ```bash
 uv pip install sphinx furo  # furo is a popular theme
@@ -45,32 +34,10 @@ uv pip install sphinx furo  # furo is a popular theme
 
 ## VitePress / Docusaurus (JS alternatives)
 
-For JS/TS-heavy projects where Python toolchain feels foreign:
-
-```bash
-# VitePress (Vite-based, fast)
-npm i -D vitepress
-
-# Docusaurus (React-based, feature-rich)
-npx create-docusaurus@latest my-website classic
-```
-
-**Decision**: prefer MkDocs for Python projects (toolchain alignment). VitePress for Node projects. Docusaurus when you need versioned docs + i18n out of the box.
+Reuse a project’s existing VitePress or Docusaurus setup. For a new site, check language and versioning needs before choosing a generator. Review the exact generator version, destination and files it would create.
 
 ## LaTeX
 
-For paper / preprint generation. **Apt-installed** (see [reference/apt-packages.md](reference/apt-packages.md)):
+Check for `texlive`, `latexmk` and any required converters such as `pstoedit`. Select only the components the project needs. See the [system package list](reference/apt-packages.md).
 
-| Tool | Purpose | Install |
-|---|---|---|
-| `texlive` | Full TeX distribution | `sudo apt install texlive` (ask user first) |
-| `latexmk` | LaTeX build orchestration | `sudo apt install latexmk` |
-| `pstoedit` | PostScript → other formats | `sudo apt install pstoedit` |
-
-**Bundled install (only after user approval):**
-
-```bash
-sudo apt-get install texlive pstoedit latexmk
-```
-
-**Pair with**: `ml-paper-writing` skills under `recommendations/orchestra-ml-skills.md` for ML paper templates (NeurIPS, ICML, ICLR, ACL, etc.).
+See the [research skill examples](orchestra-ml-skills.md) for manuscript work. Verify the venue’s own templates before submission.

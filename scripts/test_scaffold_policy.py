@@ -33,6 +33,44 @@ class ScaffoldPolicy(unittest.TestCase):
         ]:
             self.assertIn(item, listed)
 
+    # AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28
+    def test_starter_defaults(self):
+        import json
+        for name in ["personal-cite-static", "research-package-py"]:
+            template = ROOT / "templates" / name
+            guidance = (template / "CLAUDE.template.md").read_text()
+            self.assertNotIn("@https://", guidance)
+            self.assertNotIn("auto-loaded via the plugin", guidance)
+            self.assertNotIn("Three rounds", guidance)
+            self.assertNotIn("git add .", (template / "TEMPLATE_README.md").read_text())
+        example = ROOT / "tooling/permissions-allowlist/settings.local.snippet.json"
+        for command in json.loads(example.read_text())["permissions"]["allow"]:
+            self.assertRegex(command, r"^Bash\([a-z]+ --version\)$")
+
+    # AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28
+    def test_distributable_keeps_private_files_out(self):
+        """Assert the actual pack list in an isolated project with synthetic local artifacts."""
+        import json
+        import os
+        import shutil
+        import subprocess
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            shutil.copyfile(ROOT / "package.json", root / "package.json")
+            for name in ["docs/harness-feedback/QUEUE.md", "docs/DISCOVERY.zh.md",
+                         "rules/harness-first/snippet.md", "skills/demo/.remember/now.md",
+                         ".claude/settings.local.json", "docs/published.md", "skills/demo/SKILL.md"]:
+                file = root / name
+                file.parent.mkdir(parents=True, exist_ok=True)
+                file.write_text("fixture")
+            env = dict(PATH=os.environ["PATH"], HOME=tmp, npm_config_offline="true",
+                       npm_config_update_notifier="false")
+            data = subprocess.check_output(["npm", "pack", "--dry-run", "--ignore-scripts", "--json"],
+                                           cwd=tmp, env=env, text=True)
+            self.assertEqual({x["path"] for x in json.loads(data)[0]["files"]},
+                             {"package.json", "docs/published.md", "skills/demo/SKILL.md"})
+
     def test_version(self):
         """Users should see the same base version in package and host manifests."""
         import json

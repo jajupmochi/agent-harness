@@ -1,3 +1,4 @@
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28 -->
 # <PROJECT_NAME>
 
 > <DESCRIPTION>
@@ -41,7 +42,7 @@ uv run pytest -v
 
 # Lint + format
 uv run ruff check <PACKAGE_NAME>/ tests/
-uv run ruff format <PACKAGE_NAME>/ tests/
+uv run ruff format --check <PACKAGE_NAME>/ tests/
 
 # Type-check
 uv run mypy <PACKAGE_NAME>/
@@ -51,4 +52,4 @@ For a one-shot CI gate, use `/verify` (in Claude Code).
 
 ## License
 
-MIT (see [LICENSE](LICENSE)).
+<PROJECT_LICENSE_AND_TERMS>

@@ -1,110 +1,23 @@
-# OpenCode Browsers & Browser MCPs
+> **Language:** English | [中文](opencode-browsers.zh.md)
 
-> Browser access for OpenCode CLI sessions: the built-in (desktop-only) browser, the
-> `chrome-devtools` MCP attached to the user's own Chrome, and Playwright MCP.
-> **Verified 2026-09-22 on OpenCode v2.0.12 (Linux, Chrome 153).** Context: `opencode`.
+# Browser checks in OpenCode
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28 -->
 
-## Master TOC
+Use the current tool list to choose a browser. Check available Model Context Protocol (MCP) servers with `opencode mcp list` only in an environment where contacting those services is authorized. A server listed in configuration may be disconnected. See [OpenCode MCP configuration](https://opencode.ai/docs/mcp-servers/).
 
-- [What works where (verified)](#what-works-where-verified)
-- [chrome-devtools MCP → the user's own Chrome](#chrome-devtools-mcp--the-users-own-chrome)
-- [Playwright MCP (managed browser)](#playwright-mcp-managed-browser)
-- [Config shape as applied](#config-shape-as-applied)
-- [Verified evidence](#verified-evidence)
-- [Skip when](#skip-when)
-- [Companion rule](#companion-rule)
+| Task | Choice | Boundary |
+|---|---|---|
+| Test a public page or local fixture | An isolated [Playwright MCP](https://github.com/microsoft/playwright-mcp) profile such as `--isolated` | Avoid importing cookies, unlocking another profile or sharing a persistent profile between clients. |
+| Inspect an authorized page that requires an existing login | An approved [Chrome DevTools connection](https://github.com/ChromeDevTools/chrome-devtools-mcp) with only the required tools | Keep the session read only. Do not change the user’s tabs. Leave submissions and purchases to the user. |
+| A desktop browser is disconnected | Check host support and the active connection | Try an available isolated browser only if the task permits it. Do not expose a debugging port or replace the user’s configuration as a workaround. |
 
-## What works where (verified)
+For an authorized test, open a dedicated tab, verify a known element and record the result. Close only the tabs you opened. Do not share credentials, debugging endpoints, private page data or screenshots containing sensitive content.
 
-| Path | CLI session | Desktop app | Logged-in session |
-|---|---|---|---|
-| Built-in `browser.*` Code Mode tools | ❌ (`[browser.disconnected]`) | ✅ (attached to the session) | app's own profile |
-| `chrome-devtools` MCP, `--autoConnect` | ✅ | ✅ | **the user's Chrome** |
-| Playwright MCP | ✅ | ✅ | its own persistent profile |
+## Reproducibility
 
-The built-in namespace is attached by the desktop app through an internal RPC
-(`experimental.browser`); a CLI-only session has no browser to attach, so the MCP route is
-the supported way to get page automation + screenshots from the CLI.
+Reuse reviewed local versions and lockfiles. Check for duplicate registrations and package launchers that download code at startup. Use a separate approved configuration for changes. Leave managed plugin caches intact.
 
-## chrome-devtools MCP → the user's own Chrome
+- On 2026-09-22, OpenCode 2.0.12 on Linux reported a disconnected desktop browser from the CLI. In that setup Chrome DevTools could inspect a page and Playwright captured a 1440 × 900 screenshot. The running session discovered new servers. Other versions may need a fresh session.
+- On 2026-12-28, a local check found `@playwright/mcp` 0.0.88 and `chrome-devtools-mcp` 1.10.1. The entry scripts passed syntax checks and the recorded integrity values matched the local lock metadata. This check did not establish package origin or launch a browser. Choose versions according to the project’s own verification.
 
-```sh
-opencode mcp add chrome-devtools --global -- npx -y chrome-devtools-mcp@latest --autoConnect
-```
-
-- `--autoConnect` (Chrome **144+**) locates the running stable-channel Chrome through its
-  `DevToolsActivePort` file and attaches to it — so the agent browses the **already signed-in**
-  session (LinkedIn, mail, admin consoles) without copying cookies or profiles.
-- One-time human step in that Chrome: open `chrome://inspect/#remote-debugging` and enable the
-  local remote debugging server. Chrome will not open a debug port silently; check readiness with
-  `cat ~/.config/google-chrome/DevToolsActivePort` (a port + a browser-UUID line appear once enabled).
-- Chrome **136+** refuses `--remote-debugging-port` on the *default* profile; the
-  `chrome://inspect` toggle is the supported escape hatch. Do not try `--user-data-dir` pointing at
-  the default profile — the running instance already holds the lock.
-- Failure mode when the toggle is off (seen 2026-09-22):
-  `Could not connect to Chrome ... Could not find DevToolsActivePort for chrome at <profile>/DevToolsActivePort`.
-
-## Playwright MCP (managed browser)
-
-```sh
-opencode mcp add playwright --global -- npx -y @playwright/mcp@latest \
-  --browser chrome \
-  --user-data-dir ~/.cache/playwright-mcp-profile \
-  --viewport-size 1440x900 \
-  --output-dir ~/.cache/playwright-mcp-output
-```
-
-- `--browser chrome` reuses the system Chrome (no extra browser download); `--user-data-dir` keeps
-  a persistent profile so a login survives across sessions; `--output-dir` keeps auto-named
-  snapshots/screenshots out of repositories.
-- File writes are restricted to the output dir and the workspace; explicit absolute paths outside
-  those roots are rejected (`File access denied: ... outside allowed roots`).
-
-## Config shape as applied
-
-`~/.config/opencode/opencode.json` (global; add `--global` to keep it out of single projects):
-
-```json
-{
-  "$schema": "https://opencode.ai/config.json",
-  "mcp": {
-    "servers": {
-      "chrome-devtools": {
-        "type": "local",
-        "command": ["npx", "-y", "chrome-devtools-mcp@latest", "--autoConnect"]
-      },
-      "playwright": {
-        "type": "local",
-        "command": ["npx", "-y", "@playwright/mcp@latest", "--browser", "chrome",
-                    "--user-data-dir", "~/.cache/playwright-mcp-profile",
-                    "--viewport-size", "1440x900",
-                    "--output-dir", "~/.cache/playwright-mcp-output"]
-      }
-    }
-  }
-}
-```
-
-New servers reach already-open sessions without a restart (observed 2026-09-22: the Code Mode
-catalog refreshed in-session); `opencode mcp list` should show `✓ <name> connected`.
-
-## Verified evidence
-
-- `opencode mcp list` → `✓ chrome-devtools connected`, `✓ playwright connected`.
-- chrome-devtools: attach to the signed-in Chrome → `new_page`, `navigate_page`, `take_snapshot`,
-  `take_screenshot` all succeeded against a real logged-in site.
-- Playwright: `browser_navigate` + 1440×900 `browser_take_screenshot` succeeded.
-- Built-in browser from a CLI session: `[browser.disconnected] No desktop browser is connected to
-  this session ...` (expected; desktop-only).
-
-## Skip when
-
-- No signed-in browsing is needed and a quick local render check suffices → the desktop app's
-  built-in browser or a plain headless screenshot tool is lighter.
-- The environment is a headless server with no Chrome and no display → use Playwright MCP with
-  `--headless` (no interactive login) or skip browser tools entirely.
-
-## Companion rule
-
-`rules/browser-session-hygiene/` — close agent-opened tabs when the task ends, keep signed-in
-browsing read-only, choose the tool per job.
+See [web auditing](web-auditing.md) for measurement guidance.

@@ -1,4 +1,7 @@
 # Codex Adaptation Plan
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28 -->
+
+> **Historical adaptation plan and follow-up · 2026-07-14 · 2026-12-27.** The instructions and observations below belong to that snapshot. For current behavior, see the [host audit](HOST_AUDIT.md) and [setup guide](../USAGE.md).
 
 Date: 2026-07-14
 Branch: `fix/codex-runtime-adapter`

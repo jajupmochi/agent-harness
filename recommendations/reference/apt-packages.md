@@ -1,6 +1,8 @@
 # Reference: apt Packages
 
-> Knowledge table of `apt`-installed packages on the author's system. **NEVER auto-install.** Always ask the user before running `sudo apt install ...`. This file exists so an agent knows these tools are options.
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28 -->
+
+> This historical list gives examples for systems using `apt`. Check the target distribution and available versions. Listing a package here grants no authority to install it.
 
 ## Master TOC
 
@@ -15,13 +17,9 @@
 
 ## Agent rule
 
-**Never run `sudo apt install ...` without explicit user approval.** When a task needs one of these packages:
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28 -->
 
-1. Identify which package(s) are needed
-2. Ask the user: "需要 `<package-name>` 来 `<purpose>` — 要安装吗？(`sudo apt install <pkg>`)"
-3. Only after user says yes, run the install command
-
-This rule overrides `tool-proactivity` for system-package installs (apt is destructive; affects whole machine).
+Check for a suitable installed tool first. A system package can change shared dependencies. Confirm the target machine, package and scope are covered by explicit authorization. Request only missing permission. Review the proposed transaction before making changes.
 
 ## Multimedia / graphics
 
@@ -32,7 +30,7 @@ This rule overrides `tool-proactivity` for system-package installs (apt is destr
 | `krita` | Raster painting / digital art |
 | `pinta` | Lightweight image editor |
 | `gpick` | Color picker |
-| `graphviz` + `graphviz-dev` | DOT graph rendering |
+| `graphviz` + `graphviz-dev` | Render graphs from the DOT description language |
 | `font-manager` | Font management GUI |
 | `gnome-sound-recorder`, `gnome-media` | GNOME multimedia utilities |
 
@@ -64,16 +62,16 @@ This rule overrides `tool-proactivity` for system-package installs (apt is destr
 
 | Package | Purpose |
 |---|---|
-| `nvidia-driver-<ver>` | NVIDIA GPU driver (version-specific; check `ubuntu-drivers devices` before installing) |
+| `nvidia-driver-<ver>` | GPU driver for compatible NVIDIA hardware. Verify the supported version and system policy. |
 | `nvidia-utils-<ver>` | NVIDIA utilities |
-| `nvtop` | TUI GPU monitor |
+| `nvtop` | Terminal GPU monitor |
 | `intel-gpu-tools` | Intel GPU monitoring |
 
 ## Filesystem / network
 
 | Package | Purpose |
 |---|---|
-| `ntfs-3g` | NTFS read/write |
+| `ntfs-3g` | Read and write the Windows New Technology File System (NTFS) |
 | `exfat-fuse`, `exfat-utils` | exFAT support |
 | `openssh-server` | SSH server |
 | `net-tools` | Classic network utilities (ifconfig, route, etc.) |
@@ -92,16 +90,11 @@ This rule overrides `tool-proactivity` for system-package installs (apt is destr
 | Package | Purpose |
 |---|---|
 | `flatpak` | Universal package manager |
-| `mpich`, `mpich-devel` | MPI distributed compute |
+| `mpich`, `mpich-devel` | Distributed computing with the Message Passing Interface (MPI) |
 | `gnome-tweaks`, `gnome-shell-extension-desktop-icons-ng` | GNOME desktop customization |
 
 ## Skipped (privacy / environment-specific)
 
-These exist on the author's system but are **NOT** in this reference because they're either privacy-sensitive or not portable recommendations:
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28 -->
 
-- VPN clients (`openvpn`, `openfortivpn`, `forticlient`)
-- Remote access (`tightvncserver`)
-- Input methods (`fcitx`, `fcitx5-*` — Chinese input; environment-specific)
-- Desktop packages (`gnome-shell`, `ubuntu-desktop`, etc.)
-
-If a task genuinely needs one of these, the agent should ask the user explicitly with full context — they're tied to the user's specific machine setup, not a portable recommendation.
+Network access, remote control, input methods and desktop environments depend on the individual machine. Keep private inventories out of shared recommendations. Use the system owner’s approved process for any requested change.

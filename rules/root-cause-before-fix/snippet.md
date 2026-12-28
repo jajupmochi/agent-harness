@@ -1,1 +1,4 @@
-- Root cause before fix: before fixing any bug, reproduce + locate it (`file:line`), read the failing line's history (`git log -L` / blame), and compare against the baseline branch to classify **regression vs pre-existing latent fragility** and answer "why now?". Trace the bad value to its origin, then fix at the correct layer (guard / revert introducing commit / fix the data-caller) and record the finding in the commit. Never patch-first; a guard that hides an upstream regression is the wrong layer.
+## Diagnose before changing behavior
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28 -->
+
+Reproduce safely or capture the available evidence. Identify the failing boundary, test competing explanations and trace the decisive input. Use version history when the timing matters. Change the cause and keep a regression check. State uncertainty and missing evidence.

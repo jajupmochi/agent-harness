@@ -1,69 +1,15 @@
-# Web Auditing
+> **Language:** English | [中文](web-auditing.zh.md)
 
-> Performance, SEO, accessibility audits. **Context:** `static-site` or `web-perf`.
+# Web auditing
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28 -->
 
-## Master TOC
+Start with one authorized URL or fixture and the question to answer. Use the [browser profile](opencode-browsers.md) appropriate to that page. Check which tools the host actually exposes. A browser connection alone does not guarantee access to Lighthouse.
 
-- [Default: Chrome DevTools (zero-install)](#default-chrome-devtools-zero-install)
-- [CLI / CI tools](#cli--ci-tools)
-- [Decision tree](#decision-tree)
-- [Companion: SEO audit plugin](#companion-seo-audit-plugin)
+| Question | Evidence to collect |
+|---|---|
+| What broke after a change? | Compare the same viewport, build and test data. Inspect console errors, failed requests and the affected element. |
+| Has performance changed? | Use an existing Lighthouse or `@lhci/cli` configuration. Record versions, throttling, cache state and variation across repeated measurements. |
+| Are there accessibility barriers? | Use the project’s `axe-core`, `pa11y` or `pa11y-ci` checks if present. Also try the keyboard path and inspect accessible names. |
+| Is the markup valid? | Use the existing `html-validate` configuration. Report the failing element and rule. |
 
-## Default: Chrome DevTools (zero-install)
-
-For ad-hoc audits during development, the **Chrome DevTools built-in Lighthouse** (and the chrome-devtools MCP plugin) is the right answer:
-
-- **No install** — Lighthouse ships with every Chrome / Chromium browser
-- Triggered via the `chrome-devtools` MCP plugin (see [cc-plugins.md](cc-plugins.md))
-- Covers performance, SEO, accessibility, best-practices, PWA in one report
-
-**Install (the plugin only, not Lighthouse itself):**
-
-```bash
-/plugin install chrome-devtools-mcp@claude-plugins-official
-```
-
-This is the **default** path for most projects. The npm CLI version (below) is for CI / batch / scripting only.
-
-## CLI / CI tools
-
-For automated CI runs or batch audits across many URLs:
-
-| Tool | When to use | Install |
-|---|---|---|
-| `lighthouse` (CLI) | Headless / scriptable Lighthouse for CI | `npm i -g lighthouse` (or `npx lighthouse <url> --view`) |
-| `@lhci/cli` (Lighthouse CI) | Run Lighthouse across builds with assertions, GitHub Actions integration | `npm i -g @lhci/cli` |
-| `pa11y` | CLI accessibility checker (lightweight) | `npx pa11y <url>` (no install) or `npm i -g pa11y` |
-| `pa11y-ci` | CI-friendly pa11y runner | `npm i -g pa11y-ci` |
-| `axe-core` | Industry-standard a11y engine — Lighthouse uses ~50 axe rules underneath | `npm i -g axe-core puppeteer` |
-| `html-validate` | HTML validation with ARIA awareness | `npm i -g html-validate` |
-
-**Context note**: All these are **`optional`** — install only when adding CI gates or doing scripted audits. Default workflow uses Chrome DevTools.
-
-## Decision tree
-
-```
-What are you auditing?
-├─ Single URL, ad-hoc, during development
-│   └─ Use chrome-devtools MCP plugin (Lighthouse built-in, zero install)
-├─ Multiple URLs / on every PR / want assertions and budgets
-│   └─ Install @lhci/cli + add GitHub Actions workflow
-├─ Stricter accessibility than Lighthouse provides (WCAG-AAA, etc.)
-│   ├─ Quick: npx pa11y <url>
-│   └─ Thorough: install axe-core + puppeteer
-└─ HTML validity (semantic, ARIA, structural)
-    └─ Install html-validate
-```
-
-## Companion: SEO audit plugin
-
-The `searchfit-seo@claude-plugins-official` plugin (see [cc-plugins.md](cc-plugins.md)) provides:
-
-- `/searchfit-seo:seo-audit` — comprehensive SEO audit
-- `/searchfit-seo:on-page-seo`, `/keyword-cluster`, `/generate-schema`, `/internal-linking`, etc.
-
-**Important**: per `tool-proactivity` rule, ALWAYS ask before running an SEO audit — long reports bloat context. Audits should be deliberate, not auto-fired.
-
-## Author's actual workflow
-
-The author runs Lighthouse via Chrome DevTools (chrome-devtools MCP plugin) during personal-site iterations. The site has hit "Lighthouse all-green" (>90 across all 5 categories) per its `docs/PLAN.md`. **Has NOT installed** the npm `lighthouse` CLI — Chrome's built-in version is sufficient for personal-site scale.
+Prefer a pinned project command. Package runners can download software if a binary is missing. A wider crawl, external report upload or search engine optimization audit needs separate scope. Keep private URLs, cookies and request bodies out of shared evidence.

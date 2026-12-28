@@ -260,3 +260,12 @@ test('input scripts can import the evaluator without dispatching CLI commands', 
   assert.equal(invoked.status, 0, invoked.stderr);
   assert.deepEqual(JSON.parse(invoked.stdout), (await load()).prompts);
 });
+
+// AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28
+// Specific collisions seen during a fresh run. This guard cannot detect all paraphrases.
+test('writing examples do not disclose the regression fixtures', () => {
+  const text = readFileSync(new URL('references/academic-editing.md', skill), 'utf8');
+  for (const pattern of [/82%.*85%/, /两个流域/, /p = 0[.]03/, /潜在试点联系人/]) {
+    assert.doesNotMatch(text, pattern);
+  }
+});

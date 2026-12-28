@@ -1,7 +1,7 @@
 {
   "name": "agent-harness",
-  "version": "0.2.0",
-  "description": "Curated Claude Code configuration: workflow rules, skills, hooks, plugin recommendations, tooling preferences, and project templates. Run /init-agent-config in any project to scaffold it.",
+  "version": "0.2.1",
+  "description": "Adaptive workflows, skills and opt-in hooks for Claude Code, Codex and OpenCode. Choose one delivery channel per skill. The standalone installer registers the setup skill.",
   "bin": {
     "agent-harness": "./bin/install.js",
     "agent-harness-init": "./bin/install.js"
@@ -61,11 +61,31 @@
     "USAGE.zh.md",
     "INVENTORY.md",
     "INVENTORY.zh.md",
+    "PUBLISHING.md",
+    "PUBLISHING.zh.md",
     "CLAUDE.md",
-    "LICENSE"
+    "LICENSE",
+    "!docs/harness-feedback/QUEUE.md",
+    "!docs/DISCOVERY*.md",
+    "!rules/harness-first/**",
+    "!**/.remember/**",
+    "!.claude/settings.local.json",
+    "!.claude/sessions/**",
+    "!.claude/projects/**",
+    "!.claude/cache/**",
+    "!**/CLAUDE.local.md",
+    "!**/*.log",
+    "!**/__pycache__/**",
+    "!**/.env*"
   ],
   "scripts": {
     "build": "node build.mjs",
+    "audit:local": "python3 -I -B scripts/audit_local_skills.py",
+    "test:audit-local": "python3 -I -B scripts/test_audit_local_skills.py",
+    "check:docs": "python3 -I -B scripts/check_docs.py",
+    "test:docs": "python3 -I -B scripts/test_check_docs.py",
+    "test:native-install": "python3 -I -B scripts/test_native_install.py",
+    "test:autopilot": "python3 skills/general/autopilot/scripts/test_safe_defaults.py",
     "check:manifests": "node build.mjs --check",
     "test:projection": "node adapters/test-projection.mjs",
     "test:opencode-v2": "node --test adapters/opencode-v2/review-gate.test.mjs",

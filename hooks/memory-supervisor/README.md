@@ -25,10 +25,12 @@ Stop nonblocking. To record a decision, evidence location or next step, use a re
 [manual handoff](../../skills/memory-flywheel/SKILL.md#record-a-handoff).
 
 ## Registration
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28 -->
 
-The [snippet](settings.snippet.json) expects the skill to exist at
-`$HOME/.claude/skills/memory-flywheel/scripts/supervise.py`. Check this first. Register the hook only
-when the user asks for it. Preview the change with
+The [installer](../README.md#how-to-install-a-hook) checks for both `supervise.py` and
+`mem.py` under `skills/memory-flywheel/scripts/` in the selected Claude profile.
+The [snippet](settings.snippet.json) uses the default profile. Register the hook
+only when the user asks for it. Preview the change with
 `node bin/deploy-hooks.mjs --hook memory-supervisor --enable-new`. Add `--apply` to register.
 
 Registration alone leaves recording off. Set `AGENT_HARNESS_MEM_SUPERVISE=1` in the host environment

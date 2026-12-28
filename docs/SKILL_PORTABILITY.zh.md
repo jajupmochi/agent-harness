@@ -2,6 +2,9 @@
 <!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27 -->
 
 # 用一份润色样例检查 WorkBuddy 和 DeepSeek Harness
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28 -->
+
+本页说明样例和特定日期的打包检查。当前本地适配情况见[宿主审计](HOST_AUDIT.zh.md)。
 
 > 两套项目目录都通过了本地打包检查。尚未让客户端加载或运行技能。
 
@@ -30,7 +33,7 @@ python3 scripts/test_export_skill_sample.py
 
 2026-12-27 检查时，本机命令搜索路径中未找到 `workbuddy` 和 `dsh`。
 公共元数据按 [Agent Skills 规范](https://agentskills.io/specification) 检查。
-两个文件的 UTF-8 内容完全相同，技能名与各自目录名相符。
+两个文件的 `UTF-8` 内容完全相同，技能名与各自目录名相符。
 
 | 阶段 | WorkBuddy | DeepSeek Harness（`dsh`） |
 |---|---|---|
@@ -42,7 +45,7 @@ python3 scripts/test_export_skill_sample.py
 [WorkBuddy 更新日志](https://www.codebuddy.cn/docs/workbuddy/Changelog)将 12 月 25 日发布的 5.14.1 标为灰度中。
 [注册表元数据](https://raw.githubusercontent.com/deepseek-ai/deepseek-harness/master/packages/skill/skill/package.json)
 和[文件提供器元数据](https://raw.githubusercontent.com/deepseek-ai/deepseek-harness/master/packages/skill/skill-filesystem/package.json)
-列出的版本分别是 0.3.0-rc.4 和 0.4.0-rc.1，采用 [MIT 许可](https://github.com/deepseek-ai/deepseek-harness/blob/master/LICENSE)。
+列出的版本分别是 0.3.0-rc.4 和 0.4.0-rc.1，采用 [`MIT` 许可](https://github.com/deepseek-ai/deepseek-harness/blob/master/LICENSE)。
 这些版本来自上游快照。导出器未打包客户端代码。升级客户端时应复查目录和调用规则。
 实际使用时适用各宿主的服务条款、数据处理方式和费用标准。
 

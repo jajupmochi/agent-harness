@@ -1,111 +1,53 @@
+> **Language:** English | [中文](CONTRIBUTING.zh.md)
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28 -->
+
 # Contributing
 
-> How to add or modify content in this library. Optimized for the case where Linlin (or Claude on Linlin's behalf) extends the lib from another session.
+Start with [the inventory](../INVENTORY.md). Look for an existing module and a real gap. Define one task that should use the change, one that should skip it and the evidence that would show a regression. Keep test data synthetic.
 
-## Master TOC
-
-- [Adding a rule](#adding-a-rule)
-- [Adding a skill](#adding-a-skill)
-- [Adding a hook](#adding-a-hook)
-- [Adding a recommendation](#adding-a-recommendation)
-- [Adding tooling](#adding-tooling)
-- [Adding a template](#adding-a-template)
-- [Updating the inventory](#updating-the-inventory)
-- [Bilingual policy](#bilingual-policy)
-- [Commits and PRs](#commits-and-prs)
+[Rule](#adding-a-rule) · [Skill](#adding-a-skill) · [Hook](#adding-a-hook) · [Other material](#other-material) · [Checks](#verification)
 
 ## Adding a rule
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28 -->
 
-A rule is a workflow convention that shapes Claude's behavior in a downstream project.
-
-**Recommended:** run the scaffold skill (lands in Phase 9):
-
-```
-/new-rule <kebab-name>
-```
-
-**Manually:**
-
-1. Create `rules/<kebab-name>/` directory.
-2. Add `RULE.md` (full content + rationale + when-to-use) and `snippet.md` (drop-in for `CLAUDE.md`).
-3. `RULE.md` frontmatter:
-
-   ```yaml
-   ---
-   name: <kebab-name>
-   description: <one-line>
-   scope: [universal | python-research | static-site | ml-experiment | web-app]
-   rationale: <why this rule exists, what bug it prevents>
-   ---
-   ```
-
-4. Update `INVENTORY.md` and `INVENTORY.zh.md` in the same edit batch.
+1. Write the trigger, exceptions and rationale in `rules/<name>/RULE.md`. Put only the reusable instruction in `snippet.md`. Check the [rule index](../rules/README.md) for naming and scope.
+2. Register the directory in `inventory.rules` in [the source manifest](../adapters/manifest.source.json). Registration leaves it available on demand.
+3. Add a snippet to `opencode.instructions` only if it should enter the shared default for OpenCode, Claude Code and Codex. Test [profile selection](CONSUMPTION.md), explicit strict settings, local overrides and unrelated short tasks.
 
 ## Adding a skill
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28 -->
 
-A skill is on-demand instructions (or workflow) that Claude invokes by name or auto-matches.
+Use a short `SKILL.md` with a matching directory name and YAML `name`. Explain both the use case and exclusions in `description`. Keep scripts and references beside the source. Resolve references after following a link.
 
-Same shape as a rule, but:
-
-- Live under `skills/<bucket>/<kebab-name>/SKILL.md` where bucket is one of `general/`, `research-pkg/`, `static-site/`, `productivity/`, `personal/`.
-- Frontmatter follows the official Claude Code SKILL.md spec (`name`, `description`, optional `disable-model-invocation`).
-- Use the scaffold (lands in Phase 9): `/new-skill <bucket>/<kebab-name>`
+For distribution, update `inventory.skills`. Check whether a source under `skills/general/` needs a top level entry for Claude and a `codex.skillWrappers` mapping. For explicit Codex use set `policy.allow_implicit_invocation` to the boolean `false` in `agents/openai.yaml`. Check metadata and delivery in each channel. The [repository helpers](../.agents/skills/) stay outside the distributed inventory.
 
 ## Adding a hook
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28 -->
 
-A hook is a deterministic shell command tied to a Claude Code lifecycle event.
+Document the host, event, matcher, input, permissions, output and failure behavior in `hooks/<name>/README.md`. Add fixtures for a matching event, a near miss, an absent input, failure and a repeated event. Check that unrelated files and previously installed commands stay unchanged.
 
-Under `hooks/<kebab-name>/`:
+Use `inventory.hooks` for shared deployment recipes. For Claude Code inspect `settings.snippet.json` and install only the intended commands. For Codex [the hook template](../hooks.json) is rendered separately. Test from a different working directory. See the [host guide](MULTI_AGENT_GUIDE.md) for OpenCode event adapters.
 
-- `README.md` — what it does, which event/matcher, when it fires, gotchas, install steps.
-- `settings.snippet.json` — drop-in JSON to merge into a project's `.claude/settings.json`.
-- `verify.sh` (optional) — script to test the hook manually before relying on it.
+## Other material
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28 -->
 
-Hooks are sensitive — pipe-test the raw command first, then wrap. See `~/.claude/CLAUDE.md`'s reference to the `update-config` skill for the full construction flow.
+| Change | Where to put it | What to check |
+|---|---|---|
+| Recommendation | [Reading lists](../recommendations/README.md) | Source, scope, license, cost and limits. Recheck time-sensitive facts before relying on them. |
+| Tooling | [Tooling](../tooling/README.md) | Existing project conventions, prerequisites and which commands write files. |
+| Template | [Templates](../templates/README.md) | Render in a disposable directory. Check substitutions, tests and repeated use on existing files. |
 
-## Adding a recommendation
+Update the matching manifest list, module index and both inventories. Pair new human guides as `NAME.md` and `NAME.zh.md` with relative language links. Keep machine instructions, module metadata and historical reports in their original formats. Avoid publishing private paths, account identifiers or real session content.
 
-Markdown only — `recommendations/<topic>.md`. Each entry includes:
+## Verification
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28 -->
 
-- **Name** + link.
-- **One-line "why use this"** — what bug it prevents or what time it saves.
-- **Caveats** if any (compatibility, license, abandonment risk).
-- **Install steps** — copy-paste-able commands an agent can execute, sourced from CLI history or official docs. Prefer `npx` over global `npm install -g` where possible.
+Use an isolated checkout with temporary homes and caches. For manifest changes, run `npm run build` and inspect the generated diff. Then run `npm run check:manifests`, `npm run check:docs` and `npm run test:projection`. Add the checks for the affected feature.
 
-For tools / plugins / MCP servers, agent-executable install commands are mandatory — the lib's purpose is for Claude (or a fresh machine) to bootstrap from this file alone.
+| Feature | Local checks |
+|---|---|
+| Rules | `npm run test:rule-activation` and `npm run test:instructions` |
+| Skills | `python3 scripts/test_skill_metadata.py`, `npm run test:deploy-skills` and `npm run test:codex-install` |
+| Hooks | `npm run test:deploy-hooks`, the hook’s own tests and `npm run verify:codex` for Codex changes |
 
-## Adding tooling
-
-Under `tooling/<kebab-name>/`:
-
-- `README.md` — what it is, when to choose it over alternatives, install steps with provenance (CLI history reference / official doc link).
-- Template config files (`pyproject.template.toml`, `ruff.template.toml`, etc.) using `<PROJECT_NAME>` etc. placeholders.
-
-## Adding a template
-
-A full project starter under `templates/<project-type>/`. Should include:
-
-- `CLAUDE.template.md` (with `<PROJECT_NAME>`, `<DESCRIPTION>` etc. placeholders).
-- `.claude/settings.json` with project-appropriate hooks.
-- `.claude/skills/` with the project type's standard skills (use symlinks to `skills/general/...` where possible to avoid duplication; resolve at scaffold time).
-- `pyproject.template.toml` or equivalent manifest.
-- A short `TEMPLATE_README.md` explaining what a user gets when they pick this template.
-
-## Updating the inventory
-
-`INVENTORY.md` and `INVENTORY.zh.md` are the source of truth for what exists in the library.
-
-**Don't merge a content add without an inventory update in the same edit batch.** This is the only mechanism keeping the index honest until the auto-gen skill ships in Phase 9.
-
-## Bilingual policy
-
-This repo's *own* docs ship bilingual at the top level (README, INVENTORY, PHILOSOPHY, CONSUMPTION). Content modules (`RULE.md`, `SKILL.md`, hook READMEs, this CONTRIBUTING.md) stay English-only since they're primarily Claude-readable.
-
-The lib does NOT enforce bilingual policy on consumer projects — that's the `rules/bilingual-docs/` rule, opted-in at scaffold time per project.
-
-## Commits and PRs
-
-- Conventional Commits — `feat:`, `fix:`, `docs:`, `refactor:`, `chore:`.
-- One commit per logically distinct change.
-- Don't split inventory updates from the content change they describe.
-- During the initial 10-phase build, one commit per phase (e.g. `feat: P1 foundation — README, CLAUDE.md, docs, structure`).
+Review new and untracked files as well as the diff. Report untested paths separately. The [host audit](HOST_AUDIT.md) explains what the probes establish. Follow [release checks](../PUBLISHING.md) for an authorized release. Preparing a change does not authorize a commit, upload or installation.

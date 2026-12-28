@@ -23,9 +23,12 @@ against a prod box, fail2ban banned the shared egress IP on port 2222, and it lo
 while also locking out the human. The correct username was in the repo's `deploy.yml` all along.
 
 ## Install
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28 -->
 
-Merge `settings.snippet.json` into your `~/.claude/settings.json` (or the project `.claude/settings.json`),
-or add the equivalent `PreToolUse` matcher for `Bash` pointing at `ssh-guard.sh`.
+Preview `node bin/deploy-hooks.mjs --hook ssh-guard --enable-new` from the
+repository root. Follow the [installation steps](../README.md#how-to-install-a-hook).
+The default profile retains its existing state location. For another profile,
+the installer sets `SSH_GUARD_STATE` to its own `hooks/ssh-guard/.state`.
 
 ## Override (rare)
 
@@ -37,7 +40,7 @@ touch "$HOME/.claude/agent-harness/hooks/ssh-guard/.state/allow-ssh-user-once"  
 
 ## Config (env vars)
 
-- `SSH_GUARD_STATE` — state dir (default `hooks/ssh-guard/.state`).
+- `SSH_GUARD_STATE` — state dir (default `$HOME/.claude/agent-harness/hooks/ssh-guard/.state`). Use the configured directory for any authorized override above.
 - `SSH_GUARD_WINDOW` — probing window in seconds (default `1800`).
 
 ## Known scope

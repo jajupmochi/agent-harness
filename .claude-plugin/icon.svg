@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="128" height="128" role="img" aria-label="Agent Harness">
+  <!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28 -->
+  <rect width="64" height="64" rx="14" fill="#142944"/>
+  <g fill="none" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M21 15H13V49H21M43 15H51V49H43" stroke="#91ead5"/>
+    <path d="M25 21V43M39 21V43M25 32H39" stroke="#ffffff"/>
+  </g>
+</svg>

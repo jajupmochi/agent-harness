@@ -2,6 +2,9 @@
 <!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27 -->
 
 # One writing sample for WorkBuddy and DeepSeek Harness
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28 -->
+
+This page describes the sample and its dated packaging checks. See the [host audit](HOST_AUDIT.md) for current local integrations.
 
 > Both project layouts passed local package checks. Neither client was asked to load or run the skill.
 
@@ -33,7 +36,7 @@ contents. No global configuration needs a rollback.
 
 Checked on 2026-12-27. Neither `workbuddy` nor `dsh` was on the test machine's command path.
 The [Agent Skills specification](https://agentskills.io/specification) supplies the common metadata
-checks. The two copies have identical UTF-8 content, including a matching name and folder.
+checks. The two copies have identical `UTF-8` content, including a matching name and folder.
 
 | Stage | WorkBuddy | DeepSeek Harness (`dsh`) |
 |---|---|---|
@@ -45,7 +48,7 @@ checks. The two copies have identical UTF-8 content, including a matching name a
 The [WorkBuddy changelog](https://www.codebuddy.cn/docs/workbuddy/Changelog) listed 5.14.1 in staged
 rollout on December 25. The [registry metadata](https://raw.githubusercontent.com/deepseek-ai/deepseek-harness/master/packages/skill/skill/package.json)
 and [filesystem metadata](https://raw.githubusercontent.com/deepseek-ai/deepseek-harness/master/packages/skill/skill-filesystem/package.json)
-listed 0.3.0-rc.4 and 0.4.0-rc.1 respectively under the [MIT license](https://github.com/deepseek-ai/deepseek-harness/blob/master/LICENSE).
+listed 0.3.0-rc.4 and 0.4.0-rc.1 respectively under the [`MIT` license](https://github.com/deepseek-ai/deepseek-harness/blob/master/LICENSE).
 These are upstream snapshots. The exporter includes no client code. Recheck the documented roots and
 invocation rules when upgrading a client. Its own terms, data handling and charges apply to actual use.
 

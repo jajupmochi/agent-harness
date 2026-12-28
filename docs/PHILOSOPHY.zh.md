@@ -1,76 +1,30 @@
-# 哲学（Philosophy）
-
-> 这些规则为什么存在。"为什么"是规则能延续的原因——没有它，每个新项目都会重发明一遍，上一个项目的教训传不到下一个。
-
 > **语言：** [English](PHILOSOPHY.md) | 中文
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28 -->
 
-## Master TOC
+# 默认行为如何取舍
 
-- [起因](#起因)
-- [三个核心张力](#三个核心张力)
-- [采纳的约定](#采纳的约定)
-- [拒绝的约定](#拒绝的约定)
-- [活文档](#活文档)
+发布前有用的检查可能妨碍一句话润色。常驻指令应当简短。任务需要专门步骤时再用技能。只有事件和权限都与检查匹配时，才考虑可执行钩子。
 
-## 起因
-
-横跨几个项目（`liulian-python`、`swiss-river-network-benchmark`、`AI_Mur4Cast`、`jajupmochi.github.io` 等），同样的 Claude Code 规则一遍又一遍被重新发明：
-
-- "实现前先计划"
-- "Python 用 uv + ruff"
-- "面向人类的内容做双语"
-- "`PostToolUse:Write|Edit` 后自动格式化"
-- 指向子文档的 "Authoritative references" 段
-- Conventional Commits
-
-每个项目的 CLAUDE.md 都从前一个项目复制粘贴，又略有偏移。新项目继承自最近的项目（最近的项目又继承自更早的）。Bug 在传，改进没传。
-
-这个库就是这次合并。一次蒸馏的成本付一次，每个新项目都受益。
-
-## 三个核心张力
-
-### 1. 速度 vs 控制
-
+## 效率和控制
 <!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27 -->
 
-已获授权的可逆任务可直接推进。遇到范围变化、对外披露或难以回退的操作，先确认。用户选择严格模式时，每阶段和编辑前都确认。文件数量和工具调用次数无法衡量风险。
+已授权且可逆的工作直接做。若某个选择会改变范围、暴露信息或难以撤回，再请用户决定。用户需要时可选择严格模式，逐阶段、逐次编辑确认。文件数和工具调用次数不能衡量风险。
 
-### 2. 密度 vs 可发现性
+## 共享默认行为与本地选择
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28 -->
 
-5 页的 CLAUDE.md 涵盖一切，但 Claude 不会全部纳入工作记忆。1 页的 CLAUDE.md 全被加载，但漏掉了边角情况。
+| 情形 | 做法 | 示例 |
+|---|---|---|
+| 整个项目都要遵守的约束 | 写入最近的项目指令。 | 使用项目现有的测试命令，保留发布约定。 |
+| 跨项目使用的个人偏好 | 先预演一小组[托管指令](CONSUMPTION.zh.md)。 | 先给结论，遵守精确的输出格式。 |
+| 根据任务决定的流程 | 按需选用[技能](../skills/README.md)。 | 判断科研证据时核对对照实验。只改拼写时，仅处理文字。 |
+| 重复事件需要同一种检查 | 审查[钩子](../hooks/README.md)和对应宿主的适配程序。 | 本地检查改过的 Python 文件。若格式化可选，则单独确认。 |
 
-**解决：** CLAUDE.md 尽量精简——每一行都过"Claude 不写这条会不会出错"的测试。冗长内容放进链接的 rules / skills / `@imports`。`INVENTORY.md` 作为可导航的索引。
+使用指定语言和项目已有工具。模板可以建议约定，不能授权发布、创建日程或收紧审查员从父会话继承的权限。改动互相影响时才需梳理依赖，独立修改分别处理。
 
-### 3. 项目专属 vs 通用
+## 哪些证据能支撑结论
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28 -->
 
-静态主页规则（i18n 一致性、双语文档、视觉验证）不适用于 ML 研究包。通用规则（实现前先计划、中文输出）所有项目都适用。
+清单能证明登记，宿主列表能证明发现，事件或命令记录能说明执行。结果还要对照用户要求验证。例如校对任务应当检查原数字和限定条件是否保留。钩子正常退出无法证明这一点。
 
-**解决：** 每条规则有 `scope:` 字段（如 `universal`、`python-research`、`static-site`、`ml-experiment`）。`setup/init-agent-config` 技能在新项目启动时询问用户适用哪些 scope，只把对应规则写进去。
-
-## 采纳的约定
-
-这些在几乎所有项目里都出现，值得标准化：
-
-- **Conventional Commits** —— `feat:`、`fix:`、`docs:`、`refactor:`、`chore:`。
-- **Python 用 uv + ruff** —— 不用 `pip`，不用 `black`。即使 `pyproject.toml` 还留着 `[tool.black]` 段，ruff 也是权威。
-- **`pyproject.toml` extras** 管理可选依赖，配 `ImportError` 捕获 + 安装提示。
-- 每个 markdown 文件顶部 **Master TOC**。
-- 面向人类的 doc 用 **`NAME.md` + `NAME.zh.md`**（每项目按需启用）。
-- **`PostToolUse: Write|Edit`** 格式化钩子（Python：ruff；JSON：jq）。
-- UI 工作用 **chrome-devtools MCP** 做视觉验证。
-- 非平凡任务做 **阶段化规划**。
-- 用户指定检查点或行动需要授权时，**编辑前确认**。
-- CLAUDE.md 顶部放 **Authoritative references** 指向子文档（别重推已经写在别处的内容）。
-
-## 拒绝的约定
-
-这些只在部分项目里出现，太专或太重，不做通用化：
-
-- **Hierarchy IDs（`H1.M2.G3.T4`）** —— 只有 `jajupmochi.github.io` 因为有真实长期 roadmap 才用。多数项目不需要；`git log` + 一个短的 PLAN.md 就够了。
-- **`UPDATES.md` 每日日志** —— 短期项目过重。需要时可以从 static-site 模板里拉。
-- **Black** —— 统一只用 `ruff format`。`pyproject.toml` 残留的 `[tool.black]` 段是技术债，不是要遵守的配置。
-- **项目级 CLAUDE.local.md** —— 只有个人主页需要（求职背景、ML 研究员视角）。多数项目用全局 `~/.claude/CLAUDE.md` 就能覆盖个人偏好。
-
-## 活文档
-
-本文档的更新跟随对应规则的编辑。`RULE.md` 改了 rationale 时，这里同 batch 更新。"采纳"和"拒绝"的清单是经验性的——基于林林项目里实际管用的东西，不是先验的最佳实践。
+查[宿主审计](HOST_AUDIT.zh.md)了解当前覆盖范围，查[评测指南](SEMANTIC_EVAL.zh.md)了解成对示例，查[功能清单](../INVENTORY.zh.md)定位各项规则。可选行为应当能撤回。更改偏好后，核验新会话并与恢复的旧会话对比。

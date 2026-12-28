@@ -1,6 +1,9 @@
 # JS UI + Design Libraries
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28 -->
 
-> Component libraries, icons, design tokens, data-viz primitives. **Context:** `ui-project` (lazy install when project needs UI).
+> Reuse the project’s package manager and lockfile. These examples identify candidate dependencies. Only install or generate files within the authorized scope, after checking compatible versions and scripts.
+
+> Component libraries, icons, design tokens, data-viz primitives. **Context:** `ui-project`.
 
 ## Master TOC
 
@@ -22,11 +25,11 @@
 
 ## Icon explorers / brand SVG
 
-Catalogues for when you need to find an icon or a logo by name (no install required — browse + download).
+Browse available assets by name. Check the license and brand restrictions for each asset before reuse.
 
 | Resource | When to use | Link |
 |---|---|---|
-| **yesicon.app** | Large multi-pack icon explorer — search across multiple icon sets, one-click copy SVG / JSX / CDN | [yesicon.app](https://yesicon.app/) |
+| **yesicon.app** | Search across icon sets and compare available formats | [yesicon.app](https://yesicon.app/) |
 | **svgl.app** | Repository of brand + logo SVGs for products, frameworks, tools — per-logo download SVG / PNG | [svgl.app](https://svgl.app/) |
 
 Both are browse-only (no npm install).
@@ -37,7 +40,7 @@ Both are browse-only (no npm install).
 |---|---|---|
 | `@radix-ui/colors` | Accessible color tokens (semantic ramps, dark-mode aware) | `npm i @radix-ui/colors` |
 | `culori` | Color manipulation / conversion / interpolation | `npm i culori` |
-| `tailwindcss` | Utility-first CSS framework | `npm i -D tailwindcss@latest` |
+| `tailwindcss` | Utility-first CSS framework | `npm i -D tailwindcss@4` |
 
 ## Component libraries
 
@@ -46,7 +49,7 @@ Both are browse-only (no npm install).
 | `@radix-ui/themes` | Pre-styled accessible components — alternative to "build it yourself" with shadcn | `npm i @radix-ui/themes` |
 | `@radix-ui/react-<primitive>` | Headless primitives (popover, dialog, dropdown, tooltip) — used to build a custom design system | `npm i @radix-ui/react-popover @radix-ui/react-dialog @radix-ui/react-dropdown-menu @radix-ui/react-tooltip` |
 | `@chakra-ui/react` | Themeable, accessible React component system — broad component coverage, design tokens, dark mode out of the box | `npm i @chakra-ui/react @emotion/react @emotion/styled framer-motion` |
-| **shadcn-ui** (via skill bundle) | Component generator — copies code into your repo so you fully own it | `npx skills add shadcn/ui` (then `npx shadcn@latest add <component>`) |
+| **shadcn/ui** | Component generator | Inspect generated source, dependencies and changes to existing files before applying. |
 | `class-variance-authority` (`cva`) + `clsx` + `tailwind-merge` | Tailwind class composition trio — used by shadcn-ui | `npm i class-variance-authority clsx tailwind-merge` |
 
 **Decision tree**:
@@ -55,7 +58,7 @@ Both are browse-only (no npm install).
 - **Radix Themes**: quick start with sensible defaults. Best for "ship a UI fast."
 - **Chakra UI**: broadest pre-built coverage + theming. Best for "rich app UI with dark mode + a11y out of the box."
 
-The `npx skills add shadcn/ui` bundle (see [cc-marketplaces-and-skill-bundles.md](cc-marketplaces-and-skill-bundles.md)) gives you `/shadcn:add <component>` slash command for component installation.
+See the [skill source guide](cc-marketplaces-and-skill-bundles.md) if you need a related skill. Verify its name in the active host.
 
 ## Data viz
 

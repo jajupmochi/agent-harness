@@ -1,6 +1,18 @@
-# Making a tool work across all agents (Claude Code · Codex · opencode)
-
 > **Language:** English | [中文](MULTI_AGENT_GUIDE.zh.md)
+# Porting a tool across Claude Code, Codex and OpenCode
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28 -->
+
+For current coverage see the [host audit](HOST_AUDIT.md). Keep local configuration, discovery, event delivery and model behavior as separate checks.
+
+```mermaid
+flowchart LR
+  A[Source manifest] --> B[Host configuration files]
+  C[Shared checks] --> D[Host event handlers]
+  B --> E[Check local settings and trust]
+  D --> E
+  E --> F[Test in an isolated session]
+```
+
 <!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27 -->
 
 Task 12 documented two ways to share work across hosts. Generate configuration from one source, share hook logic where the host contracts match, and verify each host separately. See [the inventory](../INVENTORY.md) for the source versions.
@@ -24,7 +36,7 @@ The [review gate](../hooks/review-gate/README.md) shares local checks in [`core.
 
 - **Claude Code** uses [these events](../hooks/review-gate/settings.snippet.json). `track.sh` clears stale records on `UserPromptSubmit` and tracks `Write` and `Edit` on `PostToolUse`. `precommit.sh` guards publishing on `PreToolUse` for Bash. `gate.sh` runs local checks at `Stop`. Update the scripts together, including `review_session.sh`. Only explicit `block` or `feedback` mode requests an extra review turn.
 - **Codex** uses [`hooks.json`](../hooks.json). [The shell adapter](../scripts/codex_review_gate.sh) calls [`codex_turn.py`](../hooks/review-gate/scripts/codex_turn.py). `PreToolUse` snapshots metadata before possible Bash writes in Git. `PostToolUse` attributes edits and can send one review reminder. `Stop` reports local lint or Git warnings. Review and trust all three registrations. A legacy Stop-only setup lacks edit tracking.
-- **OpenCode** calls the core through its [idle handler](../.opencode/plugin/review-gate.js). The result is advisory.
+- **OpenCode** can use the [project idle handler](../.opencode/plugin/review-gate.js) for `session.idle` or the [V2 server handler](../adapters/opencode-v2/review-gate.mjs) for `session.execution.succeeded`. Check which interface the target supports. Enable only the reviewed integration. Both handlers are advisory.
 
 Codex [Ruff](../scripts/codex_ruff_format_on_edit.sh) and [JSON](../scripts/codex_jq_validate_json.sh) checks run locally without downloads or file changes by default. If Ruff is missing, only Python syntax is checked. For authorized edits, set `--format` for formatting or `--fix` for safe fixes on the installed Ruff command.
 
@@ -35,12 +47,12 @@ A reminder cannot establish that a review took place. The default flow adds no m
 
 | Artifact | Claude Code | Codex | OpenCode |
 |---|---|---|---|
-| Skills | `bin/deploy-skills.mjs` previews links | `scripts/install-codex-local.js --dry-run` previews links and marketplace registration. Plugin activation is separate. | `bin/deploy-skills.mjs` previews links |
+| Skills | `node bin/deploy-skills.mjs --agent claude` | `node scripts/install-codex-local.js --dry-run` | `node bin/deploy-skills.mjs --agent opencode` |
 | Rules | Selected block in `CLAUDE.md` | Selected block in `AGENTS.md` | Explicit `instructions` paths in `opencode.json` |
-| Hooks | `settings.json` and installed scripts | Render absolute commands from `hooks.json` and check `/hooks` | `.opencode/plugin/` |
+| Hooks | `settings.json` and reviewed scripts | Render absolute commands from `hooks.json` and check `/hooks` | Select the project or V2 adapter |
 | Model selection | Inherit host settings | Keep model and effort unset in role profiles | Keep provider and model unset |
 
-Run the JavaScript commands with `node`. The link deployer writes with `--apply`. The Codex installer writes **unless** `--dry-run` is present. See [profile selection](CONSUMPTION.md) before updating an older managed block.
+All three skills commands preview changes. The link deployer needs `--apply` to write. The Codex installer writes if you omit `--dry-run`. Check [host paths and conflicts](../USAGE.md) and [profile selection](CONSUMPTION.md) before changing an existing installation.
 
 ## Checklist — generalizing a new tool
 
@@ -53,7 +65,7 @@ Run the JavaScript commands with `node`. The link deployer writes with `--apply`
 5. Leave provider selection to the user.
 6. Keep private data in unpublished local files. Use synthetic examples for tests.
 
-## Status
+## Verification
 <!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27 -->
 
-Run `npm run test:projection`, `npm run test:review-gate-core`, `bash scripts/test_codex_review_gate.sh` and `npm run test:opencode-review`. For a separate Codex host check, `npm run probe:hooks` exercises an isolated session with synthetic responses. Confirm active hooks and effective settings in each target installation.
+Run `npm run test:projection`, `npm run test:review-gate-core`, `bash scripts/test_codex_review_gate.sh`, `npm run test:opencode-review` and `npm run test:opencode-v2`. For a separate Codex host check, `npm run probe:hooks` exercises an isolated session with synthetic responses. Confirm active hooks and effective settings in each target installation.

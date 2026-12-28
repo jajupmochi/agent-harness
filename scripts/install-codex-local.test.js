@@ -42,8 +42,8 @@ const read = (file) => fs.readFileSync(file, "utf8");
 // AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27
 // Exercise the CLI with a unique temporary home for every scenario. A denied
 // spawn can report status 0 on Node, so also check the child error and output.
-function install(root, args = [], expected = 0, { codexHome = path.join(root, ".codex"), harnessHome = root } = {}) {
-  const result = spawnSync(process.execPath, [path.join(repoRoot, "scripts", "install-codex-local.js"), ...args], {
+function install(root, args = [], expected = 0, { codexHome = path.join(root, ".codex"), harnessHome = root, sourceRoot = repoRoot } = {}) {
+  const result = spawnSync(process.execPath, [path.join(sourceRoot, "scripts", "install-codex-local.js"), ...args], {
     cwd: home,
     env: {
       PATH: process.env.PATH, HOME: root, AGENT_HARNESS_HOME: harnessHome,
@@ -56,6 +56,17 @@ function install(root, args = [], expected = 0, { codexHome = path.join(root, ".
   assert.equal(result.status, expected, result.stderr || result.stdout);
   assert.ok(result.stdout || result.stderr, "missing child output");
   return result.stdout + result.stderr;
+}
+
+// AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28
+// Interpret the installer output exactly as the host shell does.
+function commandPath(command) {
+  const parsed = spawnSync("/bin/sh", ["-c", 'set -- ' + command + '; [ "$#" = 1 ] && printf "%s" "$1"'], {
+    cwd: home, encoding: "utf8", env: { HOME: home, PATH: process.env.PATH },
+  });
+  assert.ifError(parsed.error);
+  assert.equal(parsed.status, 0, "a hook command must resolve to exactly one argument");
+  return parsed.stdout;
 }
 
 function real(target) {
@@ -191,7 +202,7 @@ try {
   // AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27
   // Capture before a Bash write and after a structured edit without disabling the Stop guard.
   for (const [event, tools] of [["PreToolUse",["Bash"]],["PostToolUse",["Bash","apply_patch","Edit","Write"]],["Stop",[""]]]) {
-    const groups = (hooks.hooks[event] || []).filter(g=>g.hooks.some(h=>h.command.endsWith("/scripts/codex_review_gate.sh")));
+    const groups = (hooks.hooks[event] || []).filter(g=>g.hooks.some(h=>commandPath(h.command).endsWith("/scripts/codex_review_gate.sh")));
     assert.equal(groups.length,1,"expected one review entry for "+event);
     // AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27
     if (event === "PostToolUse") {
@@ -203,11 +214,113 @@ try {
     if (event !== "Stop") assert.ok(!new RegExp(groups[0].matcher).test("Read"));
   }
   assert.ok(commands.length > 0);
-  assert.deepEqual(commands, Object.values(JSON.parse(read(path.join(repoRoot, "hooks.json"))).hooks)
+  assert.deepEqual(commands.map(commandPath), Object.values(JSON.parse(read(path.join(repoRoot, "hooks.json"))).hooks)
     .flat().flatMap((group) => group.hooks.map((hook) => path.resolve(repoRoot, hook.command))));
-  for (const command of commands) {
+  for (const command of commands.map(commandPath)) {
     assert.ok(path.isAbsolute(command), `hook command is absolute: ${command}`);
     assert.ok(command.startsWith(repoRoot), `hook command stays in repo: ${command}`);
+  }
+
+  // Plain absolute command bytes are also hook trust inputs and must stay unchanged.
+  if (/^[/a-zA-Z0-9_.-]+$/.test(repoRoot)) assert.deepEqual(commands, commands.map(commandPath));
+
+  // AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28
+  // Run the actual installed commands through a shell. An arbitrary checkout
+  // name must never be interpreted as script text, even with apostrophes,
+  // dollar signs, separators and whitespace in the containing path.
+  const strange = path.join(home, "测试 checkout 'single' $(touch checkout-marker) ; \"$HOME\"");
+  const mixedHome = path.join(home, "mixed-home");
+  fs.mkdirSync(path.join(strange, "scripts"), { recursive: true });
+  fs.mkdirSync(mixedHome);
+  for (const dir of ["codex", "setup", "skills", "hooks", "adapters"]) {
+    fs.symlinkSync(path.join(repoRoot, dir), path.join(strange, dir), "dir");
+  }
+  fs.copyFileSync(path.join(repoRoot, "hooks.json"), path.join(strange, "hooks.json"));
+  const sourceCommands = Object.values(JSON.parse(read(path.join(strange, "hooks.json"))).hooks)
+    .flat().flatMap(group => group.hooks.map(h => h.command));
+  for (const script of new Set(["./scripts/install-codex-local.js", ...sourceCommands])) {
+    fs.copyFileSync(path.join(repoRoot, script), path.join(strange, script));
+  }
+  const customHome = { sourceRoot: strange };
+  install(mixedHome, [], 0, customHome);
+  const installedHooks = path.join(mixedHome, ".codex", "hooks.json");
+  const installedText = read(installedHooks);
+  const installed = Object.values(JSON.parse(installedText).hooks)
+    .flat().flatMap(group => group.hooks.map(h => h.command));
+  assert.equal(installed.length, sourceCommands.length);
+  for (const [index, command] of installed.entries()) {
+    const call = spawnSync("/bin/sh", ["-c", command], {
+      cwd: mixedHome, input: JSON.stringify({ hook_event_name: "Stop", cwd: mixedHome,
+        session_id: "fixture", turn_id: "fixture" }),
+      env: { HOME: mixedHome, CODEX_HOME: path.join(mixedHome, ".codex"), PATH: process.env.PATH },
+      encoding: "utf8",
+    });
+    assert.ifError(call.error);
+    assert.ok(!fs.existsSync(path.join(mixedHome, "checkout-marker")), "checkout name ran as shell code");
+    assert.equal(call.status, 0, "hook must launch from a shell in a checkout with special characters");
+    assert.equal(call.stderr, "");
+    assert.equal(commandPath(command), path.resolve(strange, sourceCommands[index]));
+  }
+  install(mixedHome, [], 0, customHome);
+  assert.equal(read(installedHooks), installedText, "already escaped commands are stable on reinstall");
+
+  // AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28
+  // --force may replace an existing link, but must never unlink a user's
+  // ordinary file or advertise an install for a skipped plugin directory.
+  const forceHome = path.join(home, "force-home");
+  const skillFile = path.join(forceHome, ".agents/skills/doc-writing");
+  const pluginFile = path.join(forceHome, "plugins/agent-harness");
+  for (const file of [skillFile, pluginFile]) {
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, "local data");
+  }
+  const guarded = install(forceHome, ["--force"]);
+  for (const file of [skillFile, pluginFile]) {
+    assert.ok(fs.lstatSync(file).isFile(), "--force must not delete non-link user data");
+    assert.equal(read(file), "local data");
+    assert.ok(guarded.includes(file));
+  }
+  assert.ok(!fs.existsSync(path.join(forceHome, ".agents/plugins/marketplace.json")));
+
+  // An existing local guard must remain active. A backup of a removed hook
+  // would not preserve the current user's protections after the install.
+  const hookFile = path.join(forceHome, ".codex/hooks.json");
+  const shared = JSON.parse(read(hookFile));
+  shared.hooks.Stop.push({ hooks: [{ type: "command", command: "local-safety-guard" }] });
+  const customHooks = JSON.stringify(shared);
+  fs.writeFileSync(hookFile, customHooks);
+  const preserved = install(forceHome, ["--force"]);
+  assert.equal(read(hookFile), customHooks, "keep the local safety hook in the active file");
+  assert.match(preserved, /skip.*hooks\.json/);
+
+  // AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28
+  // Upgrade an older, unquoted installation from this source in force mode.
+  // A hand-edited command or invalid JSON requires a manual merge.
+  const legacy = JSON.parse(installedText);
+  delete legacy.hooks.PreToolUse;
+  legacy.hooks.PostToolUse.pop();
+  for (const group of Object.values(legacy.hooks).flat()) {
+    for (const hook of group.hooks) hook.command = commandPath(hook.command);
+  }
+  const oldText = JSON.stringify(legacy);
+  fs.writeFileSync(installedHooks, oldText);
+  install(mixedHome, [], 0, customHome);
+  assert.equal(read(installedHooks), oldText, "normal install preserves older hooks");
+  install(mixedHome, ["--force"], 0, customHome);
+  assert.equal(read(installedHooks), installedText, "upgrade recognizes paths before quoting");
+  const saved = fs.readdirSync(path.dirname(installedHooks)).find(name => name.startsWith("hooks.json.bak."));
+  assert.ok(saved && read(path.join(path.dirname(installedHooks), saved)) === oldText);
+  const personalized = JSON.parse(installedText);
+  personalized.hooks.PostToolUse[0].hooks[0].command += " --format";
+  // AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28
+  const restricted = JSON.parse(installedText);
+  restricted.hooks.PostToolUse[0].matcher = "^Edit$";
+  const shorter = JSON.parse(installedText);
+  shorter.hooks.Stop[0].hooks[0].timeout = 12;
+  for (const text of ["{unfinished", JSON.stringify(personalized), JSON.stringify(restricted), JSON.stringify(shorter)]) {
+    fs.writeFileSync(installedHooks, text);
+    assert.match(install(mixedHome, ["--force"], 0, customHome), /skip.*hooks\.json/);
+    assert.equal(read(installedHooks), text);
   }
 
   const globalAgentsPath = path.join(home, ".codex", "AGENTS.md");

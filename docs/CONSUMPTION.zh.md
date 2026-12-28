@@ -3,7 +3,8 @@
 
 # 使用 Harness
 
-[指令](#指令) · [技能](#技能) · [验证](#验证)
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28 -->
+[设置和回退](../USAGE.zh.md) · [指令](#指令) · [技能](#技能) · [验证](#验证) · [宿主审计](HOST_AUDIT.zh.md)
 
 ## 指令
 
@@ -22,10 +23,11 @@ node bin/rule-activation.mjs --agent claude --profile adaptive --apply --dry-run
 
 ## 技能
 
-选一个 [Codex 发现渠道](../USAGE.zh.md#codex-本地激活)。用户链接指向当前源码，插件用缓存。仅处于可用状态的插件仍需安装。用 `codex plugin list --available --json` 核对实际市场标识。含 Claude 专属钩子注册的目录不适合用作 Codex 插件。角色和钩子需独立核对，不假定会随源码或发布自动更新。
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28 -->
+选一个 [Codex 发现渠道](../USAGE.zh.md#codex-本地激活)。用户链接指向所选仓库，插件可能读取旧缓存。用 `codex plugin list --available --json` 核对来源、插件标识和启用状态。批准安装前确认目标软件包。Claude 命令和 Codex 事件定义分开处理，角色配置与信任状态也要单独检查。
 
 ## 验证
 
-执行 `node bin/rule-activation.mjs --agent codex --check`。查 Claude 时将 `codex` 换为 `claude`。加 `--verbose` 查看规则名。生成区缺失、过期或存在 Codex 全局覆盖时检查会失败。在无敏感信息的测试项目核对项目指令链和实际请求。偏好变化后新开线程，恢复旧线程可能同时带入新旧版本。复现实验与限制见[审计](strategy/AUDIT_REPORT_2026-12-27.zh.md)。
+执行 `node bin/rule-activation.mjs --agent codex --check`。查 Claude 时将 `codex` 换为 `claude`。加 `--verbose` 查看规则名。生成区缺失、过期或存在 Codex 全局覆盖时检查会失败。在无敏感信息的测试项目核对项目指令链和实际请求。偏好变化后新开线程，恢复旧线程可能同时带入新旧版本。复现实验与限制见[审计](HOST_AUDIT.zh.md)。
 
 回退前对比现有生成区与刚安装的版本。若生成区未发生后续修改，只从备份恢复这部分，保留其他段落、后续编辑和原来的技能链接。新建文件只有在仍与生成结果完全一致时才可移除。

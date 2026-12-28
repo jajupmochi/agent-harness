@@ -1,7 +1,10 @@
-<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27 -->
 > **语言：** [English](MODEL_ROUTING.md) | 中文
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27 -->
 
 # 模型选择与审阅权限
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28 -->
+
+实测客户端版本见[宿主审计](HOST_AUDIT.zh.md)。下面分别说明离线配置和权限约束如何验证。
 
 > 保留用户选定的模型、供应商和推理强度。涉及敏感内容的审阅应在单独的只读父会话中运行。
 

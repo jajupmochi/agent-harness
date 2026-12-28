@@ -1,3 +1,4 @@
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28 -->
 # Tooling Preferences
 
 > The author's opinionated toolchain choices, with **agent-executable bootstrap commands**. Each subfolder gives a "why this over alternatives" + drop-in template configs.
@@ -10,15 +11,15 @@
 
 ## How to use
 
-For a new project, the `setup/init-agent-config` skill (P8) picks the relevant tooling subfolders based on project type. For manual setup, browse the index below and copy/adapt the templates.
+Use project tooling first. Review versions and permissions before selecting individual examples. Preserve local settings and credentials.
 
 ## Tooling index
 
 | Folder | Context | What it gives you |
 |---|---|---|
 | [python-uv-ruff/](python-uv-ruff/README.md) | `research-pkg` | Python toolchain: `uv` (pkg mgr) + `ruff` (lint+format). Drop-in `pyproject.template.toml` with extras pattern, ruff config, pytest config |
-| [node-nvm/](node-nvm/README.md) | `ui-project`, `electron-or-desktop` | Node.js via nvm; `package.json` template; install steps for the canonical Node version (22 LTS) |
-| [permissions-allowlist/](permissions-allowlist/README.md) | `always` (selectively) | Common `Bash(...)` allowlist entries from the author's real `settings.local.json` files — paste into project-specific `settings.local.json` to silence repeat permission prompts |
+| [node-nvm/](node-nvm/README.md) | `ui-project`, `electron-or-desktop` | Select a project runtime and reproducible command source |
+| [permissions-allowlist/](permissions-allowlist/README.md) | optional | Review narrow version probes and keep existing permission boundaries |
 
 ## Adding a new tooling category
 

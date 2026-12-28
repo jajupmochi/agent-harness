@@ -1,7 +1,10 @@
-<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27 -->
 > **Language:** English | [中文](MODEL_ROUTING.zh.md)
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27 -->
 
 # Model choice and reviewer permissions
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28 -->
+
+See the [host audit](HOST_AUDIT.md) for the tested client versions. The checks below separate offline configuration from permission enforcement.
 
 > Keep the user's model, provider and effort settings. Run sensitive reviews in a read-only parent session.
 

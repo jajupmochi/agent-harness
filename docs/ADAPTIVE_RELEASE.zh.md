@@ -2,6 +2,9 @@
 <!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27 -->
 
 # Agent Harness 0.2.0
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28 -->
+
+> **0.2.0 版本记录 · 2026-12-27。** 下文保留当时的环境、结果及限制。当前配置请查[宿主审计](HOST_AUDIT.zh.md)和[使用指南](../USAGE.zh.md)。
 
 默认先给简短结论，严格遵守指定输出格式，按风险决定核验深度。明确要求逐步确认时可选择严格模式。参见[启用方法](CONSUMPTION.zh.md)、[前期审计](strategy/AUDIT_REPORT_2026-12-27.zh.md)和[复测方法](SEMANTIC_EVAL.zh.md)。
 

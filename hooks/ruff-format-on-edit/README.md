@@ -16,8 +16,11 @@ Every time Claude writes or edits a `*.py` file, this hook runs:
 - Matches the canonical Python toolchain (`tooling/python-uv-ruff/`)
 
 ## Install
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28 -->
 
-Merge `settings.snippet.json` into your project's `.claude/settings.json`. If the file doesn't exist, the snippet IS the file.
+Preview `node bin/deploy-hooks.mjs --hook ruff-format-on-edit --enable-new` from
+the repository root. Follow the [installation steps](../README.md#how-to-install-a-hook)
+only in environments where you want formatting and automatic fixes.
 
 Verify ruff is available in the project:
 

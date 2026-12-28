@@ -2,6 +2,9 @@
 <!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27 -->
 
 # Local harness audit, 27 December 2026
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28 -->
+
+> **Initial audit · 2026-12-27.** The instructions and observations below belong to that snapshot. For current behavior, see the [host audit](../HOST_AUDIT.md) and [setup guide](../../USAGE.md).
 
 This initial audit records the first round. See the [0.2.0 review](../ADAPTIVE_RELEASE.md) for the subsequent changes, event hooks and paired trial.
 

@@ -1,3 +1,4 @@
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28 -->
 # CLAUDE.md
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
@@ -8,8 +9,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - [Build & Run](#build--run)
 - [Code Style](#code-style)
 - [Architecture](#architecture)
-- [Workflow rules (imported)](#workflow-rules-imported)
-- [Authoritative references](#authoritative-references)
+- [Workflow](#workflow)
 
 ## Project
 
@@ -19,8 +19,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ```bash
 # Setup (Python 3.12+, uv as package manager)
-uv sync --python 3.12 --no-cache
-uv pip install -e ".[dev]"
+uv sync --python 3.12 --extra dev
 
 # CLI (if exposed via [project.scripts])
 <PROJECT_NAME> --help
@@ -31,7 +30,7 @@ uv run pytest -k 'test_name' -v   # single test
 
 # Lint & format
 uv run ruff check <PACKAGE_NAME>/ tests/
-uv run ruff format <PACKAGE_NAME>/ tests/
+uv run ruff format --check <PACKAGE_NAME>/ tests/
 
 # Type-check (if mypy configured)
 uv run mypy <PACKAGE_NAME>/
@@ -60,41 +59,6 @@ Layer → directory map:
 - `experiments/` — per-experiment configs + runners (separate from tests)
 - `manifests/*.yaml` — data manifests (if applicable)
 
-## Workflow rules (imported)
+## Workflow
 
-This project follows the workflow rules from the author's [agent-harness](https://github.com/jajupmochi/agent-harness) library. Pick the consumption mode (raw URL / local clone / plugin) and uncomment the matching block:
-
-```markdown
-<!-- Option 1: Raw URL imports (always live, requires network) -->
-<!--
-@https://raw.githubusercontent.com/jajupmochi/agent-harness/main/rules/pre-edit-confirmation/snippet.md
-@https://raw.githubusercontent.com/jajupmochi/agent-harness/main/rules/phased-planning/snippet.md
-@https://raw.githubusercontent.com/jajupmochi/agent-harness/main/rules/plugin-preflight/snippet.md
-@https://raw.githubusercontent.com/jajupmochi/agent-harness/main/rules/output-brevity/snippet.md
-@https://raw.githubusercontent.com/jajupmochi/agent-harness/main/rules/tool-proactivity/snippet.md
-@https://raw.githubusercontent.com/jajupmochi/agent-harness/main/rules/no-reread-files/snippet.md
-@https://raw.githubusercontent.com/jajupmochi/agent-harness/main/rules/chinese-output/snippet.md
--->
-
-<!-- Option 2: Local clone of agent-harness to ~/.claude/agent-harness (faster, offline) -->
-<!--
-@~/.claude/agent-harness/rules/pre-edit-confirmation/snippet.md
-@~/.claude/agent-harness/rules/phased-planning/snippet.md
-@~/.claude/agent-harness/rules/plugin-preflight/snippet.md
-@~/.claude/agent-harness/rules/output-brevity/snippet.md
-@~/.claude/agent-harness/rules/tool-proactivity/snippet.md
-@~/.claude/agent-harness/rules/no-reread-files/snippet.md
-@~/.claude/agent-harness/rules/chinese-output/snippet.md
--->
-
-<!-- Option 3: Plugin install (P10+) — /plugin install jajupmochi/agent-harness -->
-<!-- (rules are auto-loaded via the plugin) -->
-```
-
-The `setup/init-agent-config` skill picks one option and uncomments.
-
-## Authoritative references
-
-- Project-specific docs go in `docs/` (architecture, ADRs, etc.)
-- Code style / build commands: this CLAUDE.md (above)
-- Workflow conventions: imported from `agent-harness` (above)
+Prefer existing project conventions. Keep optional local imports explicit and check their resolved content in a fresh session. A plugin installation alone does not import these workflow rules. Distinguish source changes from permission changes and publication.

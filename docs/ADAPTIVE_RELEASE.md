@@ -2,6 +2,9 @@
 <!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27 -->
 
 # Agent Harness 0.2.0
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28 -->
+
+> **0.2.0 release notes · 2026-12-27.** The instructions and observations below belong to that snapshot. For current behavior, see the [host audit](HOST_AUDIT.md) and [setup guide](../USAGE.md).
 
 The default profile gives short answers first, respects exact output requests and checks work in proportion to its consequences. Keep strict checkpoints when you request them. See [activation](CONSUMPTION.md), the [initial audit](strategy/AUDIT_REPORT_2026-12-27.md) and [reproduction guide](SEMANTIC_EVAL.md).
 

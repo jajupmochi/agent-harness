@@ -1,34 +1,14 @@
 # Orchestra ML Skills
 
-> 21-category ML research skill stack from the author's local `~/.orchestra/skills/` collection, plus a **meta-orchestrator** (`0-autoresearch-skill`) for autonomous research projects. **Context:** `ml-research`.
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28 -->
 
-## Master TOC
+This historical catalog groups examples by research task. Names can differ from current package names. Check the intended host’s skill list before use.
 
-- [Meta-orchestrator: autoresearch](#meta-orchestrator-autoresearch)
-- [21 sub-categories](#21-sub-categories)
-- [Install](#install)
-- [Usage](#usage)
+## Planning experiments
 
-## Meta-orchestrator: autoresearch
+The earlier `0-autoresearch-skill` description used the name `autoresearch`. It separated short experiment iterations from a review of evidence and research direction. Reuse this idea when it suits the question. Specify the hypothesis, evaluation method, stopping conditions and budget first. A request for a plan leaves scheduled runs, cluster jobs and external services outside scope.
 
-`0-autoresearch-skill` (frontmatter `name: autoresearch`, author: Orchestra Research) — **Two-loop architecture for autonomous research projects**:
-
-- **Inner loop**: rapid experiment iterations with clear optimization targets
-- **Outer loop**: synthesizes results, identifies patterns, steers research direction
-- Routes to domain-specific skills (in the categories below) for execution
-- Supports continuous agent operation via Claude Code `/loop` and OpenClaw heartbeat
-- Produces research presentations and papers
-
-**Use when**: starting a research project, running autonomous experiments, or managing a multi-hypothesis effort.
-
-```
-/0-autoresearch-skill
-# or invoke programmatically via Skill tool
-```
-
-## 21 sub-categories
-
-Each category contains multiple specialized skills. The list below indexes the category and notable skills inside.
+## Research categories
 
 | # | Category | Notable skills |
 |---|---|---|
@@ -54,39 +34,12 @@ Each category contains multiple specialized skills. The list below indexes the c
 | 20 | ml-paper-writing | `academic-plotting`, `ml-paper-writing`, `presenting-conference-talks`, `systems-paper-writing` |
 | 21 | research-ideation | `brainstorming-research-ideas`, `creative-thinking-for-news` |
 
-## Install
+## Check a skill before use
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28 -->
 
-⚠️ **The orchestra repo URL is currently undocumented in this lib.** Confirm with the author before reproducing.
-
-Likely setup:
-
-```bash
-git clone <orchestra-skills-repo-url> ~/.orchestra
-# Then symlink the skills directory into ~/.claude/skills/:
-for skill in ~/.orchestra/skills/0-autoresearch-skill ~/.orchestra/skills/*/*; do
-  ln -s "$skill" "$HOME/.claude/skills/$(basename $skill)"
-done
-```
-
-Replace `<orchestra-skills-repo-url>` with the canonical orchestra-skills source. **The author should fill this in when promoting this lib to public.**
-
-## Usage
-
-Once installed, all 100+ skills appear as `/<skill-name>` slash commands in Claude Code. Examples:
-
-```
-/0-autoresearch-skill                     # entry point
-/accelerate                                # PyTorch distributed training helper
-/vllm                                      # high-throughput inference serving
-/mlflow                                    # experiment tracking
-/lm-evaluation-harness                     # benchmark eval
-/brainstorming-research-ideas              # research ideation
-/ml-paper-writing                          # paper drafting (NeurIPS, ICML, etc.)
-```
-
-The meta-orchestrator routes to these as needed — typically you only need to invoke `/0-autoresearch-skill` and let it dispatch.
+Inspect one skill’s source, license, required tools and scripts. Check where it would write and what data it could send. Prefer an existing reviewed copy. If a new component is authorized, limit installation to that component and confirm how the target host discovers it. A repository folder name alone cannot establish a slash command or automatic routing.
 
 ## Companion
 
 - [ml-research.md](ml-research.md) — Python tools (uv-installed CLIs and libs)
-- [cc-plugins.md](cc-plugins.md) §"Specialized" — `huggingface-skills@claude-plugins-official` plugin (HF-specific workflows; complementary to orchestra)
+- [Claude Code plugin checks](cc-plugins.md) for discovery and permissions.

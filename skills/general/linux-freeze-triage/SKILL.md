@@ -2,6 +2,7 @@
 name: linux-freeze-triage
 description: "Diagnose Linux freezes and black screens using read-only evidence before suggesting a fix."
 ---
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28 -->
 
 <!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27 -->
 # /linux-freeze-triage
@@ -11,12 +12,12 @@ Find the real cause of a Linux freeze / black-screen by evidence, not by guessin
 ## Master TOC
 - [Core discipline](#core-discipline)
 - [Step 0: capture before you guess](#step-0-capture-before-you-guess)
-- [Step 1: rule out sleep/suspend](#step-1-rule-out-sleepsuspend)
+- [Step 1: rule out sleep/suspend](#step-1-rule-out-sleepsuspend-cheap-decisive)
 - [Step 2: read the freeze moment](#step-2-read-the-freeze-moment)
-- [The usual suspects (ranked)](#the-usual-suspects-ranked)
+- [The usual suspects (ranked)](#the-usual-suspects-ranked-nvidia-desktops)
 - [Recovery without losing work](#recovery-without-losing-work)
 - [Bundled scripts](#bundled-scripts)
-- [War story](#war-story)
+- [War story](#war-story-why-the-discipline-matters)
 
 ## Core discipline
 - Do NOT commit to a hypothesis from the symptom alone. A blinking power LED is NOT proof of sleep (it is usually the monitor's no-signal standby). "Happens after idle" is NOT proof of a DPMS/suspend bug.

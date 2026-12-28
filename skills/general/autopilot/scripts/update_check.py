@@ -1,23 +1,18 @@
 #!/usr/bin/env python3
 # autopilot-stamp · version: 0.1.0 · created: 2026-06-27 · updated: 2026-06-27
-"""autopilot update_check.py <proj> — has autopilot been updated since this project's timer was set up?
+# AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28
+"""Report installed version drift for manual review.
 
-CHEAP, code-only, no LLM. Run first on every cron fire so the daily run reconfigures itself with the
-latest autopilot config when (and only when) the tool actually changed — without burning tokens to
-"check for updates" each time.
-
-How: compares the installed autopilot VERSION (bumped on every autopilot change) against the version
-recorded in the project's cron_state.json at setup (`configured_with_version`).
-
-Output (one line) + exit code:
-    current                       -> exit 0   (no change; just run normally)
-    UPDATED <old> -> <new>        -> exit 10  (re-install + re-arm with the latest config first)
-    unknown ...                   -> exit 0   (fail-safe: never block the run on a check error)
+Exit 10 means the configured version differs. Exit 0 covers a match or an
+unknown comparison. Neither result authorizes changing timers or running work.
 """
 from __future__ import annotations
 
 import os
 import sys
+import re
+
+from control import cron, project_dir
 
 SKILL = os.path.expanduser("~/.claude/skills/autopilot")
 BASE = os.path.expanduser("~/.claude/autopilot")
@@ -28,7 +23,7 @@ def _read_version() -> str:
         try:
             with open(p, encoding="utf-8") as f:
                 v = f.read().strip()
-            if v:
+            if re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,63}", v):
                 return v
         except OSError:
             continue
@@ -36,18 +31,19 @@ def _read_version() -> str:
 
 
 def _configured_version(proj: str) -> str:
-    import json
     try:
-        with open(os.path.join(BASE, proj, "cron_state.json"), encoding="utf-8") as f:
-            return str(json.load(f).get("configured_with_version", "")).strip()
+        v = str(cron(project_dir(proj, BASE)).get("configured_with_version", "")).strip()
+        return v if re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,63}", v) else ""
     except (OSError, ValueError):
         return ""
 
 
 def main(argv) -> int:
-    if len(argv) < 2 or "/" in argv[1] or ".." in argv[1]:
+    try:
+        project_dir(argv[1], BASE)
+    except (IndexError, ValueError):
         print("usage: update_check.py <proj>", file=sys.stderr)
-        return 0  # fail-safe
+        return 0
     proj = argv[1]
     cur = _read_version()
     cfg = _configured_version(proj)

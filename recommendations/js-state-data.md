@@ -1,4 +1,7 @@
 # JS State + Data Fetching
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28 -->
+
+> Reuse the project’s package manager and lockfile. These examples identify candidate dependencies. Only install or generate files within the authorized scope, after checking compatible versions and scripts.
 
 > State management and data-fetching libraries. **Context:** `ui-project`.
 
@@ -27,7 +30,7 @@ For complex Redux-like patterns, layer Redux Toolkit on top of zustand only when
 | `swr` | React data fetching with cache + revalidation. Stale-while-revalidate pattern | `npm i swr` |
 | `@vueuse/core` | Vue composables — includes `useFetch`, `useAsyncState`, etc. | `npm i @vueuse/core` |
 
-**`@tanstack/react-query`** is the heavier alternative to `swr`. SWR for simple cases; React Query when you need mutation queues, optimistic updates, infinite queries.
+**`@tanstack/react-query`** is the heavier alternative to `swr`. Consider `swr` for simple cases and React Query when you need mutation queues, optimistic updates, infinite queries.
 
 ## Routing + i18n
 

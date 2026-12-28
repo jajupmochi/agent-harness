@@ -1,3 +1,4 @@
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28 -->
 # Rules
 
 > Workflow conventions that shape Claude's behavior in a downstream project. Each rule has a long-form `RULE.md` (rationale, examples, exceptions) and a short `snippet.md` (drop-in for `CLAUDE.md` via `@import`).
@@ -43,27 +44,27 @@ Use a reviewed local import or the managed profile described in [Consumption](..
 | [`autorun-mode`](autorun-mode/RULE.md) | personal | Continue authorized work through verification, without automatic publishing or configuration changes. |
 | [`multi-round-redesign`](multi-round-redesign/RULE.md) | ui-project | Choose iterations using measured gaps and the user’s requested scope. |
 | [`latex-edit-policy`](latex-edit-policy/RULE.md) | research-pkg | When editing `.tex`/`.sty`/`.cls`/`.bib`: hard fixes direct, soft (content) edits comment-don't-delete with `% [orig YYYY-MM-DD]` inline backup |
-| [`test-first`](test-first/RULE.md) | personal | Write tests before/alongside any code change, at every level touched; run the FULL suite with a before/after delta, not just the target test |
+| [`test-first`](test-first/RULE.md) | personal | Exercise changed behavior before or alongside implementation. Expand coverage according to risk. |
 | [`design-modes`](design-modes/RULE.md) | personal | Match verification to risk and the user’s goal. |
 | [`regression-test-on-bugfix`](regression-test-on-bugfix/RULE.md) | universal | Every bug fix MUST ship a regression test that FAILS on the old code and PASSES after the fix (red→green); a behavioral fix without one is not done |
-| [`incremental-delivery`](incremental-delivery/RULE.md) | universal | Ship completed, independent pieces as they finish (verify → push staging → remote+visual verify → report per piece); don't idle-wait for the whole batch. Hold only genuinely dependent / unverifiable / authorization-gated work |
-| [`parity-restoration`](parity-restoration/RULE.md) | universal | Reconciling env↔env (staging↔prod, 1:1 restore)? Enumerate a component/page PLAN first so nothing is missed, compare each deterministically, then route by direction: reference→target data auto-synced, target→reference additions LISTED for the owner. Never modify the reference |
-| [`root-cause-before-fix`](root-cause-before-fix/RULE.md) | personal | Before fixing any bug: reproduce + locate (`file:line`), read the failing line's history (`git log -L` / blame), compare with the baseline branch to classify regression vs pre-existing latent fragility + answer "why now?", trace the bad value to its origin, then fix at the correct layer and record the finding. Never patch-first |
+| [`incremental-delivery`](incremental-delivery/RULE.md) | universal | Verify independent changes as they become ready. Publish only within approved scope. |
+| [`parity-restoration`](parity-restoration/RULE.md) | universal | Compare paths, contents and relevant behavior before restoring authorized targets. |
+| [`root-cause-before-fix`](root-cause-before-fix/RULE.md) | personal | Trace the observed failure to its cause. Consult version history when it helps explain a regression. |
 | [`fallback-discipline`](fallback-discipline/RULE.md) | personal | Fallback / `pass` / swallowed exception judged by scenario: production allows it but MUST log the trigger + why the primary failed; test/dev is presumed guilty — fix on the spot or raise loudly, never silently hide a bug. Dividing question: "if this fires, does someone find out?" |
-| [`commit-discipline`](commit-discipline/RULE.md) | universal | Every commit follows conventional-commit format (`type(scope): description`); no empty or one-word messages. For non-native models, the `commit-msg` hook from `scripts/codex_commit_msg.sh` enforces it |
-| [`deploy-process`](deploy-process/RULE.md) | optional | Authorized deployment procedures and backups. |
+| [`commit-discipline`](commit-discipline/RULE.md) | universal | Use descriptive commits for authorized changes and preserve the user's index. |
+| [`deploy-process`](deploy-process/RULE.md) | optional | Plan an authorized release, its checks and its rollback. |
 | [`ai-provenance`](ai-provenance/RULE.md) | universal | Every AI generated code or document block carries an `AI-Provenance:` comment (tool, model, version, effort, date) and every such commit adds `AI-Tool:`, `AI-Model:`, `AI-Effort:` trailers, for audit |
 
 ## Scope tags
 
 | Tag | Meaning |
 |---|---|
-| `universal` | Apply to every project |
+| `universal` | Suitable across projects when selected |
 | `personal` | A user-preference rule. Apply if the user opts in at scaffold time |
 | `ui-project` | Apply only to frontend / UI work |
 | `optional` | Don't auto-apply; the setup skill asks per project |
 
-The `setup/init-agent-config` skill (P8) reads each rule's frontmatter `scope:` and offers it based on project type.
+Use scope tags to find relevant guidance. Only explicitly selected snippets affect the project. See the [current release](../docs/HOST_AUDIT.md).
 
 ## Adding a new rule
 

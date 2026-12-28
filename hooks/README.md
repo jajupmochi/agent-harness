@@ -1,6 +1,7 @@
 # Hooks
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28 -->
 
-> Reusable hook recipes — deterministic shell commands that run on Claude Code lifecycle events. Drop the `settings.snippet.json` of each hook into a project's `.claude/settings.json` to enable.
+Claude Code runs these shell commands on lifecycle events. Registration is optional.
 
 ## Master TOC
 
@@ -9,19 +10,41 @@
 - [Adding a new hook](#adding-a-new-hook)
 
 ## How to install a hook
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28 -->
 
-In a project's `.claude/settings.json`, merge the hook's `settings.snippet.json` under the `hooks` key. If the project has no settings.json yet, the snippet IS the file.
-
-For merging into an existing settings.json:
+From the repository root, preview one recipe for the current user's profile.
 
 ```bash
-# from project root, given <hook-name>:
-jq -s '.[0] * .[1]' .claude/settings.json hooks/<hook-name>/settings.snippet.json > .claude/settings.json.new && mv .claude/settings.json.new .claude/settings.json
+node bin/deploy-hooks.mjs --hook block-env-read --enable-new
 ```
 
-Verify the merge with `cat .claude/settings.json | jq .` (any error → fix syntax before continuing).
+Review the target and event, then repeat with `--apply` if wanted. The default and
+`--dry-run` only preview changes. `--apply` by itself fills missing scripts for
+registered commands. To add registrations, pass both `--enable-new` and one
+`--hook NAME`. Conflicting flags and unknown options are errors.
+
+The target is `$CLAUDE_CONFIG_DIR` when set to an absolute directory, otherwise
+`$HOME/.claude`. Scripts go under `hooks/<name>/`. The two inline recipes need
+no script files. Memory supervision requires the separate skill. Review and
+ledger still use default profile state, so the installer refuses to activate
+either under a different root.
+
+The installer checks for links in destination paths and refuses to overwrite
+different scripts. Compare and back up your local versions before reconciling
+them manually. Existing registrations keep their matchers, timeouts and options.
+Commands pointing into an existing checkout remain managed there. The installer
+backs up an existing `settings.json` beside it before adding registrations.
+Verify the result in Claude Code’s `/hooks` and exercise the selected event.
+To roll back, compare the backup with current settings and remove only the new
+registrations. Leave other handlers and their data in place.
+
+For a project installation, review the recipe's `settings.snippet.json`, check every
+script path and append the desired handlers to the corresponding event arrays in
+`.claude/settings.json`. Replacing an entire array can remove unrelated handlers.
+Avoid registering the same event and command at both project and user scope.
 
 ## Hook index
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28 -->
 
 8 hooks, matching `inventory.hooks` in [`adapters/manifest.source.json`](../adapters/manifest.source.json).
 
@@ -32,7 +55,7 @@ Verify the merge with `cat .claude/settings.json | jq .` (any error → fix synt
 | [`typecheck-on-edit`](typecheck-on-edit/README.md) | `PostToolUse` | `Write\|Edit` | frontend / any TypeScript project | After a `.ts(x)` edit: `prettier --write` then `tsc --noEmit`; type errors **exit 2** and block the turn. Ships `typecheck.sh` + tests |
 | [`block-env-read`](block-env-read/README.md) | `PreToolUse` | `Read` | any repo carrying secrets | Deny reading `.env` / `.env.*` / `*.env` so secrets stay out of the transcript (exit 2). Ships `block-env.sh` + tests |
 | [`ssh-guard`](ssh-guard/README.md) | `PreToolUse` | `Bash` | any project with SSH access to hosts | Block SSH username-probing — a 2nd distinct `user@host` in a short burst — the pattern that trips fail2ban and IP-bans you (and your human, via the shared egress IP). Same-user retries pass. Exit 2. Ships `ssh-guard.sh` + 13 tests |
-| [`review-gate`](review-gate/README.md) | `PostToolUse` + `Stop` + `PreToolUse` | `Write\|Edit`, `Bash` | any repo where an agent writes code | Un-skippable review of every code-changing turn, the layer skills and rules cannot cover because they are model discretion. T0 logs each changed file, T1 blocks the `Stop` until linters are clean and one review round has produced a Markdown report, T2 leaves `git commit` free but blocks remote publishing unless the project is on `push-whitelist.txt`. Every block is exit 2, so the agent keeps working on everything else |
+| [`review-gate`](review-gate/README.md) | `UserPromptSubmit`, `PostToolUse`, `Stop`, `PreToolUse` | `Write\|Edit`, `Bash` | code changes | Track edited paths, run local checks and enforce publishing controls. Extra review rounds are optional. |
 | [`task-ledger`](task-ledger/README.md) | Stop + UserPromptSubmit | — | active round | Check evidence for the owning session. Record only explicit short summaries. |
 | [`memory-supervisor`](memory-supervisor/README.md) | `Stop` | — | optional project memory | Disabled by default. When enabled, counts successful editing operations and skips turns with no edits. |
 
@@ -40,11 +63,15 @@ Verify the merge with `cat .claude/settings.json | jq .` (any error → fix synt
 The separate [Claude Stop override](needs-user-stop/README.md) is intentionally excluded from bulk deployment. Its stop decision can preempt other checks. Keep it disabled wherever review is mandatory.
 
 ## Adding a new hook
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28 -->
 
 See [`docs/CONTRIBUTING.md`](../docs/CONTRIBUTING.md) §"Adding a hook". Each hook lives under `hooks/<kebab-name>/` with:
 
 - `README.md` — what it does, which event/matcher, install steps, gotchas, variants
-- `settings.snippet.json` — drop-in JSON to merge into a project's `.claude/settings.json`
+- `settings.snippet.json` — event groups and handlers to review before registration
 - `verify.sh` (optional) — script to test the hook manually
 
-Hooks are sensitive — pipe-test the raw command first, then wrap in JSON. The `update-config` skill (Anthropic-official) has the canonical hook construction flow including pipe-test → JSON-wrap → live-proof.
+Test the command with synthetic event data in a disposable profile. Verify
+the intended exit code, output and side effects. Add the snippet and a
+regression case for its installation, then check the registered handler
+with a sample event in that profile.

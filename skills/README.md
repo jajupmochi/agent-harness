@@ -1,3 +1,4 @@
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28 -->
 # Skills
 
 <!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27 -->
@@ -12,7 +13,7 @@
 ## How to use
 <!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27 -->
 
-1. Preview the Claude Code and OpenCode links with `node bin/deploy-skills.mjs`. Use `--apply` only after reviewing the targets.
+1. Run `npm run --silent audit:local` for an aggregate [local inventory](../docs/HOST_AUDIT.md). Preview the Claude Code and OpenCode links with `node bin/deploy-skills.mjs`. Use `--apply` after reviewing targets. Conflicting destinations block the batch. Keep each existing link until its purpose is known.
 2. Preview Codex with `node scripts/install-codex-local.js --dry-run`. Omitting `--dry-run` writes changes. Choose `--links-only` or `--plugin-only` for a single channel. Marketplace registration and plugin activation are separate steps.
 3. Check the resolved skill in the host. In the table, “auto” means eligible for selection. Slash commands are host specific. Codex requires an explicit request for `verify-visual`, `autopilot` and `end-of-turn-marker`.
 

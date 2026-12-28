@@ -16,15 +16,12 @@ A single typo in `locales/en.json` can break a deployed static site (CORS-loaded
 Sourced from `<personal-site>`'s i18n setup — the four `locales/{en,zh,fr,de}.json` files must remain valid AND have parity (parity is enforced separately by a git pre-commit hook).
 
 ## Install
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28 -->
 
-Merge `settings.snippet.json` into your project's `.claude/settings.json`. **Adjust the path glob** (`*/locales/*.json|*/data/*.json`) to match your project's JSON config locations:
-
-```bash
-# example for a project where JSON config lives in src/i18n/ and config/:
-sed -i 's|*/locales/*.json|*/data/*.json|*/src/i18n/*.json|*/config/*.json|' .claude/settings.json
-```
-
-(Adapt to your project layout.)
+Preview `node bin/deploy-hooks.mjs --hook jq-validate-json --enable-new` from
+the repository root. Follow the [installation steps](../README.md#how-to-install-a-hook)
+if the default glob `*/locales/*.json|*/data/*.json` fits. For other layouts,
+adapt that glob in a project copy of the snippet before registering it locally.
 
 ## Caveats
 

@@ -1,6 +1,8 @@
 # GitHub Actions Frugality
 
-> How to stop burning remote Actions minutes without giving up the checks that catch real bugs. Verified 2026 billing facts, a tiered scheme with an explicit default, and a check script that measures a repository before and after. **Context:** `always` (any repository that has workflows).
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28 -->
+
+> Historical 2026 billing analysis. Confirm the current plan, pricing and measured job duration before budgeting. Workflow changes, paid runs and persistent hooks require authorization. Keep existing required checks in place when testing cost reductions.
 
 ## Master TOC
 
@@ -48,7 +50,7 @@ Included allowance per month, for **private** repositories only ([GitHub Actions
 | Team | 3,000 | 2 GB | 10 GB |
 | Enterprise Cloud | 50,000 | 50 GB | 10 GB |
 
-Standard runner rates since 1 January 2026 ([Actions runner pricing](https://docs.github.com/en/billing/reference/actions-runner-pricing)):
+Standard runner rates in US dollars (USD) recorded for 1 January 2026 ([Actions runner pricing](https://docs.github.com/en/billing/reference/actions-runner-pricing)):
 
 | Runner | USD per minute | Ratio to Linux x64 |
 |---|---|---|
@@ -165,9 +167,9 @@ Profile C's merge queue is a genuine trade rather than a saving. Every pull requ
 ## Which account is being billed
 
 The allowance is attached to the **account that owns the repository**, not to the person who pushed.
-A personal repository draws on the personal account's allowance; a repository owned by an organisation
-draws on that organisation's, at that organisation's plan. Someone with a personal Pro plan pushing to
-an organisation's Free repository gets the organisation's Free allowance, not their own Pro one.
+A personal repository draws on the personal account's allowance; a repository owned by an organization
+draws on that organization's, at that organization's plan. Someone with a personal Pro plan pushing to
+an organization's Free repository gets the organization's Free allowance, not their own Pro one.
 
 Three things follow, and they are why one global answer to "should I self-host" does not exist.
 
@@ -177,31 +179,19 @@ Three things follow, and they are why one global answer to "should I self-host" 
    repositories regardless of plan. On a private repository the same job draws down the allowance and
    then bills.
 3. **Therefore the correct scheme differs per repository**, not per person. A public repository needs
-   none of this work. A private repository on a Free organisation is where every lever in this document
+   none of this work. A private repository on a Free organization is where every lever in this document
    earns its keep, and where a self-hosted runner stops being pointless and starts saving real money.
 
-Work out which case each repository is in before applying anything here:
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28 -->
 
-```bash
-# Owner and visibility, per repository
-gh repo view <owner>/<repo> --json nameWithOwner,visibility,isPrivate
-
-# Actual minutes used against the allowance, per account. The first is your personal account;
-# the second is an organisation you belong to. They are separate ledgers.
-gh api /users/<your-login>/settings/billing/actions
-gh api /orgs/<org>/settings/billing/actions
-
-# Which plan each account is on, which sets the allowance in the table above
-gh api /users/<your-login> --jq .plan.name
-gh api /orgs/<org> --jq .plan.name
-```
+Verify the repository owner and visibility, billing account, plan and reporting period before applying these examples. For an authorized account, use [GitHub’s billing usage reference](https://docs.github.com/en/rest/billing/usage) to select the applicable usage report. Keep account identifiers and raw usage reports private. Use offline estimates where billing access is unavailable.
 
 | Repository | Owner | Visibility | Minutes billed? | What to apply |
 |---|---|---|---|---|
 | Personal, public | personal account | public | No | Nothing here. Tune for feedback latency instead |
 | Personal, private | personal account | private | Yes, against the personal allowance | The full tiered scheme |
-| Organisation, public | organisation | public | No | Nothing here |
-| Organisation, private | organisation | private | Yes, against the ORGANISATION's allowance | The full tiered scheme, and self-hosted becomes worth costing out |
+| Organization, public | organization | public | No | Nothing here |
+| Organization, private | organization | private | Yes, against the organization's allowance | The full tiered scheme, and self-hosted becomes worth costing out |
 
 `actions-budget.mjs` assumes a private repository when run offline, because reporting a cost that turns
 out to be free is safer than reporting free minutes that are actually billed. Pass `--visibility public`
@@ -297,7 +287,7 @@ If you do run one, keep it to private repositories, prefer ephemeral single job 
 
 Beyond that list: the default images do not carry everything GitHub's runner images do, jobs run in containers rather than virtual machines so anything needing systemd fails, the artifact server is not started by default, `--matrix` cannot add values that are not already in the workflow, and `exclude` takes precedence over it. macOS and Windows runners cannot be emulated at all.
 
-**Verdict on idea (d).** `act` shortens the loop for *changing a workflow*. It does not lower your steady state minutes, because the expensive thing on every pull request is your test suite, and you can run that directly with no emulation layer. Use `act` when editing workflow YAML. Use a pre-push hook for everything else.
+**Verdict on idea (d).** `act` shortens the loop for *changing a workflow*. It does not lower your steady state minutes, because the expensive thing on every pull request is your test suite, and you can run that directly with no emulation layer. Review container images and workflow permissions before using `act`. Prefer existing local checks for ordinary changes.
 
 ## Pre-push local gates
 
@@ -310,18 +300,18 @@ The point of tier 1 is that a check which fails locally never becomes a remote r
 | [husky](https://typicode.github.io/husky/) + [lint-staged](https://github.com/lint-staged/lint-staged) | Node | No, sequential by default | Pure JavaScript repositories, the most widely documented setup |
 | Raw `.git/hooks` | None | No | A solo repository. They are per clone and are not shared, so they are a suggestion rather than a policy |
 
-Recommendation: **lefthook** for anything with more than one language, **pre-commit** for Python centred repositories, **husky plus lint-staged** for pure JavaScript. Whichever you pick, the hooks must be installed by a command in the repository, or half the team will not have them.
+Recommendation: **lefthook** for anything with more than one language, **pre-commit** for Python centred repositories, **husky plus lint-staged** for pure JavaScript. Offer a reviewed opt-in setup command. Preserve existing hooks and avoid changing other projects.
 
 Two rules that decide whether this works:
 
 1. **Keep tier 1 under 90 seconds.** Past that, people reach for the escape hatch, and a hook that gets bypassed saves nothing.
 2. **Keep tier 1 and tier 2 running the same commands.** The moment they diverge, the hook stops predicting CI.
 
-Templates for both hooks are in [`templates/actions-frugal-ci/git-hooks/`](../templates/actions-frugal-ci/TEMPLATE_README.md). Both refuse to run if a placeholder was left unsubstituted, because a hook that silently checks nothing is worse than no hook.
+Templates for both hooks are in [`templates/actions-frugal-ci/git-hooks/`](../templates/actions-frugal-ci/TEMPLATE_README.md). Both refuse to run if a template field is left unset, because a hook that silently checks nothing is worse than no hook.
 
 ## The check script
 
-[`scripts/actions-budget.mjs`](../scripts/actions-budget.mjs) reads `.github/workflows/*.yml` from disk and reports what a push actually costs.
+[`scripts/actions-budget.mjs`](../scripts/actions-budget.mjs) reads local workflow definitions and estimates the cost of a push using its rate assumptions.
 
 ```bash
 node scripts/actions-budget.mjs .                      # human readable
@@ -340,7 +330,7 @@ Design decisions worth knowing:
 - **Rates live in [`scripts/actions-budget.rates.json`](../scripts/actions-budget.rates.json)**, not in the code, so a price change is a config edit. Every entry is reachable by the classifier, so there are no unused knobs.
 - **Unknown means unknown.** A runner label the classifier does not recognise is priced as `unknown` and reported, never silently priced as Linux. A workflow it cannot parse is an `error` finding, never zero jobs.
 - **Every figure is an upper bound.** A job with an `if:` the tool cannot decide, such as a label check, is counted at full cost and reported separately.
-- **`--live` degrades with a stated reason.** GitHub retired the per-product Actions billing endpoint, which has returned zeros since 27 March 2025, and the replacement usage API is scoped to organisation and enterprise administrators. For a personal account there is often no readable live quota, and the script says so rather than printing a plausible zero.
+- **`--live` degrades with a stated reason.** GitHub retired the per-product Actions billing endpoint, which has returned zeros since 27 March 2025, and the replacement usage API is scoped to organization and enterprise administrators. For a personal account there is often no readable live quota, and the script says so rather than printing a plausible zero.
 
 The parser covers the subset of YAML that workflow files use. Anchors, aliases, and multi-document files are reported as errors rather than guessed at.
 

@@ -1,9 +1,15 @@
-<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27 -->
 > **语言：** [English](SEMANTIC_EVAL.md) | 中文
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27 -->
 
 # 任务行为复测
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28 -->
+
+本页用于评估任务结果。[宿主审计](HOST_AUDIT.zh.md)另行核对指令传递和配置。
 
 > 用 11 个合成样例复核改动，无需把私人稿件交给模型。
+
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28 -->
+示例和评测题要分开。2026 年 12 月复查发现，旧润色指南与四道固定题高度重合，这部分结果只作回归依据。新版已更换示例。每轮先检查已加载材料，再用不同领域、方向和数值的新题考察迁移。新题在投放前与受测代理隔离，记录已见样例的范围。自动检查只能发现已知的重合。
 
 ## 目录
 

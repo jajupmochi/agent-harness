@@ -1,6 +1,8 @@
 # Reference: VS Code Extensions
 
-> Knowledge table of VS Code extensions. **NEVER auto-install.** The author's primary IDE is PyCharm/IntelliJ (`.idea/` is in every project, `.vscode/` rarely is). VS Code is secondary; CC has its own equivalent of many extensions. This file exists so an agent knows these are options if the user works in VS Code.
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28 -->
+
+> Historical examples for VS Code users. Check the active profile, existing extensions and publisher before considering a change. Listing these examples grants no installation rights.
 
 ## Master TOC
 
@@ -10,13 +12,9 @@
 
 ## Agent rule
 
-**Never auto-install VS Code extensions.** When a task would benefit from one:
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28 -->
 
-1. Mention the extension as a recommendation
-2. Provide the install command (`code --install-extension <id>`)
-3. Let the user decide whether to install
-
-VS Code extension preferences are highly personal — what saves time for one person clutters another's UI.
+Check the user’s existing preferences and project tools. Only install an extension when authorized for that scope. Review the specific publisher and version first.
 
 ## CC-friendly defaults
 
@@ -35,13 +33,6 @@ If the user works in VS Code, these are worth recommending:
 | `cschlosser.doxdocgen` | Doxygen comment generator | `code --install-extension cschlosser.doxdocgen` |
 
 ## Other notable extensions on the system
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28 -->
 
-The author has 40+ extensions installed. Most are highly personal (Live2D, custom themes, Chinese book reader, MATLAB-specific, etc.). The CC-friendly subset above is what's worth recommending broadly.
-
-For a complete list of what the author has installed, run on the user's machine:
-
-```bash
-ls ~/.vscode/extensions
-```
-
-(But again: don't auto-install — ask first.)
+Use the Extensions view for the relevant profile. Keep unrelated personal choices out of the project inventory.

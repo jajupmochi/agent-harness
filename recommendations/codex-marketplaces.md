@@ -1,44 +1,23 @@
-# Codex Marketplaces & Skill Bundles
+> **Language:** English | [中文](codex-marketplaces.zh.md)
 
-> Third-party marketplaces, skill bundles, and curated collections for Codex.
+# Finding a Codex skill
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28 -->
 
-## Official
+A marketplace lists packages. An installed package can expose skills, hooks or connections. The active session determines which ones you can use. Start with the [Codex plugin guide](https://learn.chatgpt.com/docs/plugins) and the commands your version offers.
 
-| Source | Description |
+## Diagnose before changing anything
+
+1. Check `codex --version` and `codex plugin list --help`. In CLI 0.180.0, `codex plugin marketplace list` shows sources. Compare `codex plugin list --json` with `codex plugin list --available --json` to distinguish installed packages from other candidates. Keep the output private. Catalog queries can contact configured sources.
+2. In a fresh task in the intended project, inspect `/skills` and `/hooks`. Compare the source, plugin identifier, version and activation state. A similar display name may refer to a different skill. A directory in a cache may be inactive.
+3. If a name repeats, identify the selected implementation by source or path. Preserve existing user links. Remove a redundant registration only when its owner, effects and rollback are known and the change is authorized.
+
+## Preview this repository
+
+From the repository root, choose **one** preview. The [local installer](../scripts/install-codex-local.js) lists proposed changes without writing them.
+
+| Goal | Preview |
 |---|---|
-| **Codex Plugin Directory** | Built-in: /plugins in Codex app. Browse, install, share. |
-| **ChatGPT Plugin Store** | For MCP Apps mode: plugins discoverable in the ChatGPT ecosystem |
+| Expose individual local skills, including setup | `node scripts/install-codex-local.js --links-only --dry-run` |
+| Register the local plugin source | `node scripts/install-codex-local.js --plugin-only --dry-run` |
 
-## Third-Party Marketplaces
-
-| Marketplace | Description | Install |
-|---|---|---|
-| **Personal marketplace** | Your own plugins via `~/.agents/plugins/marketplace.json` | Local only |
-| **Workspace shared** | Plugins shared within your ChatGPT workspace | Codex app → Plugins → Share |
-
-## Skill Bundles (via /skills)
-
-| Bundle | Source | Description |
-|---|---|---|
-| **agent-harness skills** | This repository | 13 skills: code-verifier, research-critic, verify-visual, task-orchestrator, figma-design-fetch, etc. |
-| **superpowers skills** | Plugin | Batch tasks, subagents, session orchestration |
-| **openai-docs** | System | Official Codex and OpenAI documentation |
-| **plugin-creator** | System | Validate and publish Codex plugins |
-
-## How to add a marketplace
-
-See [Personal marketplace README](%7E/.agents/plugins/README.md) or create `~/.agents/plugins/marketplace.json`:
-
-```json
-{
-  "name": "personal",
-  "plugins": [
-    {
-      "name": "agent-harness",
-      "source": { "source": "local", "path": "./plugins/agent-harness" },
-      "policy": { "installation": "AVAILABLE", "authentication": "ON_INSTALL" },
-      "category": "Productivity"
-    }
-  ]
-}
-```
+The previews address different sets of components. A full installation can register both channels and change user hooks. Registration alone cannot establish which plugin the next task will use. See [plugin checks](codex-plugins.md) before granting trust.

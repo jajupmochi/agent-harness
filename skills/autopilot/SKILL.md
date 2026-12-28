@@ -1,20 +1,15 @@
 ---
 name: autopilot
 description: "Configure a recurring project run or inspect an existing schedule. A one-time autorun needs no timer."
+disable-model-invocation: true
 ---
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28 -->
 
-<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27 -->
-Resolve this skill directory to its real path before opening sibling files.
+# Autopilot
 
-# autopilot
-
-> Read `../general/autopilot/SKILL.md` for the full Claude source. This
-> Codex wrapper maps the autopilot workflow to Codex tooling.
-
-## Scheduling
-
-Read `../../docs/autopilot/README.md` and `../../docs/autopilot/PROMPT.md`
-only for an explicit setup or maintenance request. Confirm the project,
-schedule and permissions before creating a timer. Check which scheduling
-features the current host supports. The supplied timer starts Claude Code,
-so obtain approval for that client and any associated costs first.
+Resolve this skill directory and follow `../general/autopilot/SKILL.md`.
+For a single request, finish the authorized work in this session. For an
+explicit recurring request, check the existing schedule and use the current
+host's scheduling feature within the approved scope, timing and budget.
+A separate client, local monitor, renewal or recovery attempt requires
+separate authorization. Keep status checks read-only.

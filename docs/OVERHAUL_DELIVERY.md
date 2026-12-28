@@ -1,4 +1,7 @@
 # agent-harness overhaul — delivery summary
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28 -->
+
+> **Historical delivery report · 2026-07-10.** The instructions and observations below belong to that snapshot. For current behavior, see the [host audit](HOST_AUDIT.md) and [setup guide](../USAGE.md).
 
 A 16-task overhaul turning agent-harness into a multi-agent (Claude Code · Codex · opencode) harness with
 token/memory/model tooling. This is the one-page map of what shipped, how to use it, and what remains.

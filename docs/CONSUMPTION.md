@@ -3,7 +3,8 @@
 
 # Use the harness
 
-[Instructions](#instructions) · [Skills](#skills) · [Verification](#verification)
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28 -->
+[Setup and rollback](../USAGE.md) · [Instructions](#instructions) · [Skills](#skills) · [Verification](#verification) · [Host audit](HOST_AUDIT.md)
 
 ## Instructions
 
@@ -22,10 +23,11 @@ Back up the file named by the preview. Inspect its existing managed block and an
 
 ## Skills
 
-Choose one [Codex discovery path](../USAGE.md#codex-local-activation). User links reference the current checkout. A plugin uses a cached copy and needs explicit installation when it is merely available. Check the actual marketplace ID and use `codex plugin list --available --json`. A checkout with a Claude-only hook registration is unsuitable for a Codex plugin. Review role files and hook registrations separately. No automatic update from an installation or a published version is assumed.
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28 -->
+Choose one [Codex discovery path](../USAGE.md#codex-local-activation). User links follow the selected checkout. A plugin may use an older cached copy. Use `codex plugin list --available --json` to check the source, plugin ID and enabled state. Select the matching package before approving installation. Keep Claude commands and Codex event definitions separate. Inspect role profiles and trust independently.
 
 ## Verification
 
-Run `node bin/rule-activation.mjs --agent codex --check` or replace `codex` with `claude`. Inspect the selected sources with `--verbose`. A different managed block, a missing file or a global Codex override fails the check. Inspect the project chain and the actual prompt in a clean, non-sensitive test project. Start a fresh thread after changing preferences. Restoring an earlier thread can retain both sets of instructions. See the [audit](strategy/AUDIT_REPORT_2026-12-27.md) for limits and probes.
+Run `node bin/rule-activation.mjs --agent codex --check` or replace `codex` with `claude`. Inspect the selected sources with `--verbose`. A different managed block, a missing file or a global Codex override fails the check. Inspect the project chain and the actual prompt in a clean, non-sensitive test project. Start a fresh thread after changing preferences. Restoring an earlier thread can retain both sets of instructions. See the [audit](HOST_AUDIT.md) for limits and probes.
 
 To revert, compare the current marked section with the version just installed. Restore only that section from the backup if unchanged. Keep later edits, other sections and preexisting skill links. If the destination was new, remove it only if it still exactly matches the generated content.

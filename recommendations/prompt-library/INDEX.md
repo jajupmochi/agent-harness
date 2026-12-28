@@ -1,6 +1,8 @@
 # Prompt library
 
-> Reusable prompts, de-privacy'd and tagged by scenario — copy the Optimized block, or read When to use to decide whether this is the right prompt for the job.
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28 -->
+
+> These are examples from earlier tasks. Read the intended use first. Adapt the target and scope before copying. Permissions, installation requests, publishing instructions and automatic runs in a sample apply only if the current user authorizes them for the current task.
 
 ## Master TOC
 
@@ -9,7 +11,7 @@
 
 ## All prompts
 
-18 reusable prompt(s). Each file holds the original prompt, an optimized rewrite, and when to use / when not to use it.
+Each file holds the original prompt, an optimized rewrite, and when to use / when not to use it.
 
 | title | scenarios | when to use | source | file |
 |---|---|---|---|---|

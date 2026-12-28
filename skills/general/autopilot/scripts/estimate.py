@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28
 """autopilot estimate.py — formal, numeric project time estimation (no guessing).
 
 Implements the model from docs/autopilot/README.md §5:
@@ -24,6 +25,8 @@ import os
 import random
 import statistics
 import sys
+
+from control import checked, project_dir
 
 BASE = os.path.expanduser("~/.claude/autopilot")
 
@@ -53,9 +56,9 @@ def monte_carlo(history: list[float], target: float, trials: int = 10000) -> dic
 
 
 def _store(proj: str) -> str:
-    d = os.path.join(BASE, proj)
-    os.makedirs(d, exist_ok=True)
-    return os.path.join(d, "estimates.jsonl")
+    directory = project_dir(proj, BASE)
+    directory.mkdir(mode=0o700, parents=True, exist_ok=True)
+    return str(checked(directory/"estimates.jsonl"))
 
 
 def main(argv: list[str]) -> int:
@@ -98,4 +101,8 @@ def main(argv: list[str]) -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(main(sys.argv))
+    os.umask(0o077)
+    try:
+        sys.exit(main(sys.argv))
+    except (OSError, ValueError, TypeError, IndexError):
+        sys.exit(2)

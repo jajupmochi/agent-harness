@@ -43,10 +43,14 @@ breaks are excluded from the line-oriented linter input.
 ## Claude Code
 <!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27 -->
 
-Use [settings.snippet.json](settings.snippet.json) to merge registrations into
-the existing hooks object. Keep the other handlers. Copy the shell scripts
-together, including review_session.sh, then inspect the registrations in
-`/hooks`. UserPromptSubmit clears pending records after an interrupted turn.
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28 -->
+Preview `node bin/deploy-hooks.mjs --hook review-gate --enable-new` from the
+repository root. The publishing checks read policy from the default Claude
+profile, so a custom root is refused. Follow the
+[installation steps](../README.md#how-to-install-a-hook) and inspect the four
+events in [settings.snippet.json](settings.snippet.json).
+
+UserPromptSubmit clears pending records after an interrupted turn.
 PostToolUse tracks the current session's Write and Edit paths in the working
 directory. Shell writes and external paths need separate review.
 

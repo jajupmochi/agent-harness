@@ -1,9 +1,15 @@
-<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27 -->
 > **Language:** English | [中文](SEMANTIC_EVAL.zh.md)
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27 -->
 
 # Reviewing task behavior
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28 -->
+
+This procedure evaluates task outcomes. The [host audit](HOST_AUDIT.md) covers delivery and configuration separately.
 
 > Use eleven synthetic cases to review a change without sending drafts to a model.
+
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28 -->
+Keep examples separate from evaluation inputs. A December 2026 review found that the earlier editing guide closely resembled four fixed cases. Those outcomes count as regression evidence only. The guide now uses different examples. Check for overlap with loaded references before each run. Test generalization on fresh domains, reversed directions and changed values. Preserve the sealed prompts outside the tested agent's view until use and record any exposure. The automated overlap check only catches known collisions.
 
 ## Master TOC
 

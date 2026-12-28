@@ -1,76 +1,30 @@
-# Philosophy
-
-> Why these rules exist. The "why" is what makes them stick — without it, every new project re-invents them, and the lessons of the previous project don't carry forward.
-
 > **Language:** English | [中文](PHILOSOPHY.zh.md)
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28 -->
 
-## Master TOC
+# How the defaults are chosen
 
-- [Origin](#origin)
-- [Three core tensions](#three-core-tensions)
-- [Conventions adopted](#conventions-adopted)
-- [Conventions rejected](#conventions-rejected)
-- [Living document](#living-document)
+The same instruction can help a risky release and get in the way of a one-line edit. Keep permanent instructions short. Use a skill when it supplies a procedure the task needs. Add an executable hook only when its event and permissions match the check.
 
-## Origin
-
-Across half a dozen projects (`liulian-python`, `swiss-river-network-benchmark`, `AI_Mur4Cast`, `jajupmochi.github.io`, etc.) the same Claude Code rules kept getting re-invented:
-
-- "Plan before implementing"
-- "Use uv + ruff for Python"
-- "Bilingual docs for human-facing content"
-- "Format on `PostToolUse:Write|Edit`"
-- "Authoritative references" section pointing at sub-docs
-- Conventional Commits
-
-Each project's CLAUDE.md drifted slightly from the others. New projects copy-pasted rules from the most-recent project (which had inherited from the one before it). Bugs propagated. Improvements didn't.
-
-This library is the consolidation. The cost of one shared distillation is paid once; every new project benefits.
-
-## Three core tensions
-
-### 1. Speed vs. control
-
+## Speed and control
 <!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27 -->
 
 Let authorized, reversible work proceed. Ask when a decision changes scope, exposes information or is difficult to reverse. Offer strict review before each phase and edit when the user chooses it. The number of files or tools does not measure risk.
 
-### 2. Density vs. discoverability
+## Shared defaults and local choices
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28 -->
 
-A 5-page CLAUDE.md captures everything but Claude won't load it all into working memory. A one-page CLAUDE.md is loaded in full but misses cases.
+| Situation | Choice | Example |
+|---|---|---|
+| A constraint applies throughout a project | Put it in the nearest project instructions. | Use the project’s existing test command and preserve its release policy. |
+| A preference should follow the user | Preview a small [managed profile](CONSUMPTION.md). | Lead with the answer and honor an exact output format. |
+| A procedure depends on the task | Select a [skill](../skills/README.md) on demand. | Check a research comparison when judging evidence. Keep a spelling correction local. |
+| The same event needs a repeatable check | Review a [hook](../hooks/README.md) and its host adapter. | Check edited Python locally. Request formatting separately where it is optional. |
 
-**Resolution:** keep CLAUDE.md minimal — apply the "would Claude get this wrong" test to every line. Push verbosity into linked rules / skills / `@imports`. Use `INVENTORY.md` as the navigable index.
+Use the requested language and the project’s own tools. A template can propose conventions. It cannot authorize publication, create a schedule or grant a reviewer weaker permissions than its parent. Address dependencies when changes overlap. Handle unrelated edits independently.
 
-### 3. Project-specific vs. universal
+## What counts as evidence
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28 -->
 
-Static-site rules (i18n parity, bilingual docs, visual verification) don't apply to ML research packages. Universal rules (plan-before-edit, Chinese output) apply to everything.
+A manifest shows registration. A host listing shows discovery. An event or command trace can show execution. A result still needs a check against the user’s request. For example, a proofreading test should verify that a change preserved the reported number and its qualification. A successful hook exit cannot establish that.
 
-**Resolution:** every rule has a `scope:` field in its frontmatter (e.g. `universal`, `python-research`, `static-site`, `ml-experiment`). The `setup/init-agent-config` skill asks the user which scopes apply per new project, and only writes those rules in.
-
-## Conventions adopted
-
-These show up across nearly all of Linlin's projects and are worth standardizing:
-
-- **Conventional Commits** — `feat:`, `fix:`, `docs:`, `refactor:`, `chore:`.
-- **uv + ruff** for all Python — no `pip`, no `black`. Even when `pyproject.toml` still has a `[tool.black]` block, ruff is canonical.
-- **`pyproject.toml` extras** for optional deps with `ImportError` capture and helpful install hint.
-- **Master TOC** on every markdown file.
-- **`NAME.md` + `NAME.zh.md`** for human-facing docs (opt-in per project).
-- **`PostToolUse: Write|Edit`** format hook (Python: ruff; JSON: jq).
-- **chrome-devtools MCP** for visual verification on UI work.
-- **Phased planning** for non-trivial tasks.
-- **Pre-edit confirmation** for explicit checkpoints and actions requiring consent.
-- **Authoritative references** pointer in CLAUDE.md (don't re-derive what's in a sub-doc).
-
-## Conventions rejected
-
-These appear in some projects but are too specialized or heavyweight for general adoption:
-
-- **Hierarchy IDs (`H1.M2.G3.T4`)** — only `jajupmochi.github.io` uses these because it has a real long-lived roadmap. Most projects don't need it; `git log` + a short PLAN.md is enough.
-- **`UPDATES.md` daily log doctrine** — overkill for short-lived projects. Available in the static-site template if needed.
-- **Black** — consolidating on `ruff format` only. Leftover `[tool.black]` blocks in `pyproject.toml` are technical debt to clean up, not config to honor.
-- **Per-project CLAUDE.local.md** — only the personal-site needs one (job-hunt context, ML researcher framing). For most projects, the global `~/.claude/CLAUDE.md` covers personal preferences.
-
-## Living document
-
-Updates here trail the corresponding rule edits. When a `RULE.md` changes its rationale, this doc gets updated in the same batch. The list of "adopted" and "rejected" conventions is empirical — based on what's actually working across Linlin's projects, not on a-priori best practices.
+Use [the host audit](HOST_AUDIT.md) for current coverage, [the evaluation guide](SEMANTIC_EVAL.md) for paired examples and [the inventory](../INVENTORY.md) to find each rule. Keep opt-in behaviors reversible. If a preference changes, verify a fresh session and compare it with any resumed thread.

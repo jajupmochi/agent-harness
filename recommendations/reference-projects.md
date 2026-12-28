@@ -10,7 +10,9 @@
 
 ## How to use this list
 
-Each entry is a **project to study**, not a package to install. The link goes to the GitHub repo (and live demo when available). When reaching for a technique demonstrated here, clone or browse the source rather than re-deriving from scratch.
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28 -->
+
+Study the technique in the linked source. Check the license for the exact revision and any assets separately. Reuse the design principle with original materials. A reference link alone does not authorize a clone, dependency download or local server.
 
 Entry shape:
 
@@ -26,11 +28,11 @@ Entry shape:
 ### mykonos-island-voxels — isometric island builder, zero-dependency Canvas 2D
 
 - **Link**: [github.com/boona13/mykonos-island-voxels](https://github.com/boona13/mykonos-island-voxels) · live demo: [mykonos-island-voxels.netlify.app](https://mykonos-island-voxels.netlify.app)
-- **License**: MIT (code + PNG asset pack)
+- **License**. Check the source and asset terms separately before reuse.
 - **Author**: `boona13`
 - **Stack**: pure vanilla JavaScript ES modules + HTML5 Canvas 2D. **Zero external frameworks / bundlers / dependencies.**
 - **Why study it**:
-  - **Painterly asset pipeline** — 75+ PNG assets pre-rendered at 6× resolution, tasteful Mediterranean / Mykonos aesthetic; shows how to ship a visually rich app without a 3D engine.
+  - **Painterly asset pipeline** — Pre-rendered PNG assets, tasteful Mediterranean / Mykonos aesthetic; shows how to ship a visually rich app without a 3D engine.
   - **Layered cache rendering** — the rendering pipeline caches layers to keep redraw cheap as the grid grows.
   - **Spatial occupancy indexing** — efficient hit-testing and placement on a 14×14 grid; portable pattern for any tile/grid editor.
   - **Touch-first mobile UI** — gesture controls (pan, pinch, place) designed for phone, with desktop as the secondary target. Few demos take touch seriously.
@@ -42,17 +44,9 @@ Entry shape:
   - Need a **visually rich Canvas 2D demo** without taking on Three.js / R3F / WebGL complexity.
   - Designing a **touch-first** browser tool — the gesture handling is worth porting.
   - Showing what's achievable in **zero-dep ES-modules-only** form — useful when prototyping or when you can't add a build pipeline.
-- **Local install / run**:
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28 -->
 
-  ```bash
-  git clone https://github.com/boona13/mykonos-island-voxels.git
-  cd mykonos-island-voxels
-  # Serve via any local HTTP server (file:// breaks ES module imports):
-  python3 -m http.server 8000
-  # or:
-  npx serve .
-  # Then open http://localhost:8000/index.html
-  ```
+For an authorized local preview, use a reviewed copy in a separate directory containing only public demo files. Serve that directory on the loopback interface. Check that no private files or links are exposed and stop the server when the preview ends.
 
 ## Companion
 

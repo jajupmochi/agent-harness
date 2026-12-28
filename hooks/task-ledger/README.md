@@ -119,14 +119,15 @@ python3 $L close
 ```
 
 ## Install
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28 -->
 
-```bash
-mkdir -p ~/.claude/hooks/task-ledger
-cp scripts/{ledger.py,gate.sh,capture.sh} ~/.claude/hooks/task-ledger/
-chmod +x ~/.claude/hooks/task-ledger/*
-```
+Preview the default Claude profile with
+`node bin/deploy-hooks.mjs --hook task-ledger --enable-new` from the repository
+root. Follow the [installation steps](../README.md#how-to-install-a-hook) to
+apply and check both events. The ledger reads its global configuration from
+the default profile, so the installer refuses a custom root.
 
-Then merge `settings.snippet.json` into `~/.claude/settings.json`. Optionally copy
+Optionally copy
 `task-ledger.conf.example` to `~/.claude/hooks/task-ledger/task-ledger.conf` and
 `profiles.example.json` to a project's `.agent/ledger/profiles.json`.
 

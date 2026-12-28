@@ -119,7 +119,9 @@ function symlinkDir(source, target) {
         // The link itself exists. Its missing destination is a conflict.
       }
     }
-    if (!force || stat.isDirectory()) return skip(`existing different path: ${target}`);
+    // AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28
+    // --force can retarget a link. It never deletes a regular file, device or directory.
+    if (!force || !stat.isSymbolicLink()) return skip(`existing different path: ${target}`);
     log(`remove ${target}`);
     if (!dryRun) fs.unlinkSync(target);
   }
@@ -154,6 +156,11 @@ function writeUserFile(target, contents) {
     if (!force) {
       return skip(`existing different file: ${target} (review before replacing)`);
     }
+    // AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28
+    // Replacing a multi-purpose hook file could silently deactivate other guards.
+    if (target === globalHooksPath && current !== undefined && !ownsHookCommands(current, contents)) {
+      return skip("custom or invalid hooks require manual merge: " + target);
+    }
     if (current !== undefined) {
       const stamp = new Date().toISOString().replace(/[-:.TZ]/g, "");
       const backup = `${target}.bak.${stamp}`;
@@ -177,13 +184,57 @@ function writeUserFile(target, contents) {
   }
 }
 
+// AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28
+// The host passes commands to a shell. Leave ordinary paths byte-identical
+// so an existing reviewed hook does not acquire a new identity on reinstall.
+function hookCommand(script) {
+  if (/^[A-Za-z0-9_@%+=:,./-]+$/.test(script)) return script;
+  return "'" + script.replaceAll("'", "'\\''") + "'";
+}
+
+// AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28
+// Accept only command handlers from this installation, including the older
+// unquoted spelling. Do not parse or run user shell strings to determine ownership.
+function ownsHookCommands(current, rendered) {
+  let data;
+  try {
+    data = JSON.parse(current);
+  } catch (error) {
+    if (error instanceof SyntaxError) return false;
+    throw error;
+  }
+  if (!data?.hooks || typeof data.hooks !== "object" || Array.isArray(data.hooks) ||
+      Object.keys(data).some(key => key !== "hooks")) return false;
+  const installed = JSON.parse(rendered).hooks;
+  // Compare whole event groups. Known scripts with a narrower matcher,
+  // custom timeout, or additional properties are user-managed too.
+  const { isDeepStrictEqual } = require("node:util");
+  return Object.entries(data.hooks).every(([event, groups]) => {
+    if (!Array.isArray(groups) || !Array.isArray(installed[event])) return false;
+    const remaining = installed[event].slice();
+    return groups.every(group => {
+      const index = remaining.findIndex(expected => {
+        if (isDeepStrictEqual(group, expected)) return true;
+        if (!Array.isArray(group?.hooks)) return false;
+        const normalized = group.hooks.map(hook =>
+          typeof hook?.command === "string" && path.isAbsolute(hook.command)
+            ? { ...hook, command: hookCommand(hook.command) } : hook);
+        return isDeepStrictEqual({ ...group, hooks: normalized }, expected);
+      });
+      if (index === -1) return false;
+      remaining.splice(index, 1);
+      return true;
+    });
+  });
+}
+
 function renderUserHooks() {
   const hooks = JSON.parse(fs.readFileSync(path.join(repoRoot, "hooks.json"), "utf8"));
   for (const groups of Object.values(hooks.hooks || {})) {
     for (const group of groups) {
       for (const hook of group.hooks || []) {
         if (typeof hook.command === "string" && hook.command.startsWith("./")) {
-          hook.command = path.resolve(repoRoot, hook.command);
+          hook.command = hookCommand(path.resolve(repoRoot, hook.command));
         }
       }
     }

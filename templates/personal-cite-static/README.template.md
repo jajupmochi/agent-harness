@@ -1,8 +1,7 @@
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28 -->
 # <SITE_NAME>
 
 > <DESCRIPTION>
-
-> **Language:** English | [中文](README.zh.md)
 
 ## Master TOC
 
@@ -18,7 +17,7 @@
 ## Local development
 
 ```bash
-python3 -m http.server 8000
+python3 -m http.server 8000 --bind 127.0.0.1
 # Open http://localhost:8000/index.html
 ```
 
@@ -31,4 +30,4 @@ python3 -m http.server 8000
 
 ## License
 
-MIT (see [LICENSE](LICENSE)).
+<PROJECT_LICENSE_AND_TERMS>

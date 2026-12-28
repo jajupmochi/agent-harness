@@ -2,6 +2,9 @@
 <!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27 -->
 
 # 2026 年 12 月 27 日 Harness 本机审计
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28 -->
+
+> **初次审计 · 2026-12-27。** 下文保留当时的环境、结果及限制。当前配置请查[宿主审计](../HOST_AUDIT.zh.md)和[使用指南](../../USAGE.zh.md)。
 
 这份初审保留当时的观察。后续修改、审查钩子和配对实验见 [0.2.0 复盘](../ADAPTIVE_RELEASE.zh.md)。
 

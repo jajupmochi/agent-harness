@@ -1,4 +1,7 @@
 # AI-generated code review — landscape, analysis & the `review-gate` plugin
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28 -->
+
+> **Historical research and design · 2026-06-24.** The instructions and observations below belong to that snapshot. For current behavior, see the [host audit](../HOST_AUDIT.md) and [setup guide](../../USAGE.md).
 
 Reference + analysis behind the `review-gate` hook plugin (see `hooks/review-gate/`). Researched 2026-06-24.
 Goal: make review of AI-agent-generated code **enforced on every code-changing turn, in every session, never skipped** — because review (not generation) is now the bottleneck.

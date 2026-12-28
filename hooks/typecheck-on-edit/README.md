@@ -22,9 +22,11 @@ fixed agent workflow with a mandatory verification gate, and (c) **non-LLM deter
 A typecheck that blocks on `exit 2` keeps generated UI code compiling as the agent iterates.
 
 ## Install
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28 -->
 
-Merge `settings.snippet.json` into your project's `.claude/settings.json` (or `~/.claude/settings.json`). Adjust
-the script path if agent-harness is not at `~/.claude/agent-harness`.
+Preview `node bin/deploy-hooks.mjs --hook typecheck-on-edit --enable-new` from
+the repository root. Follow the [installation steps](../README.md#how-to-install-a-hook)
+and verify the project tools before enabling automatic formatting.
 
 ## Test
 

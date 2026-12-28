@@ -22,9 +22,11 @@ needs them to learn which variables a project expects); real dotenv files (`.env
 `.env.production`, …) are blocked.
 
 ## Install
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28 -->
 
-Merge `settings.snippet.json` into your project's `.claude/settings.json`. Adjust the script path if
-agent-harness is not at `~/.claude/agent-harness`.
+Preview `node bin/deploy-hooks.mjs --hook block-env-read --enable-new` from the
+repository root. Follow the [installation steps](../README.md#how-to-install-a-hook)
+to apply and verify the `Read` matcher.
 
 ## Test
 

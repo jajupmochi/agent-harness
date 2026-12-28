@@ -14,7 +14,8 @@
 ## Scope
 <!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27 -->
 
-Follow the requested boundaries, the author's supplied samples and the actual venue or call. Keep the author's language, structure and choice of voice during a polish. A scientific term, a necessary hyphen or an uncertainty qualifier may carry the point of the sentence. In “a well-known estimator,” keep the compound. In “statistically significant (p = 0.03),” preserve the statistical conclusion and the exact value. Do not infer effect size, test, threshold or practical importance from that phrase.
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28 -->
+Follow the requested boundaries, the author's supplied samples and the actual venue or call. Keep the author's language, structure and choice of voice during a polish. A scientific term, a necessary hyphen or an uncertainty qualifier may carry the point of the sentence. For example, keep the compound in “a time-varying coefficient.” Retain the comparison operator, precision and direction of a reported interval or significance test. Do not infer an effect size, threshold or practical importance from significance alone.
 
 Use a supplied sample to match the author's terminology, sentence rhythm, choice of active or passive voice and degree of caution. Copy none of its facts into the draft. During a polish, change only the requested text. Flag factual doubts separately when the format allows. Do not invent experiments, statistics, citations, personal history or evidence. Preserve required disclosures.
 
@@ -27,14 +28,16 @@ For a full paper, check whether the abstract and conclusion agree with the resul
 
 In a rebuttal, separate a confirmed problem, a point to check and an optional experiment. Distinguish completed revisions from proposed checks. Keep only qualifications that affect interpretation in the manuscript.
 
-**Synthetic edits.** If both model and preprocessing changed and accuracy rose from 82% to 85%, “Accuracy rose from 82% to 85% after both changes” preserves the observation. “The new model added three percentage points” invents an attribution. If two catchments showed an association, “在观测的两个流域中，降雨量与径流量相关” conveys the finding without speculating about causes or other regions.
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28 -->
+**Example.** A trial measured heat loss after both insulation and window seals changed. Describe the measured difference for the combined renovation. Attributing the change to a specific component requires a comparison that separates it. For an observational result, keep the population and observation period attached to the claim.
 
 ## Proposals
 <!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27 -->
 
 Answer the actual field within its word limit. Preserve the stated ambition. Connect each proposed outcome to the available feasibility evidence, unresolved dependency or planned check. If a later aim depends on an earlier result, use a fallback only when supplied or clearly offered as a suggestion.
 
-Separate completed work, evidence of feasibility and plans. For example, a potential contact and an unsigned pilot support “我们已找到潜在试点联系人，协议尚未签署。” They do not establish customer adoption, payment or a revenue forecast. Do not invent partners, letters, commitments or milestones.
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28 -->
+Separate completed work, evidence of feasibility and plans. A prototype demonstrated on archived images establishes feasibility on those inputs. Describe a planned field evaluation as future work. Keep partner commitments, adoption and revenue tied to their own evidence.
 
 For a business analysis, distinguish internal estimates from external evidence and contracted amounts from receipts. Keep currency, time period, units and assumptions alongside figures. Explain projections as conditional, preserve downside costs and exclude unconfirmed funding from the base case. A source that verifies market size cannot verify the firm's own sales.
 

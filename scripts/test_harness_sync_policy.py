@@ -83,7 +83,7 @@ class HarnessSync(unittest.TestCase):
         commands = ["node bin/deploy-skills.mjs --agent claude", "node bin/harness-feedback.mjs --list"]
         for command in commands:
             self.assertIn(f"`{command}`", COMMAND)
-        for rel in ("bin/harness-feedback.mjs", "bin/deploy-skills.mjs", "adapters/manifest.source.json"):
+        for rel in ("bin/harness-feedback.mjs", "bin/deploy-skills.mjs", "bin/native-paths.cjs", "adapters/manifest.source.json"):
             dest = self.repo / rel
             dest.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(ROOT / rel, dest)

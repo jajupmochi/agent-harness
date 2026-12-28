@@ -1,4 +1,7 @@
 # A Per-Project, Grep-Native Memory Flywheel for Coding Agents
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28 -->
+
+> **Design draft only · 2026-07-10.** The instructions and observations below belong to that snapshot. For current behavior, see the [host audit](../HOST_AUDIT.md) and [setup guide](../../USAGE.md).
 
 **Status: DESIGN DRAFT (v0.1).** Design + evaluation *design* only — no experiments have been run yet.
 Citations marked ⚠ are 2026 preprints not yet verified as peer-reviewed and must be confirmed (or dropped to

@@ -1,9 +1,4 @@
-## incremental-delivery
+## Incremental delivery
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28 -->
 
-Ship completed, **independent** pieces as they finish — don't idle-wait for the whole batch. When a
-unit of work is verifiable and not directly interdependent with what is still running: **verify for
-real → push to `develop`/staging → verify remotely (including a visual screenshot for UI) → report
-that piece with the evidence**, so the user can validate early. Do this per piece, not per batch.
-Hold only when the next piece genuinely depends on the in-flight one, when it isn't independently
-verifiable yet, or when shipping would cross an authorization boundary (production, `main`,
-irreversible) — those still need the user's explicit go.
+Complete independent changes in dependency order. Keep each unit testable. Continue useful work around blockers. Report meaningful progress and unresolved dependencies. Deployment, publication and notifications require their own authorization.

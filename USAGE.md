@@ -1,514 +1,77 @@
-# USAGE — Operation Guide
-
-> Step-by-step walkthroughs for the most common scenarios with `agent-harness`.
-
 > **Language:** English | [中文](USAGE.zh.md)
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28 -->
 
-## Master TOC
+# Set up one host
 
-- [0. Install agent-harness (once per machine)](#0-install-agent-harness-once-per-machine)
-- [1. Bootstrap a new Python research project](#1-bootstrap-a-new-python-research-project)
-- [2. Bootstrap a new static personal site](#2-bootstrap-a-new-static-personal-site)
-- [3. Add agent-harness to an existing project](#3-add-agent-harness-to-an-existing-project)
-- [4. Customize a rule for one project](#4-customize-a-rule-for-one-project)
-- [5. Add a new rule / skill / hook to the lib](#5-add-a-new-rule--skill--hook-to-the-lib)
-- [6. Update agent-harness to the latest version](#6-update-agent-harness-to-the-latest-version)
-- [7. Publish a new version (maintainer)](#7-publish-a-new-version-maintainer)
-- [Troubleshooting](#troubleshooting)
+Use this guide from the root of a trusted local checkout. Start with a preview. For a single task, you can read [a skill](skills/README.md) directly without installing anything.
 
-## 0. Install agent-harness (once per machine)
+[Codex](#codex-local-activation) · [Claude Code](#claude-code) · [OpenCode](#opencode) · [Projects](#project-setup) · [Check](#check-an-installation) · [Undo](#rollback)
 
-Pick one of **6 Claude Code methods**, or use the separate Codex path below. Quick guide:
+## Before you write
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28 -->
 
-| Method | Best for | Network at session start | Update mechanism |
-|---|---|---|---|
-| **A) npx** ⭐ recommended | Fastest one-liner from a terminal | none | `npx ...` again |
-| **B) `/plugin` interactive** | Browse-and-install from inside Claude Code | partial | `/plugin update` |
-| **C) `/plugin install` direct** | If you already know the plugin name | partial | `/plugin update` |
-| **D) Local `git clone`** | Manual control / offline-friendly | none | `git pull` |
-| **E) Raw URL `@imports`** | No install at all — just URLs in CLAUDE.md | required | automatic (live) |
-| **F) Copy-paste prompt** | Hands-off — let CC do everything | none | re-run prompt |
+1. Check the checkout, current branch and local changes. Use `Node.js` 18 or later for the JavaScript tools. The offline adapter tests also use Git, Bash, Python 3 and PyYAML. Check the [host audit](docs/HOST_AUDIT.md) for the versions and limits of actual tests.
+2. Select the host and scope. A project instruction, a user skill link, a plugin and an executable hook have different effects. Back up the files that would change and record existing link targets and enabled states privately.
+3. Run only the relevant preview. If a target points elsewhere, an instruction is overridden, or a hook is already registered, inspect that difference before proceeding. Never force an install to clear a warning.
 
-### A) `npx` (recommended)
-
-The fastest path. Zero config:
-
-```bash
-npx github:jajupmochi/agent-harness
-```
-
-This runs [`bin/install.js`](https://github.com/jajupmochi/agent-harness/blob/main/bin/install.js) which:
-1. Clones the lib to `~/.claude/agent-harness/`
-2. Symlinks the `init-agent-config` skill into `~/.claude/skills/` so `/init-agent-config` becomes available globally
-3. Prints next steps
-
-To update later: `npx github:jajupmochi/agent-harness` again (it detects existing install and prints `git pull` instructions).
-
-### B) `/plugin` interactive (inside Claude Code)
-
-Browse the plugin marketplace and pick agent-harness:
-
-```
-/plugin marketplace add jajupmochi/agent-harness
-/plugin
-# Browse and install agent-harness
-```
-
-After install, `/init-agent-config` is available in any project.
-
-### C) `/plugin install` direct (inside Claude Code)
-
-If you already know the plugin name:
-
-```
-/plugin install jajupmochi/agent-harness
-```
-
-(Works once the plugin spec stabilizes — the manifest at [`.claude-plugin/plugin.json`](https://github.com/jajupmochi/agent-harness/blob/main/.claude-plugin/plugin.json) is ready.)
-
-### D) Local `git clone` (canonical)
-
-For full manual control:
-
-```bash
-git clone https://github.com/jajupmochi/agent-harness.git ~/.claude/agent-harness
-
-# Symlink the init skill so /init-agent-config is available globally:
-ln -s ~/.claude/agent-harness/setup/init-agent-config ~/.claude/skills/init-agent-config
-```
-
-Update with `cd ~/.claude/agent-harness && git pull`.
-
-### E) Raw URL `@imports` (no install)
-
-You don't install anything. Instead, your project's `CLAUDE.md` has `@import` lines pointing at GitHub raw URLs:
-
-```markdown
-@https://raw.githubusercontent.com/jajupmochi/agent-harness/main/rules/pre-edit-confirmation/snippet.md
-```
-
-Always live, but requires network on session start. The `/init-agent-config` slash command won't be available globally — you'd manually compose `CLAUDE.md` rather than using the scaffold skill.
-
-### F) Copy-paste prompt to Claude Code
-
-Open Claude Code in any directory (no install needed). Paste this prompt verbatim and Claude will execute the install for you:
-
-> Please install agent-harness from https://github.com/jajupmochi/agent-harness:
->
-> 1. Run: `git clone https://github.com/jajupmochi/agent-harness.git ~/.claude/agent-harness`
-> 2. Run: `mkdir -p ~/.claude/skills && ln -s ~/.claude/agent-harness/setup/init-agent-config ~/.claude/skills/init-agent-config`
-> 3. Confirm done and tell me to run `/init-agent-config` in my project.
-
-Or in Chinese:
-
-> 请帮我从 https://github.com/jajupmochi/agent-harness 安装 agent-harness：
->
-> 1. 跑：`git clone https://github.com/jajupmochi/agent-harness.git ~/.claude/agent-harness`
-> 2. 跑：`mkdir -p ~/.claude/skills && ln -s ~/.claude/agent-harness/setup/init-agent-config ~/.claude/skills/init-agent-config`
-> 3. 确认完成后告诉我在项目里跑 `/init-agent-config`。
-
-This works because Claude Code can execute shell commands and reads the GitHub URL from the prompt.
-
----
-
-### Codex local activation
-
+## Codex local activation
 <!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27 -->
 
-Preview from the repository root with `node scripts/install-codex-local.js --dry-run`. Preview writes nothing. The installer preserves conflicting content, dangling links and real directories, and skips symlinked parents. Review each `skip` message. Marketplace registration alone does not prove that a plugin is enabled.
+Choose one skill source for a fresh setup. The two single-channel options leave existing channels, user instructions, hooks and role profiles alone.
 
-For a fresh installation with one discovery channel, use `--links-only` or `--plugin-only`. Both modes leave existing channels, instructions, hooks and agent profiles alone. Full setup keeps both channels. [Codex can list duplicate names](https://learn.chatgpt.com/docs/build-skills), so select by path when both appear. Plugin caches can lag behind the working tree.
-
-| Entry | User links | Plugin |
+| Scope | Preview | Effect after approval |
 |---|---|---|
-| `doc-writing`, `task-orchestrator`, `end-of-turn-marker` | Direct top level skill | Same source |
-| `linux-freeze-triage` | `skills/general/linux-freeze-triage` | Same source |
-| `init-agent-config` | Retained for Claude project setup | Omitted. Use `init-codex-config` for Codex |
-| `agent-harness-general`, `claude-desktop-sessions` | No extra links | Catalog and desktop helper |
-| `autopilot` | Shared source with scripts | Codex wrapper reads the shared source |
+| User links | `node scripts/install-codex-local.js --links-only --dry-run` | Link 24 skills to this checkout. Future source edits can affect linked skills. |
+| Local plugin | `node scripts/install-codex-local.js --plugin-only --dry-run` | Link this checkout as a plugin source and register it in the local marketplace. Check activation separately. |
+| Full setup | `node scripts/install-codex-local.js --dry-run` | Request both channels, user instructions, hooks and four role profiles. Inspect each skip. |
 
-The previous list of 20 links omitted the four entries in the first two rows. Both channels now share a mapping. The plugin lists individual directories to avoid loading ten pairs of wrappers and sources recursively. In Codex, `autopilot`, `end-of-turn-marker` and `verify-visual` require explicit invocation. Eligibility for implicit selection leaves the choice to the model.
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28 -->
+**Removing `--dry-run` writes the selected changes.** `npm run install:codex` and `npm run activate:codex` invoke the full installer without a preview. The installer leaves `config.toml` alone. Keep explicit model settings. Review the [configuration example](codex/config.toml.example) separately.
 
-`npm run verify:codex` uses Python 3 and PyYAML for metadata. To check discovery and prompt injection, run `python3 scripts/test_codex_skill_discovery.py` with the Codex CLI installed. It queries [skills/list](https://learn.chatgpt.com/docs/app-server) and uses a temporary loopback fixture to inspect candidate availability and explicit injection. The fixture supplies a reply without testing model selection.
+By default, user links live under `~/.agents/skills/`. The plugin source link is `~/plugins/agent-harness` and the marketplace file is `~/.agents/plugins/marketplace.json`. `AGENT_HARNESS_HOME` redirects that base. `CODEX_HOME` selects the Codex instruction, hook and agent directory, normally `~/.codex/`. Setting only `CODEX_HOME` does not isolate user links. For tests, use a disposable home, both variables and separate caches.
 
-Codex uses separate discovery locations from Claude Code. This path does not change `~/.claude` or the Claude plugin install.
+After registration, inspect `codex plugin list --available --json`. Check the source, plugin ID, version, `installed` and `enabled`. If the selected entry still needs installing and that change is authorized, run `codex plugin add <pluginId>` with the exact listed ID. A plugin cache may contain an older copy. If an existing hook file has custom handlers or cannot be parsed, merge it manually. Even `--force` can skip it and can replace other settings or links. Open a fresh task and inspect `/skills` and `/hooks`. Trust only commands you have reviewed.
 
-From a reviewed checkout without Claude plugin hook registrations, run the following commands only if you want full setup. For a fresh plugin-only setup, preview with `node scripts/install-codex-local.js --plugin-only --dry-run`, register without `--dry-run`, then run `codex plugin list --available --json`. If available but inactive, choose the exact registered ID and run e.g. `codex plugin add agent-harness@personal`. On an existing machine check caches and links before adding anything.
+The plugin lists 25 skills and shares 23 names with user links. Both include `doc-writing`, `task-orchestrator`, `end-of-turn-marker` and `linux-freeze-triage`, which were missing from the 20-link installer. Only the link set includes `init-agent-config` for Claude projects. Only the plugin adds `agent-harness-general` and `claude-desktop-sessions`. In Codex, `autopilot`, `verify-visual` and `end-of-turn-marker` require explicit invocation.
 
-```bash
-npm run verify:codex
-npm run activate:codex
-```
+## Claude Code
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28 -->
 
-The activation script:
+Preview `node bin/deploy-skills.mjs --agent claude`. If all proposed links are wanted, add `--apply`. To use a plugin instead, follow the [Claude installation guide](docs/PLUGIN_INSTALL.md). Confirm that you can find the desired skill before invoking it. The [setup skill](setup/init-agent-config/SKILL.md) lives outside the ordinary plugin skill tree.
 
-1. Symlinks the tested 24-skill user set into `~/.agents/skills/`.
-2. Symlinks this repository to `~/plugins/agent-harness`.
-3. Creates a new marketplace entry with `INSTALLED_BY_DEFAULT`. Conflicting entries stay unchanged and produce a skip message.
-4. Installs concise user guidance at `~/.codex/AGENTS.md` without overwriting different content unless `--force` is used.
-5. Renders the three hook commands to absolute paths in `~/.codex/hooks.json`.
-6. Installs four custom Agent profiles under `~/.codex/agents/`.
+Preview a specific hook with `node bin/deploy-hooks.mjs --hook review-gate`. For existing registrations `--apply` fills missing scripts. To preview a new registration, name one hook and add `--enable-new`. Add `--apply` only after inspecting the commands and matchers. With a custom `CLAUDE_CONFIG_DIR`, avoid enabling `review-gate` or `task-ledger` because the installer rejects their hardcoded default paths. Do not assume a running session has reloaded anything.
 
-Review `codex/config.toml.example` and merge the model, agent limits, and Docs MCP settings into your existing `~/.codex/config.toml`; the installer never overwrites that file. Start a new Codex task, then use `/skills`, `/hooks`, `/plugins`, and `/mcp` to verify discovery. `INSTALLED_BY_DEFAULT` may appear as **Admin Installed** with no enable toggle; verify it with `codex plugin list`. For the public `openaiDeveloperDocs` endpoint, `Status=enabled` with `Auth=Unsupported` is healthy: OAuth is unavailable because anonymous access is sufficient.
+## OpenCode
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28 -->
 
-Trusting hooks in an already-running task does not prove that task rebuilt its lifecycle registry. If a temporary `apply_patch` event does not trigger the formatter, run the hook scripts explicitly for that task or start a new task.
+Run `node bin/deploy-skills.mjs --agent opencode` and inspect the destinations under `XDG_CONFIG_HOME` or the default `~/.config`. Add `--apply` for authorized links. [`opencode.json`](opencode.json) lists project instruction paths. In a different project select only paths that resolve there. `node bin/rule-activation.mjs --agent opencode --check` checks the projection. Verify actual loading in the target host.
 
-If Codex CLI update fails with `Could not find Codex package or platform npm release assets`, run `npm run update:codex`. The wrapper retries the official installer with an explicit `CODEX_RELEASE` when the latest release metadata and assets are briefly out of sync.
+The [project idle handler](.opencode/plugin/review-gate.js) and [V2 server handler](adapters/opencode-v2/review-gate.mjs) use different events. Select the supported integration and avoid duplicate delivery. Keep trusted global code independent of the project being checked.
 
----
+## Project setup
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28 -->
 
-## 1. Bootstrap a new Python research project
+1. For a new Python package, preview [the research starter](templates/research-package-py/TEMPLATE_README.md). For a multilingual website, inspect [the static site starter](templates/personal-cite-static/TEMPLATE_README.md). Work in a scratch directory first. Fill only known values and choose the tests that exercise the project.
+2. In an existing project, inspect its instructions, local configuration, hooks and untracked files. Ask [the Claude setup skill](setup/init-agent-config/SKILL.md) or [the Codex setup skill](skills/init-codex-config/SKILL.md) to propose a file list and diff. Keep manual settings and other hosts intact.
+3. For shared preferences, [preview a managed block](docs/CONSUMPTION.md). Choose `adaptive` for direct authorized edits or `strict` for phase and edit approvals. Recheck project overrides and nested instructions after applying. Repeating setup should leave no unexpected changes.
 
-### Scenario
+## Check an installation
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28 -->
 
-You're starting a new ML / scientific computing project and want all the conventions from `liulian-python` / `swiss-river-network-benchmark` style: uv + ruff + pytest, optional torch / data / logging extras, mkdocs for docs, ruff format-on-edit hook.
+With Python 3.11 or later and PyYAML, `npm run --silent audit:local` reads user skill directories and summarizes enabled settings for Codex and Claude Code. It reports local metadata and link issues. It cannot show which source a session loaded or invoked. Verify one harmless example in a fresh session, such as requesting a single sentence edit and checking the chosen skill path, output and unexpected side effects.
 
-### Steps
-
-```bash
-# 1. Create the empty project directory and enter it
-mkdir my-research-pkg
-cd my-research-pkg
-
-# 2. Open Claude Code
-claude
-
-# 3. Run the scaffold skill
-/init-agent-config
-```
-
-When prompted, answer:
-
-| Q | Pick |
+| Symptom | Check |
 |---|---|
-| Project type | Python research package |
-| Bilingual | English only (or EN+zh if you ship Chinese docs) |
-| Final-output language | Chinese (or English) |
-| Context tags | `always`, `research-pkg`, `docs-site` (skip ui-project, ml-research only if doing ML) |
-| Consumption mode | local clone (recommended) |
-| Personal preferences | output-brevity, tool-proactivity, no-reread-files |
-
-### Result
-
-```
-my-research-pkg/
-├── CLAUDE.md                       ← composed from template + chosen rules
-├── README.md                       ← from template
-├── pyproject.toml                  ← from template, research extras
-├── .gitignore                      ← Python + research outputs
-├── .claude/
-│   ├── settings.json               ← ruff format-on-edit hook
-│   ├── settings.local.json         ← permissions allowlist (gitignored)
-│   ├── skills/
-│   │   ├── verify/SKILL.md         ← project-specific verify
-│   │   ├── long-running-tasks/     ← from agent-harness (symlink)
-│   │   ├── privacy-redact/         ← from agent-harness (symlink)
-│   │   └── verify-visual/          ← from agent-harness (symlink)
-└── (your code goes here)
-```
-
-### Post-setup commands
-
-Replace placeholders, install deps, verify:
-
-```bash
-# Replace placeholders
-find . -type f \( -name "*.md" -o -name "*.toml" \) -exec sed -i \
-  -e "s/<PROJECT_NAME>/my-research-pkg/g" \
-  -e "s/<PACKAGE_NAME>/my_research_pkg/g" \
-  -e "s/<DESCRIPTION>/My ML research project/g" \
-  -e "s/<AUTHOR_NAME>/Your Name/g" \
-  -e "s/<AUTHOR_EMAIL>/you@example.com/g" \
-  {} +
-
-# Bootstrap with uv
-uv sync --python 3.12
-uv pip install -e ".[dev]"
-
-# Initialize git
-git init -b main
-git add .
-git commit -m "chore: initialize from agent-harness research-package-py template"
-
-# Verify
-/verify
-```
-
----
-
-## 2. Bootstrap a new static personal site
-
-### Scenario
-
-You're building a personal academic site / portfolio (HTML / CSS / JS, no build step), want bilingual docs, i18n via JSON, deployed via GitHub Pages, with chrome-devtools MCP for visual verification.
-
-### Steps
-
-```bash
-# 1. Create the project (typically as <yourhandle>.github.io for GitHub Pages)
-mkdir myhandle.github.io
-cd myhandle.github.io
-
-# 2. Open Claude Code + run scaffold
-claude
-/init-agent-config
-```
-
-Answer:
-
-| Q | Pick |
-|---|---|
-| Project type | Static personal/portfolio site (HTML/CSS/JS) |
-| Bilingual | EN+zh (recommended for international audience) |
-| Final-output language | Chinese (your preference) |
-| Context tags | `always`, `static-site`, `web-perf`, `ui-project` (if you'll use animation libs) |
-| Consumption mode | local clone |
-| Personal preferences | All three (output-brevity, tool-proactivity, no-reread-files) |
-
-### Result
-
-```
-myhandle.github.io/
-├── CLAUDE.md / CLAUDE.zh.md (if bilingual)
-├── README.md / README.zh.md
-├── index.html                        ← from template, i18n-aware
-├── locales/
-│   ├── en.json                       ← from template
-│   └── zh.json                       ← from template (key parity with en)
-├── .gitignore
-└── .claude/
-    ├── settings.json                 ← jq-validate-json hook
-    ├── skills/
-    │   ├── preview/SKILL.md          ← python3 -m http.server
-    │   ├── verify-visual/SKILL.md    ← chrome-devtools MCP
-    │   ├── i18n-sync/SKILL.md        ← locale parity check
-    │   ├── long-running-tasks/       ← from agent-harness
-    │   └── privacy-redact/           ← from agent-harness
-```
-
-### Post-setup commands
-
-```bash
-# Replace placeholders
-find . -type f \( -name "*.html" -o -name "*.json" -o -name "*.md" \) -exec sed -i \
-  -e "s/<SITE_NAME>/My Site/g" \
-  -e "s/<DESCRIPTION>/My description/g" \
-  -e "s/<AUTHOR_NAME>/Your Name/g" \
-  -e "s/<AUTHOR_GITHUB>/myhandle/g" \
-  -e "s|<DEPLOY_URL>|https://myhandle.github.io|g" \
-  {} +
-
-# Run dev server
-/preview
-# Opens http://localhost:8000/index.html
-
-# Verify visually after edits
-/verify-visual
-
-# Initialize git + push to GitHub
-git init -b main
-git add .
-git commit -m "chore: initialize from agent-harness personal-cite-static template"
-gh repo create myhandle/myhandle.github.io --public --source=. --push
-```
-
----
-
-## 3. Add agent-harness to an existing project
-
-### Scenario
-
-You already have a working project. You want to retrofit it with `agent-harness`'s conventions without overwriting your code.
-
-### Steps
-
-```bash
-cd my-existing-project
-claude
-/init-agent-config
-```
-
-The skill detects the existing project (has manifest files / has CLAUDE.md / has .git):
-
-- **No `CLAUDE.md`**: Skill creates a new one with `@import` lines.
-- **Has `CLAUDE.md`**: Skill asks: merge / back up first / skip CLAUDE.md and only do `.claude/`. Default: **merge** (additive — new rules added, existing rules untouched).
-
-For context tags, pick those matching the existing project's nature. Skill won't copy the template scaffold (since the project already has source).
-
-### What gets added
-
-- `CLAUDE.md` (or amended): `@import` lines for chosen rules
-- `.claude/settings.json`: hook recipes for chosen contexts
-- `.claude/settings.local.json`: permissions allowlist
-- `.claude/skills/`: relevant general skills (long-running-tasks, privacy-redact, verify-visual)
-
-### What's NOT touched
-
-- Your source code
-- Your existing `pyproject.toml` / `package.json`
-- Your existing `.gitignore` (only appended-to if missing agent-harness patterns)
-- Your existing `README.md`
-
----
-
-## 4. Customize a rule for one project
-
-### Scenario
-
-You like the `output-brevity` rule generally, but for *this specific project* you want Claude to be more verbose (e.g., a new code reader needs more context).
-
-### Option A: Drop the rule for this project only
-
-Edit the project's `CLAUDE.md`, comment out the offending `@import`:
-
-```markdown
-<!-- @~/.claude/agent-harness/rules/output-brevity/snippet.md -->
-```
-
-Done. Other rules still apply.
-
-### Option B: Override the rule with a project-specific note
-
-Below the imports in `CLAUDE.md`:
-
-```markdown
-## Project-specific overrides
-
-Override `output-brevity`: For this project, **do** include end-of-batch summaries because the user is onboarding to a new codebase. Two paragraphs max.
-```
-
-Project-specific text appears AFTER the imported snippets, so it wins.
-
-### Option C: Customize globally (affects all consumers)
-
-If the rule itself is wrong (not just project-specific), submit a PR to `agent-harness` with the correction. See section 5.
-
----
-
-## 5. Add a new rule / skill / hook to the lib
-
-### Scenario
-
-You discover a new behavior worth standardizing (e.g., "always run `prettier --check` before committing JS files").
-
-### Steps
-
-```bash
-cd ~/.claude/agent-harness
-claude
-
-# For a rule:
-/new-rule prettier-check-before-commit
-
-# For a skill:
-/new-skill general/format-staged
-
-# For a hook:
-/new-hook prettier-format-on-edit
-```
-
-Each meta-skill scaffolds the right files (with frontmatter + body templates), reminds you to update `INVENTORY.md` in the same edit batch, and asks for confirmation before committing.
-
-> **Skill placement for Claude Code discovery:** put a skill you want Claude to auto-discover at the **top level**
-> `skills/<kebab-name>/` — Claude Code's plugin loader scans `skills/*/SKILL.md` only **one level deep**, not
-> `skills/<bucket>/*`. (Codex and opencode see both.) See the note in `/new-skill`.
-
-After commit, push:
-
-```bash
-git push origin main
-```
-
-If you want to cut a release, see section 7.
-
----
-
-## 6. Update agent-harness to the latest version
-
-### Local clone (Option B install)
-
-```bash
-cd ~/.claude/agent-harness
-git pull origin main
-```
-
-If you have raw-URL `@imports` in projects, they auto-update on next session start (no action needed).
-
-### Plugin install (Option A)
-
-```bash
-/plugin update
-```
-
-### Pinning a version
-
-To lock to a specific version in a downstream project:
-
-```markdown
-<!-- Pin to v0.1.0 instead of main -->
-@https://raw.githubusercontent.com/jajupmochi/agent-harness/v0.1.0/rules/<rule>/snippet.md
-```
-
-For local clones: `git checkout v0.1.0` in `~/.claude/agent-harness/`.
-
----
-
-## 7. Publish a new version (maintainer)
-
-```bash
-cd ~/.claude/agent-harness
-claude
-/publish minor
-```
-
-The `/publish` skill (under `.claude/skills/publish/SKILL.md`):
-
-1. Verifies clean working tree + on `main` + `gh` authenticated
-2. Determines current version from `git tag --list 'v*'`
-3. Computes new version (patch / minor / major bump)
-4. Generates release notes from git log (grouped by Conventional Commit type)
-5. Runs pre-release verification (`jq empty` on JSON, privacy-redact scan)
-6. Creates git tag, pushes branch + tag
-7. Creates GitHub release with notes
-
----
-
-## Troubleshooting
-
-### `/init-agent-config` not found
-
-The setup skill isn't in your CC environment yet:
-
-- **Plugin install**: rerun `/plugin install jajupmochi/agent-harness`
-- **Local clone**: symlink the skill into `~/.claude/skills/`:
-
-  ```bash
-  ln -s ~/.claude/agent-harness/setup/init-agent-config ~/.claude/skills/init-agent-config
-  ```
-
-- **Raw URL** (advanced): manual since SKILL.md isn't auto-loaded. Easier to clone or install the plugin.
-
-### Rules don't take effect
-
-Check that:
-
-1. Your project's `CLAUDE.md` actually has the `@import` lines (or the snippets inlined)
-2. The path resolves correctly (`@~/.claude/agent-harness/rules/...` for local clone — note the tilde)
-3. CC has restarted after CLAUDE.md changes (sometimes needed for `@import` resolution)
-
-### Hook not firing
-
-```bash
-# Check the hook is in settings.json:
-cat .claude/settings.json | jq '.hooks'
-
-# Manually trigger the matching tool (e.g., Edit a *.py file)
-# Then check Claude Code's logs — failed hooks print errors
-```
-
-If the hook errors at runtime (e.g., `uv run` not found), make sure `uv` is in `PATH` at the time CC starts. nvm-managed Node also needs the right shell init for CC to see it.
-
-### Need help
-
-- Issue tracker: https://github.com/jajupmochi/agent-harness/issues
-- Existing discussions: see closed issues for common questions
+| A skill is missing or outdated | Compare the resolved user link, plugin cache, current revision and invocation policy. A skipped target needs review. |
+| An old preference returns | Compare the [selected profile](docs/CONSUMPTION.md), overrides and project files. Try a new thread alongside the resumed one. |
+| An edit gets no review | Verify all [required events](docs/USER_GUIDE.md#review-gate), script locations, permissions and trust. A legacy Stop-only entry misses the edit. |
+| A reviewer can write | Check the parent session’s permissions and external tools. Use the [read-only procedure](docs/MODEL_ROUTING.md#review-permissions). |
+
+Use `npm run check:manifests` and `npm run check:docs` for source consistency. In a disposable checkout, `npm run verify:codex` exercises local adapters. The [host audit](docs/HOST_AUDIT.md) distinguishes file checks, synthetic events, runtime observations and untested behavior.
+
+## Rollback
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28 -->
+
+1. Compare the current configuration with your recorded changes. Disable only the plugin or hook you just enabled. Preserve registrations that already existed.
+2. Remove a newly created link only if it still points to the expected source. Restore only the affected instruction block or settings entry. If someone has edited it since installation, merge those changes first.
+3. Start a fresh session. Confirm the original paths, permissions and expected behavior. If a checkout update is needed later, review the incoming diff before changing a linked source. See [release checks](PUBLISHING.md) for publication.
