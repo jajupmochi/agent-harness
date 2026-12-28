@@ -40,6 +40,13 @@ events and changes committed entirely within a single shell call can escape
 detection. Review such changes directly. Symlinks and names containing line
 breaks are excluded from the line-oriented linter input.
 
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28 -->
+Each shell snapshot checks shared parent directories once and skips symbolic
+links. The next snapshot checks them again. Git status has up to four seconds
+within the eight-second shell event. An incomplete scan cannot establish which
+files changed. Inspect the affected command's edits manually if it times out.
+At Stop, a Git status failure is reported alongside any local lint findings.
+
 ## Claude Code
 <!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27 -->
 

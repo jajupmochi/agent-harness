@@ -3,6 +3,7 @@
 import json
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import tempfile
 import unittest
@@ -137,6 +138,90 @@ class TurnReview(unittest.TestCase):
         (self.root / "old.go").write_text("package changed\n")
         self.reminder(self.event("PostToolUse", "Bash", cmd))
         self.assertIn("protected branch", self.event()["systemMessage"])
+
+    # AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28
+    def install_git_wrapper(self, script):
+        """Alter only Git status in this disposable profile."""
+        self.env["REAL_GIT"] = shutil.which("git")
+        wrapper = self.base / "git"
+        wrapper.write_text('#!/bin/sh\ncase " $* " in\n  *" status "*) ' + script +
+                           ' ;;\nesac\nexec "$REAL_GIT" "$@"\n')
+        wrapper.chmod(0o700)
+        self.env["PATH"] = str(self.base) + ":" + self.env["PATH"]
+
+    def test_slow_status_still_attributes_edit(self):
+        """A slow first scan must not lose the matching PostToolUse event."""
+        self.repo()
+        self.install_git_wrapper('if [ ! -e "$HOME/warm" ]; then touch "$HOME/warm"; sleep 2.2; fi')
+        cmd = {"command": "printf changed > old.go"}
+        self.assertEqual(self.event("PreToolUse", "Bash", cmd), {})
+        (self.root / "old.go").write_text("package changed\n")
+        self.reminder(self.event("PostToolUse", "Bash", cmd))
+        self.assertIn("uncommitted", self.event()["systemMessage"])
+
+    def test_shell_snapshot_with_cyclic_links(self):
+        """A cyclic untracked link must not break review of regular files beside it."""
+        self.repo()
+        nested = self.root / "cache" / "many"
+        nested.mkdir(parents=True)
+        for number in range(100):
+            (nested / f"{number}.py").write_text("pass\n")
+        (nested / "cycle.py").symlink_to("cycle.py")
+        cmd = {"command": "fixture edit"}
+        self.assertEqual(self.event("PreToolUse", "Bash", cmd), {})
+        (nested / "2.py").write_text("if True:\n")
+        self.reminder(self.event("PostToolUse", "Bash", cmd))
+        records = list(self.state.glob("*-files"))
+        self.assertEqual(len(records), 1)
+        self.assertEqual(json.loads(records[0].read_text()), [str(nested / "2.py")])
+        self.assertIn("lint failed", self.event()["systemMessage"])
+
+    def test_git_status_failure_preserves_review(self):
+        """A Git problem must not discard a local lint failure or print Git stderr."""
+        self.repo()
+        self.install_git_wrapper('echo PRIVATE-LINT >&2; exit 128')
+        self.reminder(self.edit("bad.py"))
+        (self.root / "bad.py").write_text("if True:\n")
+        message = self.event()["systemMessage"]
+        for warning in ("lint failed", "protected branch", "Git status unavailable"):
+            self.assertIn(warning, message)
+        self.assertEqual(self.event(), {})
+
+    def test_stop_in_other_repository_does_not_send_foreign_paths_to_git(self):
+        self.repo()
+        self.reminder(self.edit())
+        self.root = self.base / "other"
+        self.root.mkdir()
+        self.repo()
+        self.assertEqual(self.edit("second.go"), {})
+        message = self.event()["systemMessage"]
+        self.assertIn("uncommitted changes", message)
+        self.assertIn("review removed or moved code", message)
+        self.assertNotIn("unavailable", message)
+
+    def test_shell_snapshot_rechecks_parent_links_each_time(self):
+        self.repo()
+        subdir = self.root / "src"
+        subdir.mkdir()
+        (subdir / "old.py").write_text("pass\n")
+        self.git("add", "src/old.py")
+        cmd = {"command": "fixture replace"}
+        self.assertEqual(self.event("PreToolUse", "Bash", cmd), {})
+        subdir.rename(self.home / "elsewhere")
+        subdir.symlink_to(self.home / "elsewhere")
+        (subdir / "old.py").write_text("not valid python\n")
+        self.assertEqual(self.event("PostToolUse", "Bash", cmd), {})
+        self.assertEqual(self.event(), {})
+
+    def test_snapshot_failure_is_specific_and_never_creates_an_empty_baseline(self):
+        self.repo()
+        self.install_git_wrapper('echo PRIVATE-LINT >&2; exit 128')
+        cmd = {"command": "fixture edit"}
+        message = self.event("PreToolUse", "Bash", cmd)["systemMessage"]
+        self.assertIn("Git status unavailable", message)
+        self.assertNotIn("Review hook unavailable", message)
+        self.assertEqual(self.event("PostToolUse", "Bash", cmd), {})
+        self.assertFalse(list(self.state.glob("turn-v2-*")))
 
     def test_old_directory_is_untouched(self):
         """An older shared profile may be group writable. Leave all old ownership and content alone."""

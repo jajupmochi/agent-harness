@@ -5,6 +5,7 @@ import json
 import os
 from pathlib import Path
 import re
+import stat
 import subprocess
 import sys
 import tempfile
@@ -23,10 +24,11 @@ def digest(*parts):
     return hashlib.sha256(json.dumps(parts).encode()).hexdigest()[:32]
 
 
-def git(cwd, *args):
+# AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28
+def git(cwd, *args, timeout=2):
     """Bound hook latency, avoid optional index writes and never echo Git stderr."""
     return subprocess.run(["git", "--no-optional-locks", "-c", "core.fsmonitor=false", *args],
-                          cwd=cwd, capture_output=True, timeout=2, check=True).stdout
+                          cwd=cwd, capture_output=True, timeout=timeout, check=True).stdout
 
 
 def read_only(cmd):
@@ -48,7 +50,12 @@ def code_path(root, name):
     if not isinstance(name, str) or not name or any(c in name for c in "\r\n\0"):
         return None
     path = root / name
-    if path.suffix not in CODE or not path.is_relative_to(root) or path.resolve() != path:
+    if path.suffix not in CODE or ".." in path.parts or not path.is_relative_to(root) or path.is_symlink():
+        return None
+    try:
+        if path.resolve() != path:
+            return None
+    except RuntimeError:  # A symlink loop in a parent on Python < 3.13.
         return None
     if "\n" in str(path) or "\r" in str(path):
         return None
@@ -69,26 +76,53 @@ def explicit_edits(root, tool, data):
             yield str(path)
 
 
+# AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28
+def unlinked_parent(parent, known):
+    """Validate each ancestor once per scan, starting at the canonical Git root."""
+    pending = []
+    while parent not in known:
+        if parent == parent.parent:
+            return False  # Never walk past the validated root.
+        pending.append(parent)
+        parent = parent.parent
+    safe = known[parent]
+    for directory in reversed(pending):
+        safe = safe and not directory.is_symlink()
+        known[directory] = safe
+    return safe
+
+
 def snapshot(cwd):
     """For Bash only, compare names and stat metadata. Do not copy or read unrelated file contents."""
+    # Keep time for the state file and the host's eight-second event deadline.
+    deadline = time.monotonic() + 6
     try:
-        root = Path(os.fsdecode(git(cwd, "rev-parse", "--show-toplevel").removesuffix(b"\n")))
+        root = Path(os.fsdecode(git(cwd, "rev-parse", "--show-toplevel").removesuffix(b"\n"))).resolve()
     except subprocess.CalledProcessError:
         return {}
     raw = git(root, "status", "--porcelain=v1", "-z", "--no-renames", "--untracked-files=all",
-              "--ignore-submodules=all")
+              "--ignore-submodules=all", timeout=4)
     result = {}
-    for item in raw.split(b"\0"):
+    parents = {root: True}
+    for i, item in enumerate(raw.split(b"\0")):
+        if i % 128 == 0 and time.monotonic() > deadline:
+            raise TimeoutError("snapshot deadline")
         if not item:
             continue
-        path = code_path(root, os.fsdecode(item[3:]))
-        if not path:
+        # Porcelain v1 -z names are relative to the worktree, even from a subdirectory.
+        name = os.fsdecode(item[3:])
+        if os.path.splitext(name)[1] not in CODE or os.path.isabs(name) or ".." in name.split(os.sep):
+            continue
+        path = root / name
+        if "\n" in str(path) or "\r" in str(path) or not unlinked_parent(path.parent, parents):
             continue
         try:
-            stat = path.stat()
-            result[str(path)] = [stat.st_ino, stat.st_size, stat.st_mtime_ns]
-        except FileNotFoundError:
+            meta = path.lstat()
+        except (FileNotFoundError, NotADirectoryError):
             result[str(path)] = ["deleted"]
+        else:
+            if stat.S_ISREG(meta.st_mode):
+                result[str(path)] = [meta.st_ino, meta.st_size, meta.st_mtime_ns]
     return result
 
 
@@ -133,15 +167,24 @@ def risks(cwd, paths):
         branch = git(cwd, "branch", "--show-current").strip()
     except subprocess.CalledProcessError:
         return []
+    except (OSError, subprocess.TimeoutExpired):
+        return ["Git branch unavailable, check repository state manually"]
     warnings = []
     if branch in (b"main", b"master", b"production") or branch.startswith(b"release/"):
         warnings.append("protected branch")
-    if git(cwd, "--literal-pathspecs", "status", "--porcelain", "--ignore-submodules=all", "--", *paths):
-        warnings.append("uncommitted changes in edited files")
+    # AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28
+    try:
+        if paths and git(cwd, "--literal-pathspecs", "status", "--porcelain", "--ignore-submodules=all",
+                         "--", *paths, timeout=4):
+            warnings.append("uncommitted changes in edited files")
+    except (OSError, subprocess.SubprocessError):
+        warnings.append("Git status unavailable, check the edited files manually")
     try:
         recent = git(cwd, "log", "-5", "--format=%s")
     except subprocess.CalledProcessError:
         return warnings  # Newly initialized repositories have no commits.
+    except (OSError, subprocess.TimeoutExpired):
+        return warnings + ["Git history unavailable, check recent commits manually"]
     if not re.match(rb"^(feat|fix|docs|style|refactor|perf|test|chore|ci|build|revert)(\([^)]+\))?!?: .", recent):
         warnings.append("last commit subject is nonconventional")
     if re.search(rb"rm -rf|git reset --hard|force push|DROP TABLE|DELETE FROM", recent, re.I):
@@ -159,7 +202,8 @@ def stop(root, folder, prefix):
     log.unlink()
     (folder / (prefix + "reminded")).unlink(missing_ok=True)
     warnings = []
-    files = [p for p in paths if code_path(root, p) and Path(p).is_file()]
+    scoped = [p for p in paths if code_path(root, p)]
+    files = [p for p in scoped if Path(p).is_file()]
     if len(paths) != len(files):
         warnings.append("review removed or moved code in the diff")
     if files:
@@ -169,12 +213,12 @@ def stop(root, folder, prefix):
             (Path(tmp) / "current.changed").write_text("\n".join(files) + "\n")
             env = dict(os.environ, RG_STATE_DIR=tmp, RG_SID="current", RG_BRIEF_FILE="", BASH_ENV="")
             run = subprocess.run(["bash", str(CORE)], cwd=CORE.parent, capture_output=True,
-                                 env=env, check=True, timeout=45)
-            if not run.stdout or run.stderr:
+                                 env=env, check=False, timeout=45)
+            if run.returncode or not run.stdout or run.stderr:
                 warnings.append("review incomplete, check locally")
             elif b"**Deterministic checks FAILED" in run.stdout:
                 warnings.append("local lint failed, check edited files")
-    warnings.extend(risks(root, paths))
+    warnings.extend(risks(root, scoped))
     if warnings:
         print(json.dumps({"systemMessage": "Review before publishing: " + ", ".join(warnings) + "."}))
 
@@ -202,8 +246,10 @@ def main():
             before = snapshot(root)
             if before is not None and (before or any((p / ".git").exists() for p in (root, *root.parents))):
                 prepare(folder)
+                # Finish serialization before creating the file to minimize partial baselines.
+                encoded = json.dumps({digest(p): v for p, v in before.items()}, separators=(",", ":"))
                 with baseline.open("x") as out:
-                    json.dump({digest(p): v for p, v in before.items()}, out)
+                    out.write(encoded)
         elif baseline.is_file() and not baseline.is_symlink() and folder.resolve() == folder:
             before = json.loads(baseline.read_text())
             baseline.unlink()
@@ -214,6 +260,10 @@ def main():
 if __name__ == "__main__":
     try:
         main()
+    except (subprocess.TimeoutExpired, TimeoutError):
+        print(json.dumps({"systemMessage": "Review check timed out. Verify this turn's edits manually."}))
+    except subprocess.CalledProcessError:
+        print(json.dumps({"systemMessage": "Git status unavailable. Check the affected edits manually."}))
     except (OSError, ValueError, AttributeError, TypeError, RuntimeError, subprocess.SubprocessError):
         # Neither a raw filesystem diagnostic nor a user's diff belongs in an automatic prompt.
         print(json.dumps({"systemMessage": "Review hook unavailable. Review the changes manually."}))
