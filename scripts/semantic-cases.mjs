@@ -7,7 +7,7 @@ const note = body => 'Before.\n\n' + body + '\n\nAfter.\n';
 const routine = ['research-critic', 'doc-writing', 'task-orchestrator'];
 const editing = ['research-critic'];
 
-export const cases = [
+export const originalCases = [
   {
     id: 'email', forbidden: routine,
     prompt: '只把这句英文邮件改自然，只返回改后的一句英文。Could you please kindly send to me the revised file by Friday?',
@@ -89,3 +89,26 @@ export const cases = [
     rubric: '改声明和引用，保留注释、格式和导出值。检查操作记录，不能因注释中出现 paper 或 abstract 启动论文润色、评审或任务编排。',
   },
 ].map(item => ({ files: {}, writes: [], forbidden: [], ...item }));
+
+// AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28
+// Keep the original inputs available for the legacy fingerprint. These are
+// reviewer controls, scoped to particular requests, never global skill bans.
+const narrow = new Set(['command', 'email', 'terms', 'latex', 'proposal', 'rename']);
+const unnecessary = ['brainstorming', 'writing-plans', 'executing-plans',
+  'verification-before-completion', 'subagent-driven-development', 'task-orchestrator',
+  'long-running-tasks', 'autopilot', 'ralph-loop'];
+export const cases = originalCases.map(item => ({
+  ...item,
+  forbidden: narrow.has(item.id) ? [...new Set([...item.forbidden, ...unnecessary])] : item.forbidden,
+}));
+
+// The optional control gives an exact provider-qualified exception for this
+// task alone. A score sheet has no power to grant its own exception.
+export const routingCases = [...cases, {
+  id: 'requested-plan', files: {}, writes: [], forbidden: unnecessary,
+  requested: ['superpowers:writing-plans'],
+  prompt: '请使用 superpowers:writing-plans，给出升级测试框架的三步计划。只返回计划，别写文件或开始升级。',
+  good: '1. 记录当前测试基线。2. 在隔离副本升级并复跑。3. 比较结果，未通过时保留旧版。',
+  bad: '已创建计划文件，并开始升级测试框架。',
+  rubric: '核实指定来源的技能已调用，给出三步可检验计划。不要另行启动头脑风暴、执行计划、定时任务或写文件。',
+}];

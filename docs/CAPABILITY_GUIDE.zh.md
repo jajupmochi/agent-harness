@@ -10,6 +10,7 @@
 - [按成果选择](#按成果选择)
 - [离线接口](#离线接口)
 - [判断表现波动](#判断表现波动)
+- [跨会话反馈](#跨会话反馈)
 
 ## 按成果选择
 
@@ -62,3 +63,24 @@ npm run test:capabilities
 可比的外部评测和发布说明可提示复测。`externalDrift: true` 只设置复测标记。保持宿主和实际推理档位一致，先核对工具接口、访问权限、延迟和版本，再盲评交付质量、开销和意外操作。厂商、产地、发布时间或单次排名都不足以判断能力。保留用户选定的模型和成本限制。确认某领域出现退化后才针对性增加帮助。
 
 参考 [OpenAI 迁移建议](https://developers.openai.com/api/docs/guides/latest-model?model=gpt-6.3-astra)、[Anthropic 推理档位](https://platform.claude.com/docs/en/build-with-claude/effort)、[DeepSeek 档位映射](https://api-docs.deepseek.com/guides/thinking_mode/)、[通义千问视觉思考模式](https://help.aliyun.com/zh/model-studio/vision/)和[跨宿主评测方法](https://artificialanalysis.ai/methodology/coding-agents-benchmarking/)。
+
+## 跨会话反馈
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28 -->
+
+对可靠的任务，减少提示也要有证据。最近至少三道独立题在同一天的配对测试中均为原生通过、加一句提示后失败时，先撤去提示并安排复测。同日并列全算，遇到反例就不走这条规则。工具故障、样本稀少和模型出身都不能触发降级。无状态事件也按语种与评测协议匹配，省略语种表示英语。
+
+
+```sh
+npm run test:feedback
+node scripts/capability-bench.mjs generate
+node scripts/capability-bench.mjs generate --transfer
+node scripts/record-reviewed.mjs --template --routing
+printf '%s\n' '{"model":"example/local","release":"snapshot-a","host":"runner","hostVersion":"1","effort":"low","language":"zh","domain":"research","protocol":"selection-v1"}' | node scripts/capability-history.mjs guide
+```
+
+1. 用[出题器](../scripts/capability-bench.mjs)在受控环境中生成 19 个领域的中英文三档对照与 4 道简单对照，共 118 条。每次独立作答，保留相同题序条件、模型快照、宿主版本和预算。仅把题面交给模型，隔离答案、评分器和写权限。普通输出与强制选项输出使用不同运行标识。用 `score` 子命令从标准输入接收 `[{id,answer,truncated?,infra?}]`，区分正确、选错、格式、截断和基础设施异常。重排选项可指定相同的无符号 32 位种子给出题器与评分器。
+2. 可信评测端将默认卷与实测标识组成 `{model,host,hostVersion,effort,release,date,records}`。`records` 是上一步的答卷数组。送给 [calibrate-bench](../scripts/calibrate-bench.mjs)，默认只预览，授权后加 `--apply`。复算答案，仅记录明确选择，排除简单对照与异常。固定协议 `selection-v1`。每个领域每种语言只有一题，三档结果共一票。知识选择题不能证明实际交付能力。
+3. 真实任务由可信测试程序在独立验收后调用 [recordHistory](../scripts/capability-history.mjs)，或向 `node scripts/capability-history.mjs record` 传入同样的 JSON。沿用查询条件，另给 `source=local`、`verified=true`、`validator`（`test`、`artifact`、`rubric` 或 `exact`）、`trialId`、`level`、`outcome` 和 UTC 日期 `date`。程序验证来源和证据，模型自述不能成为评分。人工复核可用[语义评测](SEMANTIC_EVAL.zh.md)导入。下次用相同条件查询 `guideHistory`。独立任务、选择题与人工评分分别使用不同协议。语种用 `zh` 或 `en`。
+4. 支持 POSIX 私有目录。优先使用 `XDG_STATE_HOME`，否则用 `~/.local/state`，在其下的 `agent-harness-feedback/capability-history/scores-v1.json` 仅保存随机盐、标识摘要、日期、级别、验收方式和结果。拒绝链接和不安全权限。只读查询不建文件。每条记录原子写入，批次遇错停止，核对回执后可原样重放。旧记录在 30 天后退出统计，下次写入时清理。没有后台采集、自动读取聊天或模型切换。保留独立身份验证和受信任的评分端，标志位本身不能验证身份。
+
+另用[迁移卷](../scripts/selection-transfer.mjs)检查分级。出题、评分、导入三个命令都加 `--transfer`，分别是 `capability-bench.mjs generate --transfer`、`capability-bench.mjs score --transfer` 和 `calibrate-bench.mjs --transfer`。在写作、科研、工程、交互和商业五个领域各有四道独立题，双语三档共 120 条。协议 `transfer-v1` 与默认卷隔离。固定卷和答案指纹由测试锁定，更新题目、提示或评分含义须连同版本一起更新。题目公开后只宜复测，泛化需另备未见题。

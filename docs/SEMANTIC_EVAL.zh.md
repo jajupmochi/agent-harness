@@ -23,6 +23,13 @@
 - [如何读结果](#如何读结果)
 
 ## 离线检查
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28 -->
+
+`prompts`、`controls`、`template` 均支持 `--routing`，追加第 12 题，检查明确要求的 `superpowers:writing-plans`。`template` 可同时加 `--facts`。默认 11 题及指纹保留，六个窄任务收紧了不必要调用的判定。请用同版评分器重评旧答卷，分开比较两套题。
+
+用 `node scripts/record-reviewed.mjs --template` 生成[复核附表](../scripts/record-reviewed.mjs)，12 题另加 `--routing`。将完整评分表放进 `sheet`，按题填实际辅助等级与验收状态。去掉 `--template`，从标准输入预览。可信复核端核实身份、实物和动作后，只有 `source=local`、`humanReviewed=true`、`authorized=true` 且单题 `status=verified` 才能用 `--apply` 记录。`infra` 与 `unverified` 跳过。按题集指纹识别题量，查询时复用输出的 `protocol`。参见[跨会话反馈](CAPABILITY_GUIDE.zh.md#跨会话反馈)。
+
+跳过的题也须有完整评分表。材料缺失就暂缓整批导入，不编造回答。配对比较时，两份评分表补齐并核对 `hostVersion`、`release`、`language`。旧表若均缺这些条件，无法据此确认可比性。
 
 从仓库根目录执行以下命令。它们使用 `Node.js`，只向终端输出，不会调用代理、安装依赖或保存对话。
 

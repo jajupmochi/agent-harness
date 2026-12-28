@@ -45,3 +45,16 @@ test('the CLI does not echo untrusted metadata or pick a vendor by name',()=>{
     assert.ok(!r.stderr.includes(input));
   }
 });
+
+test('all domains have localized optional guidance without changing selection',()=>{
+  for (const domain of Object.keys(domains)) {
+    for (const preference of ['hint','guided','native']) {
+      const en=guide({domain,preference,language:'en'});
+      const zh=guide({domain,preference,language:'zh'});
+      assert.deepEqual({...en,advice:zh.advice},zh);
+      if(preference==='native') assert.equal(zh.advice,'');
+      else assert.match(zh.advice,/[\u3400-\u9fff]/u);
+    }
+  }
+  assert.throws(()=>guide({language:'__proto__'}));
+});

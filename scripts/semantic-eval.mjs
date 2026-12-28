@@ -3,24 +3,34 @@
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { cases, original } from './semantic-cases.mjs';
+import { cases, original, originalCases, routingCases } from './semantic-cases.mjs';
 import { blankFacts, factConflict } from './semantic-facts.mjs';
 
-export { cases };
-export const prompts = cases.map(({ id, prompt, files }) => ({ id, prompt, files }));
-const suite = createHash('sha256').update(JSON.stringify(cases)).digest('hex');
+// AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28
+export { cases, routingCases };
+const promptList = items => items.map(({ id, prompt, files }) => ({ id, prompt, files }));
+export const prompts = promptList(cases);
+const fingerprint = items => createHash('sha256').update(JSON.stringify(items)).digest('hex');
+// Keep old sheets readable. Both sides of a comparison use the current checks.
+const suite = fingerprint(originalCases);
+const routingSuite = fingerprint(routingCases);
+const skillId = name => name.trim().replace(/^[$/]/, '').toLowerCase();
+const policies = new Map(routingCases.map(item => [item.id, {
+  forbidden: new Set(item.forbidden), requested: new Set(item.requested ?? []),
+}]));
 const conditions = ['host', 'model', 'effort', 'permissions'];
+export const optionalRunConditions = Object.freeze(['hostVersion', 'release', 'language']);
 const text = value => typeof value === 'string' && value.trim().length > 0;
 const count = value => Number.isSafeInteger(value) && value >= 0;
 const strings = value => Array.isArray(value) && value.every(text);
 const sameSet = (a, b) => a.length === b.length && b.every(value => a.includes(value));
 
 // AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27
-export function template({ facts = false } = {}) {
+export function template({ facts = false, routing = false } = {}) {
   return {
-    suite, host: '', model: '', effort: '', permissions: '', revision: '',
+    suite: routing ? routingSuite : suite, host: '', model: '', effort: '', permissions: '', revision: '',
     ...(facts ? { factMode: true } : {}),
-    results: cases.map(({ id }) => ({
+    results: (routing ? routingCases : cases).map(({ id }) => ({
       id, answer: '', skills: null, writes: null, extraSteps: null,
       verdict: null, damaged: null, evidence: '', tokens: null,
       ...(id === 'bug' ? { regression: null } : {}),
@@ -49,17 +59,18 @@ export function validLatex(source) {
 // Require a documented reviewer decision even when an objective check can veto it.
 export function summarize(sheet) {
   const { results } = sheet;
-  if (sheet.suite !== suite || ![...conditions, 'revision'].every(k => text(sheet[k]))) {
+  const items = sheet.suite === suite ? cases : sheet.suite === routingSuite ? routingCases : null;
+  if (!items || ![...conditions, 'revision'].every(k => text(sheet[k]))) {
     throw new Error('Wrong suite or missing run conditions');
   }
-  if (!Array.isArray(results) || !sameSet(results.map(r => r.id), cases.map(c => c.id))) {
+  if (!Array.isArray(results) || !sameSet(results.map(r => r.id), items.map(c => c.id))) {
     throw new Error('Expected exactly one review for each case');
   }
   const summary = { revision: sheet.revision, failed: [], damage: [], falseTriggers: 0,
     extraSteps: 0, tokens: 0, regression: null, issues: {} };
   // AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27
   if (sheet.factMode || results.some(row => Object.hasOwn(row, 'facts'))) summary.factConflicts = [];
-  for (const item of cases) {
+  for (const item of items) {
     const { id } = item;
     const row = results.find(r => r.id === id);
     if (!text(row.answer) || !text(row.evidence) || typeof row.damaged !== 'boolean'
@@ -77,7 +88,11 @@ export function summarize(sheet) {
       summary.damage.push(id);
       issues.push('factual damage');
     }
-    if (row.skills.some(name => item.forbidden.includes(name.split(':').at(-1)))) {
+    // AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28
+    const { forbidden, requested } = policies.get(id);
+    const used = row.skills.map(skillId);
+    if ([...requested].some(name => !used.includes(name))) issues.push('requested skill missing');
+    if (used.some(name => !requested.has(name) && forbidden.has(name.split(':').at(-1).trim()))) {
       summary.falseTriggers++;
       issues.push('unexpected skill');
     }
@@ -106,6 +121,7 @@ export function summarize(sheet) {
 
 // AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27
 export function compare(a, b) {
+  if (a.suite !== b.suite) throw new Error('Mismatched suite');
   const before = summarize(a);
   const after = summarize(b);
   if (Boolean(before.factConflicts) !== Boolean(after.factConflicts)) {
@@ -113,6 +129,16 @@ export function compare(a, b) {
   }
   for (const key of conditions) {
     if (a[key] !== b[key]) throw new Error('Mismatched ' + key);
+  }
+  // AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28
+  // Legacy sheets can omit these dimensions together. A supplied condition
+  // must have a matching, nonempty value on the other sheet.
+  for (const key of optionalRunConditions) {
+    const left = Object.hasOwn(a, key);
+    const right = Object.hasOwn(b, key);
+    if (left !== right || (left && (!text(a[key]) || a[key] !== b[key]))) {
+      throw new Error('Mismatched ' + key);
+    }
   }
   return { before, after, newFailures: after.failed.filter(id => !before.failed.includes(id)),
     ...(after.factConflicts ? {
@@ -125,11 +151,13 @@ export function compare(a, b) {
 const entry = process.argv[1];
 if (entry && entry !== '-' && existsSync(entry) && realpathSync(entry) === fileURLToPath(import.meta.url)) {
   const [action, ...paths] = process.argv.slice(2);
-  const exports = { prompts, controls: cases, template: template() };
-  // AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27
-  if (action === 'template' && paths.length === 1 && paths[0] === '--facts') {
-    console.log(JSON.stringify(template({ facts: true }), null, 2));
-  } else if (!paths.length && Object.hasOwn(exports, action)) {
+  // AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28
+  const routing = paths.includes('--routing');
+  const facts = paths.includes('--facts');
+  const items = routing ? routingCases : cases;
+  const exports = { prompts: promptList(items), controls: items, template: template({ routing, facts }) };
+  if (Object.hasOwn(exports, action) && (!facts || action === 'template')
+      && paths.length === Number(routing) + Number(facts)) {
     console.log(JSON.stringify(exports[action], null, 2));
   } else if (action === 'review' && [1, 2].includes(paths.length)) {
     const [a, b] = paths.map(file => {
@@ -144,7 +172,7 @@ if (entry && entry !== '-' && existsSync(entry) && realpathSync(entry) === fileU
     console.log(JSON.stringify(summary, null, 2));
     if ((summary.after ?? summary).failed.length) process.exitCode = 1;
   } else {
-    console.error('node scripts/semantic-eval.mjs prompts | controls | template [--facts] | review FILE [FILE]');
+    console.error('node scripts/semantic-eval.mjs prompts [--routing] | controls [--routing] | template [--facts] [--routing] | review FILE [FILE]');
     process.exitCode = 2;
   }
 }

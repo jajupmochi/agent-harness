@@ -14,6 +14,7 @@
 | 检查已有安装 | [核查本地配置](USAGE.zh.md#检查现有安装)，或使用[只读提示词](docs/ONBOARD_PROMPT.zh.md)。 |
 | 了解哪些结论有实测依据 | [宿主审计](docs/HOST_AUDIT.zh.md) · [评测方法](docs/SEMANTIC_EVAL.zh.md) |
 | 按能力选择辅助程度 | [能力分级与实测](docs/CAPABILITY_GUIDE.zh.md) |
+| 测试误触发和点名调用 | [语义评测](docs/SEMANTIC_EVAL.zh.md)与 `npm run test:feedback` |
 | 维护本仓库 | [贡献指南](docs/CONTRIBUTING.zh.md) · [发布检查](PUBLISHING.zh.md) |
 
 **直达**　[架构图](#多-agent-架构) · [技能表](#可复用技能) · [构建历程](#构建历程) · [总目录](#目录)
@@ -452,6 +453,7 @@ npm run test:docs
 | 2026-12-28 | [ea2d6d3](https://github.com/jajupmochi/agent-harness/commit/ea2d6d3aa0dbc5594fe83ee03289f4864ff95b28) | 0.2.1 保护已有技能和钩子，分开单次执行与周期调度，新增本地审计。精简首页时删去了详细表格、架构图和构建历程。 |
 | 2026-12-28 | 文档修复 | 恢复双语正文，按当前能力更新图示，增加暂存内容防删检查。插件版本保持不变。 |
 | 2026-12-28 | [能力分级与实测](docs/CAPABILITY_GUIDE.zh.md) | 新增按模型快照、宿主版本、实际推理档位和任务域区分的离线选择器。区分权限、工具故障和真实失误。按需使用专业流程，保留旧文档和范例。 |
+| 2026-12-28 | [跨会话反馈](docs/CAPABILITY_GUIDE.zh.md#跨会话反馈) | 增加中英文 118 条选型对照、120 条迁移对照、技能误触发和点名调用测试。独立验收后按条件复用成绩，提示反复拖累结果时撤去提示。 |
 
 [完整提交历史](https://github.com/jajupmochi/agent-harness/commits/main/) · [0.2.0 差异](https://github.com/jajupmochi/agent-harness/compare/ad4cc8f...79fb217) · [0.2.1 差异](https://github.com/jajupmochi/agent-harness/compare/79fb217...ea2d6d3)
 

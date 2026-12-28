@@ -157,3 +157,26 @@ test("a disputed guided result never turns into an uncontested miss", () => {
   const replay = good.map(e=>({...e,date:earlier,outcome:"miss"}));
   assert.equal(assess([...good,...replay]).level,"guided");
 });
+
+// AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28
+test("public stateless events stay in the same language and evaluation protocol", () => {
+  const key = {language:"zh", protocol:"selection-v1"};
+  const tagged = passes.map(e => ({...e, ...key}));
+  assert.equal(assess(tagged, key).level, "native");
+  assert.equal(assess(tagged, {...key, language:"en"}).samples, 0);
+  assert.equal(assess(tagged, {...key, protocol:"review"}).samples, 0);
+  assert.equal(assess(tagged).samples, 0);
+  assert.equal(assess(passes, key).samples, 0);
+  assert.equal(assess(passes, {language:"en"}).samples, 4);
+});
+
+test("try less help after repeated paired hint regressions, never from replays or ties", () => {
+  const losses = batch(3,"miss","hint");
+  const paired = [...batch(3), ...losses];
+  assert.deepEqual(assess(paired), {level:"native", reason:"hint-regressions", retest:true, samples:3});
+  assert.deepEqual(assess(paired.slice().reverse()), assess(paired));
+  assert.equal(assess([...batch(2),...losses.slice(0,2),...batch(2)]).level, "hint");
+  assert.equal(assess([...paired, {...misses[0], trialId:"other"}]).level, "hint");
+  assert.equal(assess([...paired, {...losses[0],outcome:"pass"}]).level, "hint");
+  assert.equal(assess([...batch(3),...batch(3,"miss","hint",earlier)]).level, "hint");
+});

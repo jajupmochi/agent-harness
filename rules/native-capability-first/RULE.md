@@ -38,3 +38,6 @@ Check real inputs and outcomes. A skill listed in a catalog is only a candidate.
 ## Calibrate by outcome
 
 Use the least guidance that meets the professional standard of the task. A domain name, provider or release date alone says little about a particular run. Compare the unaided result, a short affordance cue and a worked example at comparable settings. Treat tool failure as a separate signal. See [capability guidance](../../docs/CAPABILITY_GUIDE.md) for the optional offline selector. Do not require a lookup before ordinary work.
+
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28 -->
+Keep tool-selection exercises separate from independently reviewed task outcomes. Only a trusted evaluator may record scores in the [local history](../../docs/CAPABILITY_GUIDE.md#feedback-across-sessions). Match language and protocol as well as model snapshot, effective effort, host version and task domain. A consistent loss after adding hints is a reason to try less guidance and retest.

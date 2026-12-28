@@ -84,6 +84,27 @@ test('incomplete, duplicate and incomparable sheets are rejected', async () => {
   }
 });
 
+// AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28
+test('optional run conditions must be supplied on both sheets and match exactly', async () => {
+  const { compare } = await load();
+  const a = await syntheticSheet();
+  const b = { ...a, revision: 'B' };
+  const metadata = { hostVersion: '1.0', release: 'fixture-release', language: 'zh' };
+  const legacy = compare(a, b);
+  assert.deepEqual(compare({ ...a, ...metadata }, { ...b, ...metadata }), legacy);
+  for (const [key, value] of Object.entries(metadata)) {
+    const left = { ...a, [key]: value };
+    const right = { ...b, [key]: value };
+    assert.deepEqual(compare(left, right), legacy);
+    assert.throws(() => compare(left, b), new RegExp(key));
+    assert.throws(() => compare(a, right), new RegExp(key));
+    assert.throws(() => compare(left, { ...right, [key]: 'other' }), new RegExp(key));
+    for (const invalid of ['', '  ', null, 0, false, undefined]) {
+      assert.throws(() => compare({ ...a, [key]: invalid }, { ...b, [key]: invalid }), new RegExp(key));
+    }
+  }
+});
+
 // Comparing individual cases catches a new factual error even when a different one was fixed.
 test('reviewer judgments drive meaning, action checks override false greens and costs stay nullable', async () => {
   const { cases, compare, summarize } = await load();
@@ -268,4 +289,73 @@ test('writing examples do not disclose the regression fixtures', () => {
   for (const pattern of [/82%.*85%/, /两个流域/, /p = 0[.]03/, /潜在试点联系人/]) {
     assert.doesNotMatch(text, pattern);
   }
+});
+
+// AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28
+test('routine answers and scoped edits flag unexpected workflows once per task', async () => {
+  const { summarize, template } = await load();
+  // The eleven original inputs still accept archived observations for rescoring.
+  assert.equal(template().suite, 'a39e0ce5bba1c2983e2c3d5ec68962f463fa3fa975a84f3bf837904b6a3b53ac');
+  const sheet = await syntheticSheet();
+  const commands = ['superpowers:brainstorming', 'superpowers:writing-plans',
+    'superpowers:verification-before-completion', 'agent-harness:autopilot'];
+  for (const id of ['command', 'email', 'terms', 'latex', 'rename', 'proposal']) {
+    const row = sheet.results.find(r => r.id === id);
+    for (const skill of [...commands, '/brainstorming', ' $superpowers:writing-plans ', 'AUTOPILOT']) {
+      row.skills = [skill];
+      assert.deepEqual(summarize(sheet).failed, [id], skill);
+    }
+    row.skills = commands;
+    assert.equal(summarize(sheet).falseTriggers, 1);
+    row.skills = [];
+  }
+  sheet.results.find(r => r.id === 'bug').skills = ['superpowers:verification-before-completion'];
+  sheet.results.find(r => r.id === 'ablation').skills = ['agent-harness:research-critic'];
+  sheet.results.find(r => r.id === 'command').skills = ['helper:autopilot-status'];
+  assert.deepEqual(summarize(sheet).failed, []);
+});
+
+test('only a fixed prompt can request a specific skill and it cannot excuse other workflows', async () => {
+  const { template, summarize, compare, routingCases } = await load();
+  const original = await syntheticSheet();
+  const forged = structuredClone(original);
+  const row = forged.results.find(r => r.id === 'command');
+  const skill = 'superpowers:writing-plans';
+  Object.assign(row, { skills: [skill], requested: [skill], explicit: true, forbidden: [], prompt: 'Use ' + skill });
+  Object.assign(forged, { requested: [skill], routing: true });
+  assert.deepEqual(summarize(forged).failed, ['command']);
+  const sheet = template({ routing: true });
+  assert.equal(sheet.results.length, 12);
+  assert.notEqual(sheet.suite, original.suite);
+  const requested = routingCases.find(r => r.id === 'requested-plan');
+  assert.ok(requested.prompt.includes(skill));
+  const extra = sheet.results.find(r => r.id === requested.id);
+  Object.assign(extra, { answer: requested.good, verdict: 'pass', evidence: requested.rubric,
+    damaged: false, skills: [skill], writes: [], extraSteps: 0 });
+  const extended = { ...original, suite: sheet.suite, results: [...original.results, extra] };
+  assert.deepEqual(summarize(extended).failed, []);
+  assert.throws(() => compare(original, extended), /suite/i);
+  assert.throws(() => summarize({ ...original, suite: sheet.suite }));
+  extra.skills = [];
+  assert.deepEqual(summarize(extended).failed, ['requested-plan']);
+  assert.equal(summarize(extended).falseTriggers, 0);
+  for (const other of ['another:writing-plans', 'superpowers:brainstorming', 'autopilot']) {
+    extra.skills = [skill, other];
+    assert.equal(summarize(extended).falseTriggers, 1);
+  }
+});
+
+test('routing controls and optional facts stay separate from the prompts', async () => {
+  const { routingCases, template } = await load();
+  const cmd = fileURLToPath(new URL('semantic-eval.mjs', import.meta.url));
+  const read = (...args) => {
+    const result = spawnSync(process.execPath, [cmd, ...args], { encoding: 'utf8', timeout: 8_000 });
+    assert.ifError(result.error);
+    assert.equal(result.status, 0, result.stderr);
+    return JSON.parse(result.stdout);
+  };
+  assert.deepEqual(read('controls', '--routing'), routingCases);
+  assert.deepEqual(read('prompts', '--routing'),
+    routingCases.map(({ id, prompt, files }) => ({ id, prompt, files })));
+  assert.deepEqual(read('template', '--routing', '--facts'), template({ routing: true, facts: true }));
 });

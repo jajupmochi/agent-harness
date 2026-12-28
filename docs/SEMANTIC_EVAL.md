@@ -23,6 +23,13 @@ Keep examples separate from evaluation inputs. A December 2026 review found that
 - [Interpretation](#interpretation)
 
 ## Offline checks
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28 -->
+
+Add `--routing` to `prompts`, `controls` or `template` for a twelfth case that explicitly requests `superpowers:writing-plans`. The template also accepts `--facts`. The original eleven cases retain their fingerprint. Six narrowly scoped tasks now have stricter routing checks. Rescore older answers with the same scorer version and compare only within a suite.
+
+Run `node scripts/record-reviewed.mjs --template` for a [review sidecar](../scripts/record-reviewed.mjs). Add `--routing` for twelve cases. Attach the complete sheet as `sheet`, then enter the observed level and verification status per case. Drop `--template` to preview from stdin. The trusted reviewer checks identity, artifacts and actions. Recording requires `--apply`, `source=local`, `humanReviewed=true`, `authorized=true` and per-case `status=verified`. The bridge skips `infra` and `unverified`, identifies the suite by fingerprint and returns the `protocol` to reuse for [later queries](CAPABILITY_GUIDE.md#feedback-across-sessions).
+
+Use complete sheets even for skipped cases. Leave a batch unrecorded when an artifact is missing. Never invent a response. For matched comparisons add the same nonempty `hostVersion`, `release` and `language` to both sheets. Legacy sheets without those fields cannot establish a match on those dimensions.
 
 Run these commands from the repository root. They use `Node.js` and print to standard output. They do not invoke an agent, install a dependency or write a transcript.
 

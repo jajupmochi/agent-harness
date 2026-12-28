@@ -14,6 +14,7 @@ Use a skill for a specific task, keep project instructions close to the code, or
 | Check an existing installation | [Audit the local setup](USAGE.md#check-an-installation) or use the [read-only prompt](docs/ONBOARD_PROMPT.md). |
 | See what was actually verified | [Host audit](docs/HOST_AUDIT.md) · [Evaluation method](docs/SEMANTIC_EVAL.md) |
 | Calibrate help to the task | [Guidance and calibration](docs/CAPABILITY_GUIDE.md) |
+| Test over-triggering and explicit requests | [Semantic checks](docs/SEMANTIC_EVAL.md) and `npm run test:feedback` |
 | Change this repository | [Contribution guide](docs/CONTRIBUTING.md) · [Release checks](PUBLISHING.md) |
 
 **Jump to** [Architecture](#multi-agent-architecture) · [Skills](#reusable-skills) · [History](#build-history) · [All sections](#master-toc)
@@ -448,6 +449,7 @@ The original phase records below describe what shipped at the time. Current coun
 | 2026-12-28 | [ea2d6d3](https://github.com/jajupmochi/agent-harness/commit/ea2d6d3aa0dbc5594fe83ee03289f4864ff95b28) | 0.2.1 protected existing skills and hooks, separated one-off work from schedules and added a local audit. The shortened READMEs lost the reference tables, architecture diagram and phase history. |
 | 2026-12-28 | Documentation repair | Restored the reference in both languages, updated the diagrams and added staged checks for content loss. Plugin versions remain unchanged. |
 | 2026-12-28 | [Guidance and calibration](docs/CAPABILITY_GUIDE.md) | Added an offline selector keyed by model snapshot, host version, effective effort and domain. Separate access and tool failures from task misses. Keep specialist methods available on demand and preserve the reference and examples. |
+| 2026-12-28 | [Feedback across sessions](docs/CAPABILITY_GUIDE.md#feedback-across-sessions) | Added 118 bilingual selection trials, 120 transfer trials, routing controls and private observation storage. Reuse verified results under matched conditions and withdraw consistently harmful hints. |
 
 [Full commit history](https://github.com/jajupmochi/agent-harness/commits/main/) · [0.2.0 diff](https://github.com/jajupmochi/agent-harness/compare/ad4cc8f...79fb217) · [0.2.1 diff](https://github.com/jajupmochi/agent-harness/compare/79fb217...ea2d6d3)
 

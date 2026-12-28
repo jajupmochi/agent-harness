@@ -10,6 +10,7 @@ A reliable model may need only the outcome. Another run on the same model may ne
 - [Task decisions](#task-decisions)
 - [Offline interface](#offline-interface)
 - [Testing for drift](#testing-for-drift)
+- [Feedback across sessions](#feedback-across-sessions)
 
 ## Task decisions
 
@@ -62,3 +63,24 @@ These are initial policy thresholds, subject to [paired evaluation](SEMANTIC_EVA
 Check comparable external measurements and release notes for reasons to retest. Setting `externalDrift: true` raises the retest flag only. Compare matched tasks on the same host and effective effort. Check the tool schema, accessibility, latency and version first. Blind-score delivered artifacts, effort and unintended side effects. Never infer ability from geography, age or a single leaderboard. Keep any explicit model and cost limit. A material drop justifies investigation and bounded extra help in that domain.
 
 See [OpenAI on prompt migration](https://developers.openai.com/api/docs/guides/latest-model?model=gpt-6.3-astra), [Anthropic on effort](https://platform.claude.com/docs/en/build-with-claude/effort), [DeepSeek on effort mapping](https://api-docs.deepseek.com/guides/thinking_mode/), [Qwen vision modes](https://help.aliyun.com/zh/model-studio/vision/) and [cross-harness methodology](https://artificialanalysis.ai/methodology/coding-agents-benchmarking/).
+
+## Feedback across sessions
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28 -->
+
+When the latest three independent cases all pass unaided and miss with a hint in matched same-day trials, withdraw the hint and flag a retest. Include every tie at the cutoff. One counterexample in that set rules out this shortcut. Sparse evidence, outages and provider identity do not establish a regression. Stateless events also match language and protocol. Omitted language means English.
+
+
+```sh
+npm run test:feedback
+node scripts/capability-bench.mjs generate
+node scripts/capability-bench.mjs generate --transfer
+node scripts/record-reviewed.mjs --template --routing
+printf '%s\n' '{"model":"example/local","release":"snapshot-a","host":"runner","hostVersion":"1","effort":"low","language":"zh","domain":"research","protocol":"selection-v1"}' | node scripts/capability-history.mjs guide
+```
+
+1. [Generate](../scripts/capability-bench.mjs) 118 inputs covering 19 domains in Chinese and English at three levels plus four simple controls. Use fresh contexts and matched order, snapshots, hosts and budgets. Expose only the prompt to the model. Isolate the answer key, scorer and write access. Give unconstrained and forced-choice runs distinct runtime IDs. Pipe `[{id,answer,truncated?,infra?}]` to `score`. It separates correct choices, wrong choices, format errors, truncation and infrastructure failures. To reshuffle options, supply the same unsigned 32-bit seed to both commands.
+2. A trusted runner sends `{model,host,hostVersion,effort,release,date,records}` to [calibrate-bench](../scripts/calibrate-bench.mjs) on stdin. Use the default paper and the reply array above for `records`. Preview first. Add `--apply` for authorized storage. The bridge recomputes the key, counts unambiguous choices and skips simple controls and failures to obtain a choice. The protocol is `selection-v1`. All three levels share one vote per domain and language. This tests selection. Check actual deliverables independently.
+3. After a real acceptance check, the trusted runner calls [recordHistory](../scripts/capability-history.mjs) or pipes the same JSON to `node scripts/capability-history.mjs record`. Extend the query with `source=local`, `verified=true`, `validator` (`test`, `artifact`, `rubric` or `exact`), `trialId`, `level`, `outcome` and UTC `date`. The runner verifies evidence independently of the model. For manual review see [semantic evaluation](SEMANTIC_EVAL.md). Query `guideHistory` on the next run under the same conditions. Separate real tasks, selection and reviewed outcomes by protocol. Use `zh` or `en`.
+4. On POSIX the private store lives under `XDG_STATE_HOME` or `~/.local/state` at `agent-harness-feedback/capability-history/scores-v1.json`. It holds a random salt, hashed IDs, dates, levels, validator types and outcomes. It rejects links and unsafe modes. Reads create nothing. Each observation commits atomically. A failed batch stops partway. Check its receipt and replay unchanged input. Rows expire after 30 days and are pruned on a subsequent write. No background collector, chat reader or model switch is installed. The caller must authenticate the reviewer and protect the scorer. Input flags alone cannot authenticate a source.
+
+For a [transfer paper](../scripts/selection-transfer.mjs) use `capability-bench.mjs generate --transfer`, `capability-bench.mjs score --transfer` and `calibrate-bench.mjs --transfer`. Four independent decisions in each of writing, research, engineering, interactive work and business give 120 inputs across both languages and three levels. Protocol `transfer-v1` stays separate. Tests pin both papers and answer keys. Version changes to prompts, guidance or grading semantics. Use public items for regression and fresh, unseen items for generalization.

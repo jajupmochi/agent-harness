@@ -25,6 +25,8 @@ function caseVotes(input, today, released) {
   for (const event of input.events ?? []) {
     if (!isRecord(event) || !isId(event.trialId) ||
         (event.source !== undefined && event.source !== "local") ||
+        (event.language ?? "en") !== (input.language ?? "en") ||
+        (event.protocol ?? null) !== (input.protocol ?? null) ||
         !fields.every(field => event[field] === input[field])) continue;
     const day = utcDay(event.date);
     if (!Number.isFinite(day) || day > today || day < released || today - day >= 30) continue;
@@ -55,7 +57,8 @@ function caseVotes(input, today, released) {
     // Keep the least support that worked, or the strongest support that missed.
     const passed = levels.find(level => results.get(level) === "pass");
     const level = passed ?? (results.has("guided") ? "guided" : results.has("hint") ? "hint" : "native");
-    votes.push({ day, level, pass: !!passed });
+    votes.push({ day, level, pass: !!passed,
+      hintHurt: passed === "native" && results.get("hint") === "miss" });
   }
   return votes.sort((a, b) => b.day - a.day);
 }
@@ -96,6 +99,11 @@ export function selectSupport(input = {}) {
   // Initial policy thresholds, not confidence estimates. Keep all ties at the
   // cutoff because UTC dates do not encode order within a day.
   const latest = n => votes.filter(v => v.day >= (votes[n - 1]?.day ?? -Infinity));
+  // Repeated matched losses with a hint justify trying less assistance.
+  // Require independent paired cases and count all ties. Keep a retest flag.
+  if (count >= 3 && latest(3).every(v => v.hintHurt)) {
+    return decide("native", "hint-regressions", true, count);
+  }
   if (count >= 4 && latest(4).every(v => v.pass && v.level === "native")) {
     return decide("native", "native-passes", false, count);
   }

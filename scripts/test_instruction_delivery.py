@@ -41,6 +41,7 @@ def test():
         assert '简短只约束聊天回复' in core and '图表、示例与历史' in core, 'lost document preservation'
         # The former 10.9 kB mix included entire domain manuals even for a translation.
         # AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28
+        assert 'scripts/capability-history.mjs guide' in core
         assert 'scripts/capability-guide.mjs' in core and 'Never rank by vendor or age' in core
         assert len(core.encode()) < 6000, 'default profile contains too much standing material'
         # An agent misrouted a one-sentence copy edit containing a p value during the paired pilot.
