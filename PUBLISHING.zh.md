@@ -45,3 +45,18 @@ npm pack --dry-run --ignore-scripts --json
 <!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28 -->
 
 发布前发现问题，保留本地候选版本并报告失败命令与最小复现方式。已安装试用副本时，[只撤回本次试用的改动](USAGE.zh.md#回退)。若影响已发布版本，记录影响、上一个可用版本和恢复选项。变更远端状态前取得授权。不得重写历史或替换已发布产物来掩盖失败。
+
+## 发布前核对历史与渠道
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28 -->
+
+[旧版发布手册](https://github.com/jajupmochi/agent-harness/blob/79fb217919ab115140b83fef244882bd1cf765c2/PUBLISHING.zh.md)保留当时的渠道、操作示例及历史状态。对照当前提交核实以下事项。
+
+| 渠道 | 保留的核对要点 |
+|---|---|
+| awesome-claude-code | 检查已有条目、关联的合并请求与收录要求，避免重复申请。 |
+| Anthropic 插件市场 | 区分本地市场安装、提交申请和官方上架，分别保存可核验的依据。 |
+| claudemarketplaces.com 与 buildwithclaude.com | 分别核实目录中的仓库链接与版本，无法从源码推断是否收录。 |
+| npm | 运行 `npm pack --dry-run --ignore-scripts`，检查清单、私有文件排除和可执行入口，在临时目录验包。 |
+| GitHub Topics | 逐项对照实际主题与插件功能，仓库主题更改需单独授权。 |
+
+核对双语首页、使用示例和构建历程的删除差异。逐项解释获准移除的内容，保留此前的发布证据。运行 `npm run check:docs` 与 `npm run test:docs`，另行验证渲染和命令。

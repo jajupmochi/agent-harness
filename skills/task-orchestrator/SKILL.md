@@ -31,3 +31,18 @@ Each is a directory under `skills/.task-orchestrator-templates/` containing a `S
 | `workflow-fix/` | Fix CI/CD workflow failures | task mentions "fix workflow" or "fix CI" or "fix actions" |
 
 For task types without a template, derive the plan from the RESEARCH→DESIGN→IMPLEMENT→VERIFY pipeline directly — do not reference a template that has no directory.
+
+## Workflow at a glance
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28 -->
+
+For dependent work, revisit the failed assumption if a check contradicts the plan. This diagram summarizes the steps above.
+
+```mermaid
+flowchart LR
+    R["Research<br/>gather evidence"] --> D["Design<br/>compare options"]
+    D --> P["Plan<br/>dependencies and tests"]
+    P --> E["Execute<br/>authorized work"]
+    E --> V{"Verify actual results"}
+    V -->|Failed check| R
+    V -->|Passed| DONE["Report evidence and limits"]
+```

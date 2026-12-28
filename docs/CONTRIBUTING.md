@@ -51,3 +51,10 @@ Use an isolated checkout with temporary homes and caches. For manifest changes, 
 | Hooks | `npm run test:deploy-hooks`, the hook’s own tests and `npm run verify:codex` for Codex changes |
 
 Review new and untracked files as well as the diff. Report untested paths separately. The [host audit](HOST_AUDIT.md) explains what the probes establish. Follow [release checks](../PUBLISHING.md) for an authorized release. Preparing a change does not authorize a commit, upload or installation.
+
+## Preserve documentation coverage
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28 -->
+
+Inventory the prior sections, diagrams, tables, examples, links and release history. Preserve useful content when improving navigation. Check both editions, correct stale commands in place and record the authorization for substantial removals. Compare the staged diff, test old anchors, render the diagrams and exercise the examples.
+
+The optional [local commit hook](../README.md#commit-discipline) checks staged README and usage guides against the source manifest and prior content. It flags missing diagrams, table entries, examples and rewritten history. `npm run check:docs` checks links and coverage in the working copy. `npm run test:docs` exercises loss cases. Review and update installed hook copies separately when the checker changes. A structural check cannot validate the accuracy of a claim.

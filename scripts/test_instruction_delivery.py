@@ -37,6 +37,8 @@ def test():
         assert target.exists() and not (h/'.codex').exists(), 'ignored CODEX_HOME'
         core = target.read_text()
         assert cue in core and 'exact output' in core and len(core.encode()) < 14000, 'missing or oversized adaptive profile'
+        # AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28
+        assert '简短只约束聊天回复' in core and '图表、示例与历史' in core, 'lost document preservation'
         # The former 10.9 kB mix included entire domain manuals even for a translation.
         assert len(core.encode()) < 6000, 'default profile contains too much standing material'
         # An agent misrouted a one-sentence copy edit containing a p value during the paired pilot.

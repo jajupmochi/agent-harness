@@ -177,6 +177,10 @@ Extra rules for this type.
 `doccheck --type report` requires a verification section and a remaining-tasks section.
 
 ### readme
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28 -->
+
+For an existing README, list its headings, illustrations, diagrams, tables, examples, links and release history before editing. Keep the quick start above the full reference. Preserve valid details in place and update obsolete instructions against current behavior. A link to a separate manual cannot replace existing content without explicit direction. Compare before and after in every language, check old anchors, render the diagrams and test the examples. Report any authorized losses and why.
+
 
 The README opens with per audience entry points, and that table is the first thing a newcomer sees (`B33`).
 

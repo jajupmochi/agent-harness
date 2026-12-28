@@ -12,3 +12,8 @@ These instructions apply to this repository. The installer uses `codex/AGENTS.md
 ## Checking host integrations
 
 Read the [host audit](docs/HOST_AUDIT.md) for the scope of existing evidence. Run `npm run check:docs` after changing guide links or repository entry points. Check both the Claude and Codex maintenance helpers for explicit invocation. Keep user profiles separate from test fixtures. A live audit reads local metadata and enablement settings, so use a disposable home for development and report only sanitized findings. See [release checks](PUBLISHING.md) before proposing a release.
+
+## Preserve published documentation
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28 -->
+
+Brevity applies to chat. Preserve existing documentation, diagrams, examples, history and translations when updating a guide. A shorter introduction can sit above the complete reference. Review deletions against the prior revision and obtain explicit scope for any substantive removal. Run `npm run check:docs` and `npm run test:docs`. Review the staged diff separately.

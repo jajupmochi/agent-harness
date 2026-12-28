@@ -10,3 +10,8 @@ These instructions apply when editing the library. For a downstream project use 
 5. Repository maintenance skills are explicit only. A bare [harness sync](commands/harness-sync.md) previews local state. Preserve local settings, account boundaries and review controls. No default task includes modifying global configuration, enabling hooks, setting timers, making a commit or publishing.
 
 For an authorized change to shared history, use a meaningful conventional commit and keep related inventory edits together. Record accurate provenance and keep private identifiers out of commits and reviews. Evaluate review comments on evidence. Follow the [release checklist](PUBLISHING.md) before any separately authorized publication.
+
+## Preserve published documentation
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28 -->
+
+Brevity applies to chat. Preserve existing documentation, diagrams, examples, history and translations when updating a guide. A shorter introduction can sit above the complete reference. Review deletions against the prior revision and obtain explicit scope for any substantive removal. Run `npm run check:docs` and `npm run test:docs`. Review the staged diff separately.

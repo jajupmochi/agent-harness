@@ -45,3 +45,18 @@ Inspect the package file list for missing scripts or references, unexpected link
 <!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28 -->
 
 Before publication, keep the candidate local and report the failing command and a minimal reproduction. For an installed test copy, [undo only the trial changes](USAGE.md#rollback). If a published version is affected, document the impact, prior working version and available recovery options. Obtain approval before changing any remote state. Never rewrite history or replace a published artifact to hide a failure.
+
+## Review history and distribution channels
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28 -->
+
+The [earlier publishing manual](https://github.com/jajupmochi/agent-harness/blob/79fb217919ab115140b83fef244882bd1cf765c2/PUBLISHING.md) preserves the original channel examples and their historical status. Recheck the following against the current candidate.
+
+| Channel | What to verify |
+|---|---|
+| awesome-claude-code | Check the existing listing, related pull requests and contribution requirements before proposing a duplicate. |
+| Anthropic plugin marketplace | Keep separate evidence of local installation, submission and public listing. |
+| claudemarketplaces.com and buildwithclaude.com | Verify each directory’s project URL and version independently of source metadata. |
+| npm | Run `npm pack --dry-run --ignore-scripts`, inspect the manifest, private file exclusions and executable entry points, then test a package in a temporary directory. |
+| GitHub Topics | Match each topic to actual behavior. Changes to the repository’s topics need separate authorization. |
+
+Review deletions in both READMEs, worked examples and build history. Explain each authorized removal and retain earlier release evidence. Run `npm run check:docs` and `npm run test:docs`, then inspect rendered output and test the commands separately.

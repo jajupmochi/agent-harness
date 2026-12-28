@@ -14,6 +14,10 @@ description: Draft or edit project and algorithm documentation, manuscripts, reb
 - [References](#references)
 
 ## Local edits
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28 -->
+
+When updating a document, keep existing sections, diagrams, tables, worked examples and history. A concise chat reply does not authorize shortening the document. Compare the diff against the original and account for removals in every requested language. Replace obsolete claims in place. Ask before dropping substantial content outside the requested scope.
+
 <!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27 -->
 
 Match the requested language and output format. Preserve meaning, order, voice and the specified boundaries. For a local polish, return the edited text. Keep factual concerns separate when the format permits. Never silently alter a disputed fact. An exact output request takes precedence over explanations, checklists and closing markers.
