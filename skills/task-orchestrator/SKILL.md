@@ -7,6 +7,10 @@ description: Plan and verify complex dependent work, high-risk changes and multi
 
 <!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27 -->
 
+Use the host plan for genuine dependencies. If a step stalls, isolate the blocked input
+and run a small check that could resolve it. Continue independent work. Keep the current
+level of support only while useful. A simple repair or a status check needs no template.
+
 1. Identify the user's outcome, constraints, actual state, reversibility and what would disprove your assumption.
 2. Compare alternatives using the same acceptance criteria. Choose the smallest safe change. Preserve modifications and known-good rollback points.
 3. Track dependencies with the host's native plan. For cross-session work keep short decisions, evidence locations, changes and next actions. Use the ledger only when requested or needed for durable coordination. Never copy raw prompts, private drafts, secrets or hidden reasoning.
@@ -19,18 +23,18 @@ On resumption read the latest approved handoff, confirm current files, state and
 
 ## Optional templates
 
-The following references are for matching work only. Check current commands before relying on a template. Loading a skill does not prove it was followed.
+Choose a reference only when it fills a gap in the current plan. Keywords alone do not trigger a template. Check current commands before relying on a template. Loading a skill does not prove it was followed.
 
 ### Available templates
 
 Each is a directory under `skills/.task-orchestrator-templates/` containing a `SKILL.md`.
 
-| Template | Task | Auto-selects when |
+| Template | Task | Consider when |
 |---|---|---|
-| `feature-audit/` | Audit existing features for gaps | task mentions "audit" or "check" or "verify all" |
-| `workflow-fix/` | Fix CI/CD workflow failures | task mentions "fix workflow" or "fix CI" or "fix actions" |
+| `feature-audit/` | Audit existing features for gaps | cross-host parity or coverage evidence is missing |
+| `workflow-fix/` | Fix CI/CD workflow failures | a specific failed CI run needs diagnosis or a fix |
 
-For task types without a template, derive the plan from the RESEARCH→DESIGN→IMPLEMENT→VERIFY pipeline directly — do not reference a template that has no directory.
+Use the workflow below directly when it fits. A template never grants permission to commit, push, schedule or change account settings.
 
 ## Workflow at a glance
 <!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28 -->

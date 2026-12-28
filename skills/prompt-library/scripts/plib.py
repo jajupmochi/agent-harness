@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28
 # prompt-library · version: 0.2.0
 """Curate reusable prompts, de-privacy-gated (overhaul task 9).
 
@@ -41,7 +42,7 @@ PRIVACY_PATTERNS = [
     (r"/media/[A-Za-z0-9._-]+", "absolute media path"),
     (r"/mnt/[0-9a-fA-F-]{8,}", "absolute mnt uuid path"),
     (r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b", "email address"),
-    (r"\b(sk-[A-Za-z0-9]{6,}|ghp_[A-Za-z0-9]{6,}|gho_[A-Za-z0-9]{6,}|github_pat_[A-Za-z0-9_]{6,})", "token-shaped string"),
+    (r"\b(?:sk-|gh[pousr]_|github_pat_)[A-Za-z0-9_-]{6,}", "token-shaped string"),
 ]
 
 SECTIONS = ("Original", "Optimized", "When to use", "When NOT to use")
@@ -187,10 +188,15 @@ def _textarg(value):
 
 # ---------------------------------------------------------------- commands
 
+def report_hits(hits):
+    # Diagnostics can enter shared agent logs. Never echo matched terms, even on rejection.
+    for label in sorted({label for label, _ in hits}):
+        print(f"  - {label}", file=sys.stderr)
+
+
 def cmd_scan(args):
     hits = privacy_scan(sys.stdin.read())
-    for label, snip in hits:
-        print(f"{label}: {snip}", file=sys.stderr)
+    report_hits(hits)
     return 1 if hits else 0
 
 
@@ -207,13 +213,16 @@ def cmd_add(args):
     hits = privacy_scan(doc)
     if hits:
         print("REFUSED: prompt still contains private content — de-privacy first (see privacy-redact):", file=sys.stderr)
-        for label, snip in hits:
-            print(f"  - {label}: {snip}", file=sys.stderr)
+        report_hits(hits)
         return 1
     os.makedirs(_prompts_dir(args.root), exist_ok=True)
     path = os.path.join(_prompts_dir(args.root), f"{_slug(args.title)}.md")
-    with open(path, "w", encoding="utf-8") as f:
-        f.write(doc)
+    try:
+        with open(path, "x", encoding="utf-8") as f:
+            f.write(doc)
+    except FileExistsError:
+        print("REFUSED: entry already exists, choose a distinct title or review the original.", file=sys.stderr)
+        return 1
     cmd_index(args)
     print(path)
     return 0
@@ -300,17 +309,25 @@ def cmd_mine(args):
     except ValueError as e:
         print(f"plib mine: {e}", file=sys.stderr)
         return 2
-    out = os.path.abspath(os.path.expanduser(args.out))
-    root = os.path.abspath(args.root)
-    if out == root or out.startswith(root + os.sep):
+    out = os.path.realpath(os.path.expanduser(args.out))
+    root = os.path.realpath(os.path.expanduser(args.root))
+    if os.path.commonpath([root, out]) == root:
         print(f"plib mine: refusing to write raw mined text inside the publishable library ({args.root}) —"
               " pick an --out outside it", file=sys.stderr)
         return 2
 
-    cands, counts = mine.mine(sources, since=args.since, min_len=args.min_len, limit=args.limit)
-    os.makedirs(out, exist_ok=True)
     jsonl = os.path.join(out, "candidates.jsonl")
-    with open(jsonl, "w", encoding="utf-8") as f:
+    review_path = os.path.join(out, "REVIEW.md")
+    if os.path.lexists(jsonl) or os.path.lexists(review_path):
+        print("plib mine: use a fresh --out, existing outputs are preserved", file=sys.stderr)
+        return 2
+    cands, counts = mine.mine(sources, since=args.since, min_len=args.min_len, limit=args.limit)
+    os.makedirs(out, mode=0o700, exist_ok=True)
+
+    def private_file(path, flags):
+        return os.open(path, flags, 0o600)
+
+    with open(jsonl, "x", encoding="utf-8", opener=private_file) as f:
         for c in cands:
             c["privacy"] = sorted({label for label, _ in privacy_scan(c["text"])})
             f.write(json.dumps(c, ensure_ascii=False) + "\n")
@@ -343,7 +360,7 @@ def cmd_mine(args):
     for c in cands:
         head = _first_line(c["text"].splitlines()[0] if c["text"].splitlines() else "", 110).replace("|", "\\|")
         review.append(f"| {c['rank']} | {c['score']} | {c['occurrences']} | {','.join(c['sources'])} | {c['date']} | {head} |")
-    with open(os.path.join(out, "REVIEW.md"), "w", encoding="utf-8") as f:
+    with open(review_path, "x", encoding="utf-8", opener=private_file) as f:
         f.write("\n".join(review) + "\n")
 
     for name in sources:

@@ -8,18 +8,18 @@ Resolve this skill directory to its real path before opening sibling files.
 
 # verify-template
 
-Read `../general/verify-template/SKILL.md`, then adapt it to Codex:
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28 -->
 
-1. Prefer commands documented in `AGENTS.md`, package manifests, Makefiles, or
-   CI config over generic defaults.
-2. Run only relevant checks for the files changed.
-3. If a command needs network, dependency installation, or writes outside the
-   workspace, use Codex approval flow.
-4. Report exact commands run and whether each passed, failed, or was skipped.
-5. Do not claim success from intended commands or stale output.
+Choose checks from project guidance, package scripts, Makefiles or CI. A clean checkout can
+still need a release check, reproduction or baseline. For a focused edit start with the
+affected behavior. Match a requested full suite, including required integration checks.
 
-For Python, start with `uv run ruff check`, `uv run ruff format --check`,
-`uv run mypy`, and `uv run pytest` when the project supports them.
+Inspect commands for installs, writes, secrets and external effects. Keep verification
+separate from repair. Follow host permissions. Preserve existing edits. If a check fails,
+identify its prerequisites and continue safe independent checks. Inspect actual results,
+including skipped tests and exit codes. Report what ran and what remains unverified.
 
-For Node, start with package scripts such as `lint`, `typecheck`, `test`, and
-`build`. Do not invent scripts that are not in `package.json`.
+For missing guidance, consult `../general/verify-template/SKILL.md` as needed. Typical Python
+checks include `ruff check`, `ruff format --check`, `mypy` and `pytest` in the existing
+environment. Node projects often expose `lint`, `typecheck`, `test` and `build` scripts. Use
+the commands the project supports.

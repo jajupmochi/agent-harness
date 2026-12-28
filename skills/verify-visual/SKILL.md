@@ -18,6 +18,12 @@ For detailed comparisons or missing browser capabilities, resolve this skill dir
 path and consult `../general/verify-visual/SKILL.md` as needed. Keep existing tabs and accounts
 unchanged. Never upload private screenshots or install a tool solely to satisfy this workflow.
 
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28 -->
+
+For motion or interactive work, try the affected action and check key states in a real
+renderer. One still cannot establish timing, hit testing or keyboard access. If the
+environment is limited, compare a small reproducible case and identify the gap.
+
 ## Choosing evidence
 <!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28 -->
 

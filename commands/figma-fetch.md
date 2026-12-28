@@ -9,19 +9,20 @@ allowed-tools: ["Bash", "Read", "Write", "Skill"]
 Fetch one Figma design node into the repo using **Path A (agent + MCP, no token)**, following the
 `figma-design-fetch` skill. Target node link: **$ARGUMENTS**
 
-Follow the `figma-design-fetch` skill exactly. In short:
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28 -->
 
-1. **Load the skill** — invoke `figma-design-fetch` for the full flow + gotchas before doing anything.
-2. **Connect if needed** — if the Figma MCP tools (`mcp__plugin_figma_figma__*`) are not authenticated, call
+Use the requested node and scope. For a question, return the requested property without writing. For an export, use only the authorized artifacts and existing connection. The full export example below is optional.
+
+1. **Load the skill** — invoke `figma-design-fetch` for the relevant export checks.
+2. **Connect if needed** — if the Figma MCP tools (`mcp__plugin_figma_figma__*`) need a new connection, obtain permission before starting
    `authenticate`, have the **user** authorize in the browser (never enter their password), verify with
    `whoami`. Remember gotcha 1: PKCE expires in minutes.
 3. **Parse the link** in `$ARGUMENTS` → `fileKey` (after `/design/`) + `nodeId` (after `node-id=`; `4001-8` ==
-   `4001:8`). Refuse if it has no `node-id` (ask the user to select the exact frame and re-copy).
-4. **Fetch in order**: `get_metadata` → `get_screenshot` → `get_design_context` → `get_variable_defs` →
+   `4001:8`). Use another trusted node reference if available. Clarify only an ambiguous target.
+4. **Example for a full export**. Select the calls required by the deliverable from `get_metadata` → `get_screenshot` → `get_design_context` → `get_variable_defs` →
    `download_assets` (`defaultFormat=svg` for vector).
-5. **Save immediately** to `<frontend-repo>/.design-imports/<feature>/` (create it, ensure it is **gitignored**):
-   `export.png` / `design.svg` / `assets/raw_image_*.png` / `link.txt`. `curl` any asset/screenshot URLs to disk
-   right away — they expire (gotcha 5).
+5. **For an authorized export only**, save requested assets to `<frontend-repo>/.design-imports/<feature>/` (create it, ensure it is **gitignored**):
+   `export.png` / `design.svg` / `assets/raw_image_*.png` / `link.txt`. Use verified sources before links expire (gotcha 5). Avoid storing signed URLs or overwriting user files.
 6. **Report** what was saved and where, then stop — reconstruction is a separate, human-reviewed step (see the
    skill's "Recommended workflow"). Do NOT paste raw `get_design_context` output as production code.
 

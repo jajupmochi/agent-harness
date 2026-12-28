@@ -1,6 +1,9 @@
 <!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28 -->
 # Host audit for 0.2.1
 
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28 -->
+[Guidance and calibration](CAPABILITY_GUIDE.md) explains when to rely on native execution, a single tool cue or a worked check. Preserve user preferences and required review. Escalate help on measured gaps and diagnose infrastructure failures separately.
+
 [中文](HOST_AUDIT.zh.md) · [Setup and recovery](../USAGE.md) · [Earlier experiments](ADAPTIVE_RELEASE.md)
 
 The 2026-12-28 check covers the package and Claude Code plugin at `0.2.1` and the Codex adapter at `0.2.1+codex.20261228`. The shared profile still selects ten snippets. Existing local preferences and host-selected models take priority within their scope. Provisioning a skill, discovering it, invoking it and obtaining a useful result need separate evidence.

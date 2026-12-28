@@ -16,6 +16,17 @@ Use an authorized local renderer or an existing browser integration. Use an isol
 scripted tests. Keep signed-in checks read-only. Close only the tabs you opened. Use synthetic data
 and keep sensitive screens out of shared artifacts.
 
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28 -->
+
+Choose evidence for the medium. For motion, inspect a transition and its endpoints, using
+frames or a timeline when needed. For 3D, vary the camera and check occlusion, reflections,
+depth and selection where relevant. For a chart, trace a plotted value back to its data.
+Use browser instrumentation for interactions, a document renderer for pagination or an
+available scene renderer for geometry. Respect the target platform and delivery format.
+
+If results vary, control one source of variation at a time (fonts, device scale, seed,
+camera or time). Test a small region or one deterministic state before expanding coverage.
+
 ## Inspect the evidence
 
 - Capture the actual viewport after fonts, data and layout settle. Recheck the same state after

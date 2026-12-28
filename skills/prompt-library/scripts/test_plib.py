@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28
 """Tests for plib.py + plib_mine.py (prompt-library, privacy-gated). Run: python3 test_plib.py
 
 The miner tests build SYNTHETIC history files in a tempdir and point the extractors at it — they never
@@ -7,6 +8,7 @@ import importlib.util
 import io
 import json
 import os
+from pathlib import Path
 import sqlite3
 import tempfile
 from contextlib import redirect_stdout, redirect_stderr
@@ -397,10 +399,18 @@ def test_mine_command():
             assert "## Ranked candidates" in open(os.path.join(out, "REVIEW.md"), encoding="utf-8").read()
             assert stdout.strip().endswith("candidates.jsonl")
 
+            original = Path(out) / "candidates.jsonl"
+            before = original.read_bytes()
+            rc, _, _ = _run(["mine", "--root", root, "--source", "claude,codex", "--out", out])
+            assert rc != 0 and original.read_bytes() == before
+            for file in (original, Path(out) / "REVIEW.md"):
+                assert file.stat().st_mode & 0o077 == 0
+
             # 23. the privacy gate runs over every mined candidate so curation can see what to strip
             _jsonl(os.path.join(home, ".claude", "history.jsonl"),
                    [{"display": "Deploy from /home/bob/app and mail ops@corp.com. " + LONG,
                      "project": "/w", "sessionId": "s", "timestamp": _ms("2026-06-15T10:00:00")}])
+            out = os.path.join(work, "next-batch")
             _run(["mine", "--root", root, "--source", "claude-history", "--out", out])
             rows = [json.loads(l) for l in open(os.path.join(out, "candidates.jsonl"), encoding="utf-8")]
             assert rows[0]["privacy"] == ["absolute home path", "email address"], rows[0]["privacy"]

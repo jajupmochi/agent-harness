@@ -33,3 +33,8 @@ Keep lower-level permissions, privacy and review gates in force. Judge a correct
 ## Evidence
 
 Check real inputs and outcomes. A skill listed in a catalog is only a candidate. A visible instruction does not establish compliance. A unit test cannot demonstrate a model's judgment. Preserve those distinctions when interpreting capability receipts.
+
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28 -->
+## Calibrate by outcome
+
+Use the least guidance that meets the professional standard of the task. A domain name, provider or release date alone says little about a particular run. Compare the unaided result, a short affordance cue and a worked example at comparable settings. Treat tool failure as a separate signal. See [capability guidance](../../docs/CAPABILITY_GUIDE.md) for the optional offline selector. Do not require a lookup before ordinary work.

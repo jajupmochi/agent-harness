@@ -2,19 +2,26 @@
 name: claude-desktop-sessions
 description: "Diagnose Claude CLI sessions missing in Desktop. Migrate session indexes only on explicit request."
 ---
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28 -->
 
 <!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27 -->
 # claude-desktop-sessions
 
 Surface terminal-CLI Claude Code sessions in the **Claude Desktop** app's **Code** tab, and hand a
-running session off to Desktop (which also makes it reachable from the phone through Remote Control).
+running session off to Desktop. Reaching it from a phone requires separately enabled Remote Control.
+
+Check the actual host version and built-in session list first. A missing entry alone does
+not authorize reading transcripts, registering sessions, changing providers or enabling remote
+access. For a requested migration, inspect the authorized registry and preview a specific ID.
+Validate that the registry gained exactly the expected ID and that repeating the preview adds
+nothing. Do not terminate a live session or restart another app without authorization.
 
 ## Why the sessions are missing (the root cause)
 
-Desktop and the CLI keep **separate session lists** but **share one transcript store**. The official
+In the tested Linux build, Desktop and the CLI kept **separate session lists** but **shared one transcript store**. The official
 docs say it plainly: coming from the CLI, "each maintains separate session history" while sharing
-configuration and `CLAUDE.md`. So a session you started in the terminal is never listed by Desktop,
-even though Desktop can read its transcript.
+configuration and `CLAUDE.md`. In that configuration a session started in the terminal could be absent from Desktop,
+even though Desktop could read its transcript.
 
 Two facts, both verified against Desktop 1.24012.0 (bundled Claude Code 2.1.215) on Linux:
 
@@ -25,32 +32,34 @@ Two facts, both verified against Desktop 1.24012.0 (bundled Claude Code 2.1.215)
    session at `~/.config/Claude/claude-code-sessions/<accountId>/<workspaceId>/local_<uuid>.json`.
    That file is the only thing the CLI does not create — this skill creates it.
 
-The obvious built-in path, the in-session `/desktop` command, is **compiled off in current builds**:
-its gate function returns a hard `false`, so the command is hidden for everyone regardless of account.
-Writing the registry file is the working alternative.
+In the inspected build the in-session `/desktop` command was disabled by a gate returning
+`false`. Prefer a supported native handoff when available. Check the schema again before using
+the registry approach on a different version.
 
 The encoded-cwd directory name is the cwd with every non-`[a-zA-Z0-9]` character replaced by `-`
 (e.g. `/volumes/example/New Volume1/projects/2026.04.29_agent_rules` →
-`-media-user-New-Volume1-projects-2026-04-29-agent-rules`). The tool reads the real cwd from inside
+`-volumes-example-New-Volume1-projects-2026-04-29-agent-rules`). The tool reads the real cwd from inside
 the transcript rather than trying to reverse this lossy encoding.
 
 ## The tool
 
-`scripts/migrate.py` — dry-run by default, writes nothing until told to. It never touches a
-transcript and only ever *adds* registry files, so undo is `rm` on the files it names.
+`scripts/migrate.py` — dry-run by default, writes only with `--apply`. It never changes a transcript. It reads transcript metadata and only adds registry files. Any rollback must verify and remove only the newly created records with authorization.
 
 ```bash
-MIG="$(dirname "$0")/scripts/migrate.py"    # or the skill's scripts/migrate.py
+MIG="./scripts/migrate.py"                  # from the resolved skill directory, set session_id after review
 
-python3 migrate.py --list                    # numbered table of registerable sessions (writes nothing)
-python3 migrate.py --pick 1,3,5 --apply      # register those rows from the --list numbering
-python3 migrate.py --pick 1-4,7 --apply      # ranges work too
-python3 migrate.py --session <cliSessionId> --title "My label" --apply   # one exact session, custom title
-python3 migrate.py --apply                   # register ALL registerable sessions (use --max-mb to cap size)
+python3 "$MIG" --list                    # numbered table of registerable sessions (writes nothing)
+python3 "$MIG" --pick 1,3,5              # preview only, verify IDs first
+python3 "$MIG" --pick 1-4,7 --expect-ids a,b,c,d,e --apply   # substitute exact IDs, in row order
+python3 "$MIG" --session "$session_id" --title "My label" --apply   # one exact session, custom title
+python3 "$MIG" --apply                   # register ALL registerable sessions (use --max-mb to cap size)
 ```
 
-`--list` numbering is by conversation start time, newest first, and is stable for a following
-`--pick` because it sorts on the transcript's immutable first timestamp, not on the file mtime.
+`--list` orders conversations newest first. If a session appears, disappears or lacks a
+timestamp, row numbers can change. Use `--session` or supply `--expect-ids` with `--pick`
+for automation. Bare `--apply` covers every eligible session and requires that full scope.
+The CLI uses a neutral title unless you supply `--title`. It omits model, effort and permission
+overrides. The output contains private paths and IDs, so keep it local.
 
 ### What it refuses to do, and why
 
@@ -61,15 +70,15 @@ python3 migrate.py --apply                   # register ALL registerable session
   accumulate — over a thousand on this machine) is skipped.
 - **Already-registered and orphaned sessions are skipped** — no duplicate sidebar rows, and a session
   whose cwd no longer exists is left out.
-- **A live session is flagged, not silently registered.** If a session is running in a CLI right now
+- **Live-session checks are best effort.** The detector checks same-user Claude processes and may miss wrappers, inaccessible processes and late starts. Confirm independently before handoff. If a session is running in a CLI right now
   (`--list`/output marks it `[RUNNING NOW]` and warns on stderr), you must **exit that CLI before
   opening the session in Desktop**. Two processes appending to one transcript corrupts it — the worst
   outcome this tool can cause.
 
 ## Handing a running session to Desktop (the safe order)
 
-1. Register it: `python3 migrate.py --session <id> --title "…" --apply`.
-2. **Fully quit and reopen Desktop** — it reads the registry directory only at startup.
+1. Register only the requested ID with `python3 "$MIG" --session "$session_id" --title "…" --apply`.
+2. With approval, fully quit and reopen Desktop if this version reads the registry only at startup.
 3. **Exit the CLI** running that session; confirm no `claude` process is still on it.
 4. Open the session in Desktop's Code tab. Its history loads from the shared transcript.
 
@@ -77,7 +86,7 @@ Order matters: the CLI must exit before the session is opened in Desktop (step 3
 
 ## Remote Control (reaching it from the phone)
 
-Registering a session does not by itself enable Remote Control. For a session to appear on the phone:
+Remote Control needs separate authorization. The following settings affected all sessions in the observed build. Recheck current support before changing them.
 
 - Set `remoteControlAtStartup: true` in `~/.claude/settings.json` (or run `/config` →
   *Enable Remote Control for all sessions*), **and**
@@ -85,8 +94,7 @@ Registering a session does not by itself enable Remote Control. For a session to
   settings-file flag alone did not make Desktop-hosted sessions connect; the Desktop toggle was
   required. Once both are on, the session shows in the Claude mobile app's Code list.
 
-Remote Control is disabled when `ANTHROPIC_BASE_URL` points anywhere other than `api.anthropic.com`,
-so leave that unset.
+A custom `ANTHROPIC_BASE_URL` can prevent Remote Control. Preserve the user’s endpoint and report the limitation.
 
 ## Does the session archiver cover Desktop sessions?
 
@@ -110,7 +118,7 @@ verified that the glob matches a live Desktop session's transcript and that the 
 
 ## Tests
 
-`scripts/test_migrate.py` — 18 checks, run `python3 scripts/test_migrate.py`. Two are regressions
+`scripts/test_migrate.py` — 18 cases including a conditional live-session check, run `python3 scripts/test_migrate.py`. Two are regressions
 that lock out real bugs found while building this: a `/tmp` filter that let a bare `/tmp` cwd through,
 and a UTC-vs-local timestamp skew. The timestamp test runs under a non-UTC timezone on purpose,
 because the bug is invisible under `TZ=UTC`.

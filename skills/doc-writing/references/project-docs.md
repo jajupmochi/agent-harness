@@ -16,7 +16,9 @@
 
 ## How to use this
 
-Use the core and the relevant section as defaults for project documentation. Stay within the requested scope. A template never authorizes new deliverables, changes outside the target, installation, publication or a push. Resolve resources from the skill directory. Use the Markdown checks below on eligible files.
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28 -->
+
+Select the sections that fit the reader, deliverable and project conventions. The examples below reflect prior projects. Preserve explicit user preferences and the author's structure. A template never authorizes new deliverables, changes outside the target, installation, publication or a push. Resolve resources from the skill directory. Apply the Markdown checks below when required or useful for the target. Treat formatting warnings as review prompts within scope.
 
 **Marker legend.** Two markers appear throughout, and both mean something specific.
 
@@ -29,7 +31,7 @@ The source is two real project sessions from July 2026, 262 prompts total, mined
 
 ### 1. Define every term you introduce, in place (`B6`, rank `#1`)
 
-The rule covers acronyms, product names, internal jargon, and any phrase you coined while writing. Gloss it at first use, inside the sentence, in one of these forms.
+For a beginner guide or an audience unfamiliar with the domain, cover acronyms, product names, internal jargon and any phrase you coined while writing. Gloss it at first use, inside the sentence, in one of these forms.
 
 | Form | Example |
 |---|---|
@@ -57,8 +59,8 @@ These preferences came from project documentation. Use them within the requested
 | `#4` | Full clickable link for every reference (`B4`) | Docs, files, code, commits, PRs, exposure points. Never a bare name or half a URL | `bare-ref` |
 | `#5` | Nothing stale (`B9`, `B11`) | Check related claims and diagrams within scope. Flag unrelated discrepancies separately | `staleness` |
 | `#6` | Diagrams (`B5`) | Use Mermaid when required by the selected format or helpful for architecture or flows | `missing-diagram` |
-| `#7` | Enumerate the inventory first (`B26`, `B27`) | Write the full list of items before changing any of them, then work through it, then review item by item |  — |
-| `#8` | Batch what needs the user to the end (`B25`) | One block at the end for every question, authorization, and manual step, after checking whether it could be automated | — |
+| `#7` | Enumerate the inventory first (`B26`, `B27`) | For a comprehensive update, inventory the affected content and compare before and after |  — |
+| `#8` | Batch what needs the user to the end (`B25`) | Group outstanding manual steps when practical. Resolve required approvals before the affected action | — |
 | `#9` | Deferred work becomes a future task with its risk (`B17`, `B18`) | Named, highlighted, each entry stating the risk and how to avoid it | `missing-section` |
 | `#10` | No secret ever reaches a document (`B1`) | Reference where a credential lives, never its value. One leak had to be purged from git history | `secrets` |
 
@@ -73,9 +75,9 @@ These preferences came from project documentation. Use them within the requested
 **Writing.**
 
 1. Natural human prose with the AI flavour removed (`B7`). Chinese reads as Chinese, never as a term by term translation of English jargon.
-2. One document serves two audiences (`B7`). Deep enough technically for an engineer, while the top level narrative and the diagrams stay legible to a data analyst.
-3. Structured, repetitive, or multi field information goes in a table (`B8`). Per entity outcomes get a classification table plus statistics.
-4. Schemas, attributes, and storage formats always carry a worked example (`B20`).
+2. Match the intended readers (`B7`). A mixed audience may need engineering detail alongside a narrative and diagrams accessible to a data analyst.
+3. Use tables for comparisons and repeated fields where the format permits (`B8`). Per-entity outcomes can benefit from classification and statistics.
+4. Give worked examples when explaining a schema, attributes or a storage format (`B20`).
 5. Names state plainly what the thing is for (`B47`), documents included.
 
 **Placement and delivery.**
@@ -99,7 +101,7 @@ Use this section only when the requested deliverable explains an algorithm. A sh
 
 ### spec — design and architecture
 
-The section skeleton, derived from the document the user promoted to the house template.
+The following reference structure comes from a full architecture specification. Adopt sections relevant to the current design decision.
 
 1. Purpose and scope
 2. Terminology, glossing every term the document uses
@@ -120,14 +122,14 @@ Extra rules for this type.
 2. Split every operational procedure into what CI/CD can automate and what a human must do, listing the manual set exhaustively (`B16`).
 3. Keep the manual how to alongside any automation plan, even after the automation is scheduled (`B17`).
 4. Environment scoped documents stay strictly in scope (`B36`). A production instruction never appears in the staging document.
-5. When a diagnostic procedure works, the executed procedure becomes a document, and that document becomes the first reference for that class of failure (`B41`).
+5. For a requested runbook, preserve the verified diagnostic procedure and link it to the corresponding failure class (`B41`).
 6. A written artifact that is also machine input follows an established open source format, lives in a designated location, carries a `description` per entry stating what it verifies, and is executable through one code path (`B44`).
 
 `doccheck --type spec` requires a mermaid diagram, a verification section, and a remaining-tasks section.
 
 ### manual — 手册 and 引导
 
-The manual skeleton.
+The following example serves a first-time user. For an experienced audience, start at the relevant prerequisite.
 
 1. What this feature is and what it is for
 2. Prerequisites
@@ -169,9 +171,9 @@ Select the fields relevant to the report and the agreed review criteria.
 
 Extra rules for this type.
 
-1. Report the finished subset as it lands rather than holding everything until the batch completes (`B24`). The user verifies in parallel.
+1. For an agreed rolling review, report each finished subset so the user can verify in parallel (`B24`).
 2. Root cause before fix. State whether the fault was a regression or pre-existing fragility, and why it started firing now.
-3. Everything needing the user's hand, authorization, or decision goes in one block at the end, after checking whether it could be automated instead (`B25`).
+3. Group remaining user steps and decisions at the end when practical (`B25`). Secure necessary approvals before the affected actions.
 4. Lead with the conclusion when a summary is useful. Respect exact output requests (`B46`).
 
 `doccheck --type report` requires a verification section and a remaining-tasks section.
@@ -182,18 +184,21 @@ Extra rules for this type.
 For an existing README, list its headings, illustrations, diagrams, tables, examples, links and release history before editing. Keep the quick start above the full reference. Preserve valid details in place and update obsolete instructions against current behavior. A link to a separate manual cannot replace existing content without explicit direction. Compare before and after in every language, check old anchors, render the diagrams and test the examples. Report any authorized losses and why.
 
 
-The README opens with per audience entry points, and that table is the first thing a newcomer sees (`B33`).
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28 -->
 
-1. One row per role. Frontend, backend, database, and agent developers, QA, end users, marketing, the CEO, and the UI designer.
-2. Each role qualified by which platform it belongs to, since the organization runs more than one.
-3. Each row lists what to read, marked as must read or read later.
-4. If several versions of this table already exist, consolidate them and move the result somewhere more visible.
+For a large project with distinct audiences, an optional entry table can help newcomers (`B33`).
+Preserve existing navigation unless changing it is in scope.
 
-Extra rules for this type.
+1. Use only real audiences. Examples from a multi-team project include frontend, backend, database and agent developers, QA, end users, marketing, the CEO and the UI designer.
+2. Name the platform if that distinction affects the reader's path.
+3. Identify essential and optional reading for each audience.
+4. Consolidate duplicate tables only when authorized, preserving information and working links.
 
-1. Process rules everyone must follow go somewhere impossible to miss, backed by a hard enforcement mechanism such as branch protection or a pre-push hook where one exists (`B34`). Analyse the flow for defects before writing it down.
-2. Setup instructions start from absolute zero (`B15`).
-3. A new repository ships with a sensible file structure, a written explanation of it, a documentation system, and a matching update to the central docs repo (`B32`).
+Additional options for a complete onboarding guide.
+
+1. Make required processes easy to find and describe existing enforcement such as branch protection or a pre-push hook (`B34`). Editing documentation does not authorize changing either.
+2. For a first-time reader, include setup from the beginning (`B15`).
+3. For a new repository, explain its layout, documentation system and any central documentation update required by the project (`B32`). Keep external changes within the authorized scope.
 
 ### release-notes
 
@@ -203,7 +208,7 @@ Extra rules for this type.
 
 ### plan
 
-The user's standing sequence is list everything, then change one at a time, then review one at a time from several angles (`B27`).
+For a comprehensive migration, list affected items, plan changes around dependencies and review the result from the relevant angles (`B27`).
 
 1. Inventory first. The complete list of pages, components, or items to touch, written before anything is touched, so nothing is skipped (`B26`).
 2. Research on established practice, a comparison of the alternatives, and an explicit recommendation (`B28`).
@@ -211,7 +216,7 @@ The user's standing sequence is list everything, then change one at a time, then
 4. The automation split, and whether the flow runs without an AI agent (`B16`).
 5. Risks, each with how to avoid it (`B17`).
 6. Remaining and future tasks, highlighted (`B18`).
-7. A mermaid diagram of the flow being planned (`B5`).
+7. A Mermaid diagram when the flow benefits from it or the project requires it (`B5`).
 
 `doccheck --type plan` requires a mermaid diagram and a remaining-tasks section.
 

@@ -3,6 +3,9 @@
 
 # Inventory
 
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28 -->
+[Guidance and calibration](docs/CAPABILITY_GUIDE.md) explains when to rely on native execution, a single tool cue or a worked check. Preserve user preferences and required review. Escalate help on measured gaps and diagnose infrastructure failures separately.
+
 [Setup and rollback](USAGE.md) · [Host audit](docs/HOST_AUDIT.md) · [Model permissions](docs/MODEL_ROUTING.md) · [Evaluation](docs/SEMANTIC_EVAL.md) · [Portability](docs/SKILL_PORTABILITY.md)
 
 <!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27 -->

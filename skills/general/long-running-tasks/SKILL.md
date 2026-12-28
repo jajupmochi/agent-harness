@@ -2,28 +2,37 @@
 name: long-running-tasks
 description: "Coordinate a long job with a specific completion condition, resumable state or a monitoring need."
 ---
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28 -->
 
 <!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27 -->
 # /long-running-tasks
 
-Choose the right mechanism when a task will take more than a few minutes.
+Start from the job's completion condition, cost and cancellation path. If the host can
+run and check it directly, use that. A lack of progress calls for a bounded status check,
+not a duplicate launch. No elapsed time grants permission to delegate or schedule.
 
 ## Decision tree
 
 ```
-Task duration estimate?
-├─ < 30 seconds → run synchronous (default)
-├─ 30s – 2 min  → run synchronous, watch for timeout
-├─ 2 – 10 min   → Bash with `run_in_background: true`, then Monitor for completion
-├─ 10 min – 1h  → background subagent (`Task` with `run_in_background: true`); main agent continues with other work
-└─ > 1 hour     → consider refactoring; or use a CronCreate for scheduled recurrence; consider whether the model session itself will reach context limits before completion
+Is an existing run active?
+├─ Yes → reuse its handle and verify progress against the expected output
+└─ No → choose a supported mechanism
+   ├─ Within the host timeout → run synchronously, check status
+   ├─ Likely to exceed it → start a monitored job if available
+   ├─ Independent reasoning needed → delegate only where authorized
+   └─ Restart risk → keep a safe checkpoint and verify it on resumption
 ```
+
+If support is needed, identify the process, inspect its last progress marker, check its
+exit code, then validate the artifact. Distinguish a timeout, a job failure and a lost
+connection. Respect cancellation. Stop only owned work and preserve user processes.
+Use the following examples only for matching available interfaces.
 
 ## Tool reference
 
 ### `Bash` with `run_in_background: true`
 
-For shell commands > 2 min:
+For a shell command that could outlive the foreground call, adapt this timeout to the task.
 
 ```python
 Bash(command="<long-running-cmd>", run_in_background=True, timeout=600000)
@@ -33,7 +42,7 @@ Returns control immediately. Use `Monitor` (or `BashOutput`) to check status.
 
 ### `Monitor` tool
 
-Watches a background process for events. **Costs no tokens while waiting** (event-driven, not polled):
+Watch for an event if the host supports it. Check timeouts and metering for this host.
 
 ```python
 Monitor(...)
@@ -43,7 +52,7 @@ Wakes the agent only when an event of interest occurs. Use for "wait for build t
 
 ### Background subagent (`Task` with `run_in_background: true`)
 
-For tasks needing reasoning + tool use, not just shell:
+For an authorized, independent reasoning task with a clear handoff. Inherit model and effort.
 
 ```python
 Task(
@@ -54,30 +63,31 @@ Task(
 )
 ```
 
-Subagent runs independently. You receive a notification on completion. Async subagents can continue running even after the main agent finishes its turn (very recent feature; verify availability per CC version).
+Verify how this host reports completion and whether jobs survive a turn. Do not assume persistence.
 
 ### Explicit timeout in subagent prompts
 
-For any subagent that might hang (e.g., one that runs tests), add to the prompt:
+When a ten-minute deadline is appropriate, an example for an owned test job is
 
 > If this hasn't completed in 10 minutes, interrupt and report the current status.
 
-Without an explicit timeout instruction, a hung process leaves the agent waiting indefinitely (GitHub issue #4744 in `anthropics/claude-code`).
+Use real timeout and cancellation controls where available. A prompt alone cannot enforce a deadline.
 
 ## Anti-patterns
 
-- ❌ Looping `sleep 60; check_status; sleep 60; ...` — burns context cache. Use `Monitor` instead.
-- ❌ Foreground bash with `timeout: 600000` (10 min) — blocks the entire session. Use background.
-- ❌ Sequential 4 × 5min tasks — try to parallelize via 4 background subagents.
-- ❌ Polling a long-running task with `BashOutput` every 30s — `Monitor` does the same thing without burning tokens.
+- Avoid tight status loops and unfiltered logs. Prefer event notifications or bounded polling.
+- A ten-minute foreground call can block independent work. Use a background job only when helpful.
+- Four independent five-minute commands may run concurrently within the resource budget.
+  Shared state, conflicting writes or missing delegation permission call for another plan.
+- Reuse a valid completion event before polling `BashOutput` again.
 
 ## When the task is fundamentally too long
 
-If a task realistically takes > 1 hour:
+If the current host cannot keep one session alive for the whole job, consider these options.
 
 - **Split it** — break into checkpointable sub-tasks that can survive a session restart
-- **Use a cron** — schedule via `CronCreate` for periodic execution
-- **Document the manual step** — tell the user "this needs to run for X hours; here's the command, run it yourself and let me know when done"
+- **Recurring work** — use a verified scheduler such as `CronCreate` only on an explicit recurring request with scope, budget and stop conditions
+- **Handoff** — first exhaust authorized options. If blocked, preserve the last verified state and identify the missing access or next check.
 
 ## Companion
 

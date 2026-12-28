@@ -2,11 +2,15 @@
 name: system-cleanup
 description: "Diagnose Linux disk usage and assess cleanup candidates. Destructive cleanup requires authorization."
 ---
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28 -->
 
 <!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27 -->
 # /system-cleanup
 
-**Diagnose → report (prioritized + risk-tagged) → let the user run anything destructive or sudo.** Default posture is *advise, don't auto-delete* unless the user says go. Never delete something you didn't identify; never assume passwordless sudo.
+Start with a read-only space check on the affected filesystem. If that explains the problem,
+report the measured candidates and risks. When totals disagree, check mount boundaries, access
+errors, inodes and open deleted files. Never treat a missing mount as an empty volume.
+Deletion, migration, administration and disk repair need separate scope and authorization.
 
 ## Master TOC
 
@@ -22,18 +26,18 @@ description: "Diagnose Linux disk usage and assess cleanup candidates. Destructi
 
 ## When to use
 
-`df` shows the system/root disk past ~85%; the user says space is low, wants to know what to delete / move, or a second disk won't accept writes. Trigger on `/system-cleanup` or auto when the user describes a full disk.
+Use for a disk usage or cleanup request. A high percentage alone does not justify deletion. For a disk that will not mount or accept writes, use only the read-only checks in the NTFS section where applicable.
 
 ## Step 1 — diagnose where the space went
 
-Read-only. Run these first and report the picture before touching anything:
+Choose the smallest relevant checks. Keep permission failures visible and avoid crossing into other mounts. Use local Docker commands only for an in-scope local daemon.
 
 ```bash
 df -h /                                            # how full is the system disk
-du -h --max-depth=1 ~ 2>/dev/null | sort -hr | head -20   # biggest things in $HOME
-du -h --max-depth=1 ~/.cache 2>/dev/null | sort -hr | head # ~/.cache breakdown — uv / huggingface / JetBrains / pip are the usual giants
-docker system df 2>/dev/null                              # Docker images / build cache (often no sudo if in the docker group)
-sudo du -h --max-depth=1 / 2>/dev/null | sort -hr | head -20   # biggest top-level dirs (/snap /usr /var …)
+du -xh --max-depth=1 ~ | sort -hr | head -20   # biggest things in $HOME
+du -xh --max-depth=1 ~/.cache | sort -hr | head # ~/.cache breakdown — uv / huggingface / JetBrains / pip are the usual giants
+df -i /                                            # inode exhaustion can block writes
+du -xh --max-depth=1 / | sort -hr | head -20   # biggest top-level dirs (/snap /usr /var …)
 dpkg-query -W -f='${Installed-Size}\t${Package}\n' | sort -rn | head -20 | awk '{printf "%.0fM\t%s\n",$1/1024,$2}'  # biggest pkgs
 du -sh /usr/lib/modules/*/ 2>/dev/null | sort -hr  # kernels (see "old kernels" below)
 snap list --all 2>/dev/null                        # snap revisions (disabled = removable)
@@ -43,14 +47,14 @@ lsblk -f ; df -h                                   # all disks + filesystems (fo
 
 ## Step 2 — the usual suspects
 
-Real sizes seen on this user's Ubuntu box (2026-05) — good priors:
+Historical Ubuntu examples (2026-05). Validate current size, ownership, recovery cost and local changes before adopting any risk label.
 
 | Target | Typical / seen | Risk | Notes |
 |---|---|---|---|
-| **`~/.cache/uv`** (Python pkg cache) | **58 GB seen** | low | The biggest win on an ML box — torch/CUDA wheels pile up. `uv cache clean` (or `rm -rf ~/.cache/uv`); re-downloads on demand. |
-| **`~/.cache/huggingface`** (models/datasets) | **24 GB seen** | low–**med** | Re-downloads, SLOW for big models — **confirm first**. `huggingface-cli delete-cache` (keeps chosen) or `rm -rf`. |
-| `~/.cache/JetBrains` (IDE caches/indexes) | ~11 GB seen | low | Regenerates (slow re-index). `rm -rf ~/.cache/JetBrains`. |
-| **Docker build cache** + dangling images | ~10 GB + ~2 GB seen | low–med | `docker builder prune` (build cache = **100% safe**, regenerates) + `docker image prune`; usually **no sudo if you're in the `docker` group**. Never prune named volumes. |
+| **`~/.cache/uv`** (Python pkg cache) | **58 GB seen** | low | The biggest win on an ML box — torch/CUDA wheels pile up. Check `uv cache dir` before considering `uv cache clean`. Confirm artifacts are recoverable. |
+| **`~/.cache/huggingface`** (models/datasets) | **24 GB seen** | low–**med** | Re-downloads, SLOW for big models — **confirm first**. Check local tool support for targeted cache removal, e.g. `huggingface-cli delete-cache`. |
+| `~/.cache/JetBrains` (IDE caches/indexes) | ~11 GB seen | low | Check the IDE cache manager and allow for slow re-indexing. |
+| **Docker build cache** + dangling images | ~10 GB + ~2 GB seen | low–med | `docker builder prune` and `docker image prune` can remove useful offline artifacts. Check the current daemon and active builds. Never prune named volumes. |
 | `~/.config/Code/WebStorage` (VS Code) | **31 GB** (one box) | low | PDF/webview preview cache bloat — see special section. |
 | npm cache `~/.npm/_cacache` | ~3–7 GB | low | `npm cache clean --force` |
 | pip cache `~/.cache/pip` | ~4 GB | low | `pip cache purge` |
@@ -63,28 +67,23 @@ Real sizes seen on this user's Ubuntu box (2026-05) — good priors:
 
 ## Step 3 — safe cleanup (no sudo)
 
-User-level, reversible-ish (caches regenerate). Confirm Trash with the user first.
+Cache deletion may be irreversible. Check the exact path, owner, active use and restore source first. Each example requires specific approval. Stop on command failure and inspect the cause.
 
 ```bash
-uv cache clean 2>/dev/null || rm -rf ~/.cache/uv    # Python pkg cache — usually the biggest (58 GB seen)
-pip cache purge 2>/dev/null || rm -rf ~/.cache/pip
-npm cache clean --force 2>/dev/null
-docker builder prune -f 2>/dev/null                 # Docker build cache — safe, regenerates, no sudo if in docker group
-rm -rf ~/.config/Code/WebStorage/*/CacheStorage     # the big VS Code cache (keeps settings/auth)
-rm -rf ~/.config/Code/CachedExtensionVSIXs ~/.config/Code/Cache ~/.config/Code/CachedData
-rm -rf ~/.cache/chrome-devtools-mcp ~/.cache/thumbnails/*   # small mcp + thumbnail caches
-# Do NOT blanket `rm -rf ~/.cache/*` — it also nukes ~/.cache/huggingface (24 GB, slow to re-download) and
-# ~/.cache/JetBrains (slow re-index). Delete THOSE two only after confirming with the user:
-#   rm -rf ~/.cache/huggingface   # confirm first — big models re-download slowly
-#   rm -rf ~/.cache/JetBrains     # confirm first — IDE re-indexes
-# rm -rf ~/.local/share/Trash/*   # only after confirming with the user
+uv cache clean                         # only for the inspected uv cache
+pip cache purge                        # check pip cache dir first
+npm cache clean --force                # verify npm config get cache
+docker builder prune                   # review the impact on local builds
+# Inspect VS Code CacheStorage, CachedExtensionVSIXs, Cache and CachedData individually.
+# Review chrome-devtools-mcp and thumbnail caches separately.
+# Keep model caches, IDE indexes and Trash intact unless specifically approved.
 ```
 
-GitHub/Copilot auth is in `~/.config/Code/User/globalStorage/`, NOT WebStorage — so clearing WebStorage does **not** log you out.
+Treat `~/.config/Code/User/globalStorage/` and WebStorage as potential user state. Authentication and extension behavior can vary. Verify space with `df` on the same filesystem after each approved change.
 
 ## Step 4 — sudo cleanup (hand to the user)
 
-This machine has **no passwordless sudo** — do NOT try to run these yourself in a non-interactive tool call. Either hand the user the block to run in their terminal, or use `pkexec bash <script>` when they're present (a GUI password dialog appears).
+Use an approved interactive administration path only when needed. Never request a password in chat. Review the exact removal plan, journal retention and recovery options. These historical examples are separate choices.
 
 ```bash
 sudo apt autoremove --purge      # old kernels + orphaned deps (review the list first!)
@@ -99,22 +98,32 @@ docker system prune              # dangling images + build cache (interactive)
 
 ## Special: VS Code WebStorage bloat (the 31 GB trap)
 
-`~/.config/Code/WebStorage/<n>/CacheStorage` accumulates a **`vscode-resource-cache`** entry every time you preview a PDF/image/HTML inside VS Code, and never cleans it — a single previewed PDF was cached as 3000+ fragments. Known VS Code bug (GitHub issue #166632); no official setting caps it. Fix = periodically `rm -rf ~/.config/Code/WebStorage` (restart VS Code; settings/extensions/auth unaffected) or schedule the phased script below.
+In one case `~/.config/Code/WebStorage/<n>/CacheStorage` held more than 3,000 fragments
+from a PDF preview in `vscode-resource-cache` (historical VS Code issue #166632).
+Check the actual version and profile. Prefer the application's cache controls. Preserve
+unrelated state and avoid scheduled deletion.
 
 ## Special: NTFS data disk won't write / mount
 
-If a second (NTFS) disk is read-only or rejects writes:
+A write or mount failure is a separate incident. Preserve the device state and inspect
+only the relevant volume and available kernel messages. Verify the exact device identity
+before interpreting the results.
 
 ```bash
-mount | grep -i <mountpoint>                       # is it mounted ro?
-sudo dmesg | grep -i ntfs | tail -20               # the real reason
+lsblk -f
+findmnt --mountpoint "$mountpoint" -o SOURCE,FSTYPE,OPTIONS
+journalctl -k --no-pager -g 'ntfs|I/O error' -n 20
 ```
 
-Usual cause: the NTFS volume has the **Windows "dirty"/hibernation flag** (fast-startup/hibernate left it unclean), so Linux mounts it read-only to protect it. Fixes: in Windows, fully shut down (disable Fast Startup) or `chkdsk`; or from Linux `sudo ntfsfix /dev/sdXN` then remount; ensure `ntfs-3g` is installed. Don't force-write a dirty NTFS volume — that risks the data.
+A dirty flag, Windows hibernation or Fast Startup, filesystem damage and device errors
+are distinct possibilities. Missing logs are inconclusive. Avoid write tests, forced
+mounts and repairs in this workflow. A Windows shutdown, `chkdsk`, `ntfsfix` or changes to
+`ntfs-3g` require a separate recovery assessment and authorization. On suspected media
+failure, avoid a recursive scan or further stress.
 
 ## A phased interactive script
 
-Ship a `cleanup.sh` (in this skill folder) that the user runs **in their own terminal** (not inside Claude Code, so sudo can prompt). Three phases, each item shows its size and asks `y/N`:
+The bundled `cleanup.sh` is for a user-requested interactive review in a terminal. Inspect the script before use. Each destructive choice prompts separately. Verify the result against the original measurements.
 
 1. **Phase 1 (no sudo)** — VS Code WebStorage, `~/.cache`, npm, Trash.
 2. **Phase 2 (sudo)** — snap old revisions, old kernels (`apt autoremove`), `apt clean`, journal vacuum.
@@ -122,7 +131,7 @@ Ship a `cleanup.sh` (in this skill folder) that the user runs **in their own ter
 
 ## Cautions
 
-- **Advise first.** This user explicitly prefers "tell me how, let me run it" for destructive/sudo steps — honor that unless they say "just do it".
+- **Advise first.** Preserve the user’s choice of review or authorized execution. Never expand the target list silently.
 - **Never** `rm -rf` a path you haven't `du`/`ls`-inspected this session.
 - Don't purge Docker **named** volumes or `~/.config/.../globalStorage` (auth/state).
 - `apt autoremove`: read the removal list; protect the running kernel.

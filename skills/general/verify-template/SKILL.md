@@ -6,17 +6,23 @@ description: "Find project checks and reproduce CI locally for release readiness
 <!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27 -->
 # /verify
 
-Run the full verification gate for this project. Stop on first failure and report it plainly.
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28 -->
 
-**Customize this skill per project** — the body below is a template. Replace with the project's actual commands. Common templates:
+Match the user's claim or requested suite to the project's CI and documented commands,
+including on a clean checkout. A narrow issue may need only a targeted reproduction and a
+near miss. For release readiness, include the required gates and identify any missing coverage.
+
+Use these examples only when relevant. Inspect scripts first. Prefer an existing isolated
+environment and installed dependencies. Avoid downloads, automatic fixes and runs against
+live systems without authorization. Respect project-specific timeouts and costs.
 
 ## Default Python (uv + ruff + pytest)
 
 ```bash
-uv run ruff check <SRC_DIRS>
-uv run ruff format --check <SRC_DIRS>
-uv run mypy <SRC_DIRS>            # if mypy is configured
-uv run pytest -m "not slow and not download" -v
+uv run --offline --no-sync ruff check <SRC_DIRS>
+uv run --offline --no-sync ruff format --check <SRC_DIRS>
+uv run --offline --no-sync mypy <SRC_DIRS>  # if configured
+uv run --offline --no-sync pytest -m "not slow and not download" -v  # a subset
 ```
 
 Replace `<SRC_DIRS>` with the project's source dirs (e.g., `src/ tests/` or `<package-name>/ tests/ plugins/`).
@@ -24,31 +30,44 @@ Replace `<SRC_DIRS>` with the project's source dirs (e.g., `src/ tests/` or `<pa
 ## Default Node.js (TypeScript)
 
 ```bash
-npx tsc --noEmit
-npx prettier --check .
-npx eslint .                       # if eslint is configured
-npx vitest run                     # or npx jest
+./node_modules/.bin/tsc --noEmit
+./node_modules/.bin/prettier --check .
+./node_modules/.bin/eslint .       # if configured
+./node_modules/.bin/vitest run     # or ./node_modules/.bin/jest
 ```
 
 ## Static site (HTML / CSS / JSON i18n)
 
 ```bash
-# Validate JSON
-for f in locales/*.json data/*.json; do jq empty "$f" || { echo "Invalid: $f"; exit 1; }; done
+# Validate JSON in a separate Bash step. Inspect each command's exit status.
+(
+  checked=0
+  for f in locales/*.json data/*.json; do
+    [ -f "$f" ] || continue
+    jq -e -s 'length == 1' "$f" >/dev/null || { echo "Invalid: $f"; exit 1; }
+    checked=$((checked + 1))
+  done
+  echo "Checked $checked JSON files"
+  [ "$checked" -gt 0 ]
+)
 
 # i18n parity (if applicable)
 python3 scripts/check_i18n_parity.py
 
 # Optional: HTML validation
-npx html-validate index*.html
+./node_modules/.bin/html-validate index*.html
 ```
 
 ## Notes for the agent
 
-- Stop on the first failure. Report which step failed and the relevant tool output.
-- These should mirror the actual CI workflow — if `ruff format --check` fails, run `ruff format` to fix, then re-run `/verify`.
-- Don't run if there are no edits in flight (skip if working tree is clean and HEAD == upstream).
-- For research packages, tests should run on CPU and complete in <30 s if possible.
+- Verify the command, revision, target, test count, skips, exit status and relevant output.
+  No collected tests or a filtered subset cannot establish full coverage.
+- If blocked, isolate the failed prerequisite. Continue independent checks where safe.
+  Distinguish environmental failures from product defects. Respect a requested fail-fast run.
+- If `ruff format --check` fails, identify affected files. Run a formatter only for an authorized
+  repair, then review its diff and repeat the failed check.
+- For research packages, a quick CPU test can precede full accelerator or dataset checks.
+  State which conditions the result covers.
 
 ## Customization checklist
 
@@ -57,5 +76,5 @@ When using this template in a new project:
 - [ ] Replace `<SRC_DIRS>` with the project's source directories
 - [ ] Adjust pytest flags (markers, parallelism)
 - [ ] Add or remove mypy step based on whether the project uses it
-- [ ] If `pre-commit` is configured, prefer `pre-commit run --all-files` over invoking ruff directly
-- [ ] Drop the templates that don't apply (e.g., remove the Node.js block in a Python project)
+- [ ] Check whether `pre-commit run --all-files` rewrites files or installs dependencies before considering it
+- [ ] Use only matching commands in a project-specific copy (e.g., Python checks for a Python project)

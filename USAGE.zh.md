@@ -3,6 +3,9 @@
 
 # 配置一个宿主
 
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28 -->
+[能力分级与实测](docs/CAPABILITY_GUIDE.zh.md)说明如何在直接执行、一句工具提示和具体检查步骤之间选择。保留用户偏好和必要审查。弱项按实际结果加强，工具故障单独诊断。
+
 在可信本地仓库的根目录操作，先预演。只做一次任务时，可以直接阅读[技能说明](skills/README.md)，无需安装。
 
 [Codex](#codex-本地激活) · [Claude Code](#claude-code) · [OpenCode](#opencode) · [项目配置](#项目配置) · [核查](#检查现有安装) · [回退](#回退)

@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28
 """Register existing Claude Code CLI sessions in the Claude Desktop app's Code tab.
 
 Desktop and the CLI already share the transcript store (~/.claude/projects/<enc-cwd>/<cliSessionId>.jsonl).
@@ -37,7 +38,7 @@ HOME = Path.home()
 PROJECTS = HOME / ".claude" / "projects"
 REGISTRY_ROOT = HOME / ".config" / "Claude" / "claude-code-sessions"
 
-# Read at most this many CHARACTERS of a transcript to recover cwd + title. The largest transcripts
+# Read at most this many CHARACTERS of a transcript to recover cwd + time. The largest transcripts
 # here are 200 MB; the fields we need are in the first few records, so never read the whole file.
 # Counted in characters rather than bytes because the file is opened in text mode — the cap is a
 # cheap bound on work, not an exact byte budget.
@@ -113,16 +114,19 @@ def is_real_prompt(t):
     return not t.startswith(noise)
 
 
-def scan(path):
+def scan(path, *, use_prompt=False):
     """Recover (cwd, title, created_ms) from the head of a transcript. Returns None if the file
     carries no cwd, which means it is not a session record we can place."""
     cwd = None
-    title = None
+    title = None if use_prompt else "CLI session"
     created = None
     try:
         with open(path, "r", encoding="utf-8", errors="replace") as fh:
             read = 0
-            for line in fh:
+            while read < HEAD_CHARS:
+                line = fh.readline(HEAD_CHARS - read + 1)
+                if not line:
+                    break
                 read += len(line)
                 if read > HEAD_CHARS:
                     break
@@ -132,6 +136,8 @@ def scan(path):
                 try:
                     rec = json.loads(line)
                 except json.JSONDecodeError:
+                    continue
+                if not isinstance(rec, dict):
                     continue
                 if cwd is None and isinstance(rec.get("cwd"), str):
                     cwd = rec["cwd"]
@@ -186,18 +192,31 @@ def live_session_ids():
     none", so this only ever warns and never blocks.
     """
     live = set()
+    if os.environ.get("CLAUDE_CODE_SESSION_ID"):
+        live.add(os.environ["CLAUDE_CODE_SESSION_ID"])
     proc = Path("/proc")
     if not proc.is_dir():
         return live
     for entry in proc.iterdir():
         if not entry.name.isdigit():
             continue
+        try:
+            if entry.stat().st_uid != os.geteuid():
+                continue
+            comm = (entry / "comm").read_text(encoding="utf-8", errors="replace").strip()
+            if not comm.startswith("claude"):
+                continue
+        except OSError:
+            continue
         for source, sep in (("cmdline", "\0"), ("environ", "\0")):
             try:
                 blob = (entry / source).read_text(encoding="utf-8", errors="replace")
             except OSError:
                 continue  # process exited, or not ours — both are normal while iterating /proc
-            for field in blob.split(sep):
+            fields = blob.split(sep)
+            for index, field in enumerate(fields):
+                if source == "cmdline" and field == "--resume" and index + 1 < len(fields):
+                    live.add(fields[index + 1])
                 if field.startswith("CLAUDE_CODE_SESSION_ID="):
                     live.add(field.split("=", 1)[1])
                 elif field.startswith("--resume="):
@@ -233,7 +252,6 @@ def build_record(cli_id, cwd, title, created_ms, mtime_ms):
         "isArchived": False,
         "title": title,
         "titleSource": "auto",
-        "permissionMode": "acceptEdits",
         "remoteMcpServersConfig": [],
         "bridgeSessionIds": [],
         "alwaysAllowedReasons": [],
@@ -277,6 +295,9 @@ def gather_candidates(reg_dir, only="", min_mb=0.0, max_mb=0.0, session=""):
             continue
         if cli_id in tombstones:
             skip("deleted in the app — not resurrecting it")
+            continue
+        if f.is_symlink() or f.parent.is_symlink() or not f.is_file():
+            skip("linked or non-file transcript")
             continue
         size_mb = f.stat().st_size / 1e6
         if min_mb and size_mb < min_mb:
@@ -344,12 +365,12 @@ def render_list(cands):
     variable, so column-aligning it would need display-width math for no real benefit."""
     if not cands:
         return "  (nothing registerable — every session is already registered, deleted, or filtered)"
-    rows = [f"  {'#':>3}  {'size':>7}  {'date':<10}  project / title"]
+    rows = [f"  {'#':>3}  {'size':>7}  {'date':<10}  session ID / project / title"]
     for i, c in enumerate(cands, 1):
         date = time.strftime("%Y-%m-%d", time.gmtime((c["created_ms"] or c["mtime_ms"]) / 1000))
         proj = Path(c["cwd"]).name
         flag = "  [RUNNING NOW]" if c["live"] else ""
-        rows.append(f"  {i:>3}  {c['size_mb']:>6.1f}M  {date:<10}  {proj} — {c['title'][:64]}{flag}")
+        rows.append(f"  {i:>3}  {c['size_mb']:>6.1f}M  {date:<10}  {c['cli_id']}  {proj} — {c['title'][:64]}{flag}")
     return "\n".join(rows)
 
 
@@ -361,20 +382,22 @@ def print_skips(skipped):
 
 
 def main():
-    ap = argparse.ArgumentParser(description=__doc__,
+    ap = argparse.ArgumentParser(description=__doc__, allow_abbrev=False,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--list", action="store_true",
                     help="print a NUMBERED table of registerable sessions and exit (writes nothing)")
-    ap.add_argument("--pick", default="",
-                    help='register sessions by their --list number(s): "1,3,5" or "1-4,7" '
-                         "(implies writing; the numbering is the one --list shows)")
+    ap.add_argument("--pick", default=None,
+                    help='select sessions by their --list number(s): "1,3,5" or "1-4,7" '
+                         "(preview unless --apply, numbering changes with new sessions)")
+    ap.add_argument("--expect-ids", help="expected comma-separated IDs in list order for --pick, "
+                                         "reject stale selections before writing")
     ap.add_argument("--apply", action="store_true", help="write the records (default: dry run)")
     ap.add_argument("--limit", type=int, default=0, help="stop after N sessions (0 = no limit)")
-    ap.add_argument("--only", default="", help="only sessions whose cwd contains this substring")
-    ap.add_argument("--session", default="",
+    ap.add_argument("--only", default=None, help="only sessions whose cwd contains this substring")
+    ap.add_argument("--session", default=None,
                     help="register exactly this cliSessionId (the transcript filename without .jsonl)")
     ap.add_argument("--title", default="",
-                    help="sidebar title, overriding the one derived from the first prompt; only "
+                    help="sidebar title, overriding the neutral default; only "
                          "meaningful with --session, since one title cannot describe a batch")
     ap.add_argument("--min-mb", type=float, default=0.0, help="skip transcripts smaller than this")
     ap.add_argument("--max-mb", type=float, default=0.0,
@@ -382,25 +405,34 @@ def main():
     ap.add_argument("--registry", default="", help="override the registry directory")
     args = ap.parse_args()
 
+    # Validate selectors before resolving a registry or reading any history.
+    if args.session is not None and not args.session.strip():
+        sys.exit("--session requires a non-empty id")
+    if args.only is not None and not args.only.strip():
+        sys.exit("--only requires a non-empty substring")
+    if args.pick is not None and not args.pick.strip():
+        sys.exit("--pick requires row numbers")
+    if args.expect_ids is not None and not args.pick:
+        sys.exit("--expect-ids requires --pick")
+    if args.limit < 0 or (args.limit and args.pick):
+        sys.exit("use a nonnegative --limit separately from --pick")
+    if args.title and not args.session:
+        sys.exit("--title requires --session: one title cannot describe a batch")
+    if args.pick and args.session:
+        sys.exit("--pick and --session are two ways to choose the same thing, pass only one")
+    if args.list and (args.apply or args.pick):
+        sys.exit("--list only prints, drop --apply/--pick to list")
+
     if args.registry:
         reg_dir = Path(args.registry).expanduser()
         # Validate before scanning. Without this an unwritable or mistyped path is only discovered at
         # the first write, after the run has already reported records it did not actually create.
         if not reg_dir.is_dir():
             sys.exit(f"--registry is not a directory: {reg_dir}")
-        if (args.apply or args.pick) and not os.access(reg_dir, os.W_OK):
+        if args.apply and not os.access(reg_dir, os.W_OK):
             sys.exit(f"--registry is not writable: {reg_dir}")
     else:
         reg_dir = find_registry_dir()
-
-    # Guard the incompatible combinations up front, each with a reason, rather than letting one
-    # silently override the other.
-    if args.title and not args.session:
-        sys.exit("--title requires --session: one title cannot describe a batch")
-    if args.pick and args.session:
-        sys.exit("--pick and --session are two ways to choose the same thing; pass only one")
-    if args.list and (args.apply or args.pick):
-        sys.exit("--list only prints; drop --apply/--pick to list, or drop --list to write")
 
     print(f"registry: {reg_dir}")
     cands, skipped, live = gather_candidates(reg_dir, args.only, args.min_mb, args.max_mb, args.session)
@@ -418,9 +450,17 @@ def main():
         except ValueError as e:
             sys.exit(f"--pick: {e}")
         chosen = [cands[i] for i in idxs]
+        if args.expect_ids is not None:
+            expected = [s.strip() for s in args.expect_ids.split(",")]
+            if expected != [c["cli_id"] for c in chosen]:
+                sys.exit("selection changed, run --list again and verify the exact session IDs")
+        elif args.apply:
+            print("Warning: row numbers can change. Prefer --session or --expect-ids.", file=sys.stderr)
     else:
         chosen = cands[:args.limit] if args.limit else cands
 
+    if len({c["cli_id"] for c in chosen}) != len(chosen):
+        sys.exit("duplicate session IDs, disambiguate the source before migration")
     written = []
     for c in chosen:
         sid, rec = build_record(c["cli_id"], c["cwd"], args.title or c["title"],
@@ -428,7 +468,9 @@ def main():
         target = reg_dir / f"{sid}.json"
         written.append((target, rec, c["size_mb"], c["live"]))
         if args.apply:
-            target.write_text(json.dumps(rec, indent=2, ensure_ascii=False), encoding="utf-8")
+            with open(target, "x", encoding="utf-8",
+                      opener=lambda path, flags: os.open(path, flags, 0o600)) as stream:
+                json.dump(rec, stream, indent=2, ensure_ascii=False)
 
     verb = "wrote" if args.apply else "would write"
     print(f"{verb} {len(written)} record(s):\n")
@@ -444,7 +486,7 @@ def main():
               f"will corrupt it.\n", file=sys.stderr)
     print_skips(skipped)
     if not args.apply:
-        print("\n(dry run — add --apply to write, or --pick N to write chosen rows)")
+        print("\n(dry run — add --apply to write after verifying session IDs)")
     else:
         print("\nRestart the Desktop app: it reads this directory at startup.")
 

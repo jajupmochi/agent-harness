@@ -13,6 +13,7 @@
 | 配置一个宿主 | [Codex](USAGE.zh.md#codex-本地激活) · [Claude Code](USAGE.zh.md#claude-code) · [OpenCode](USAGE.zh.md#opencode) |
 | 检查已有安装 | [核查本地配置](USAGE.zh.md#检查现有安装)，或使用[只读提示词](docs/ONBOARD_PROMPT.zh.md)。 |
 | 了解哪些结论有实测依据 | [宿主审计](docs/HOST_AUDIT.zh.md) · [评测方法](docs/SEMANTIC_EVAL.zh.md) |
+| 按能力选择辅助程度 | [能力分级与实测](docs/CAPABILITY_GUIDE.zh.md) |
 | 维护本仓库 | [贡献指南](docs/CONTRIBUTING.zh.md) · [发布检查](PUBLISHING.zh.md) |
 
 **直达**　[架构图](#多-agent-架构) · [技能表](#可复用技能) · [构建历程](#构建历程) · [总目录](#目录)
@@ -233,7 +234,7 @@ agent-harness/
 | [`verify-template`](skills/general/verify-template/SKILL.md) · [Codex](skills/verify-template/SKILL.md) | 本地检查 | 用项目已有的 Ruff、mypy、pytest 等命令组成可重复检查。 |
 | [`preview-template`](skills/general/preview-template/SKILL.md) · [Codex](skills/preview-template/SKILL.md) | 本地预览 | 选用已有的网页、Vite、`Next.js`、MkDocs 或 Storybook 预览，检查实际页面。 |
 | [`verify-visual`](skills/general/verify-visual/SKILL.md) · [Codex](skills/verify-visual/SKILL.md) | **显式调用** | 匹配视口，复现界面问题，对照实测尺寸和实际渲染。 |
-| [`figma-design-fetch`](skills/figma-design-fetch/SKILL.md) | 设计交付 | 核对画框和连接，提取数值、映射设计变量、实现界面、比对渲染并报告差异。 |
+| [`figma-design-fetch`](skills/figma-design-fetch/SKILL.md) | 设计交付 | 按请求查单项、提取素材或实现界面。完整复刻时核对画框和连接，提取数值、映射设计变量、实现界面、比对渲染并报告差异。 |
 | [`figma-authoring-constraints`](skills/figma-authoring-constraints/SKILL.md) | 设计源文件 | 交付前核对变量、自动布局、组件变体、命名、开发模式和组件映射。 |
 | [`task-orchestrator`](skills/task-orchestrator/SKILL.md) | 复杂任务 | 跨步骤或会话记录依赖、决定与证据，从已验证的检查点继续。 |
 | [`task-relationship-analysis`](skills/task-relationship-analysis/SKILL.md) | 关联任务 | 找出共同前提、冲突与可安全并行的部分。 |
@@ -450,6 +451,7 @@ npm run test:docs
 | 2026-12-27 | [79fb217](https://github.com/jajupmochi/agent-harness/commit/79fb217919ab115140b83fef244882bd1cf765c2) | 0.2.0 引入自适应与严格模式、24 个 Codex 链接、本地审查默认行为及写作评测。中英文首页保留架构图和历程。 |
 | 2026-12-28 | [ea2d6d3](https://github.com/jajupmochi/agent-harness/commit/ea2d6d3aa0dbc5594fe83ee03289f4864ff95b28) | 0.2.1 保护已有技能和钩子，分开单次执行与周期调度，新增本地审计。精简首页时删去了详细表格、架构图和构建历程。 |
 | 2026-12-28 | 文档修复 | 恢复双语正文，按当前能力更新图示，增加暂存内容防删检查。插件版本保持不变。 |
+| 2026-12-28 | [能力分级与实测](docs/CAPABILITY_GUIDE.zh.md) | 新增按模型快照、宿主版本、实际推理档位和任务域区分的离线选择器。区分权限、工具故障和真实失误。按需使用专业流程，保留旧文档和范例。 |
 
 [完整提交历史](https://github.com/jajupmochi/agent-harness/commits/main/) · [0.2.0 差异](https://github.com/jajupmochi/agent-harness/compare/ad4cc8f...79fb217) · [0.2.1 差异](https://github.com/jajupmochi/agent-harness/compare/79fb217...ea2d6d3)
 

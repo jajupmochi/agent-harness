@@ -2,6 +2,7 @@
 name: tui-installer
 description: "Plan or install requested terminal tools and configuration after checking existing versions."
 ---
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28 -->
 
 <!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27 -->
 # tui-installer
@@ -24,9 +25,12 @@ upstream install URL rather than a fabricated command.
 
 ## Onboarding behavior (task 8)
 
-When applying agent-harness to a machine, run `--check` and **ask the user whether to install** the missing
-TUI tools — never install unprompted. Re-check periodically (or when the recommendation doc changes) and ask
-again if a better tool appears; keep the tool list in sync with `recommendations/tui-for-agents.md`.
+Use the existing terminal or Git interface when it already meets the need. For a requested
+terminal setup, check the affected tool only or use `--check` for the stack. A missing binary
+alone warrants no installation or recurring prompts. For an unresolved gap, check the package
+source, platform and version, then preview the plan. Install only authorized tools. Verify the
+chosen executable and a small operation, and report any unavailable package separately.
+The helper targets Ubuntu and checks presence. It does not compare versions.
 
 ## Why dry-run default + fake-install seam
 

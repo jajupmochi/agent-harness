@@ -3,6 +3,9 @@
 
 # Set up one host
 
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28 -->
+[Guidance and calibration](docs/CAPABILITY_GUIDE.md) explains when to rely on native execution, a single tool cue or a worked check. Preserve user preferences and required review. Escalate help on measured gaps and diagnose infrastructure failures separately.
+
 Use this guide from the root of a trusted local checkout. Start with a preview. For a single task, you can read [a skill](skills/README.md) directly without installing anything.
 
 [Codex](#codex-local-activation) · [Claude Code](#claude-code) · [OpenCode](#opencode) · [Projects](#project-setup) · [Check](#check-an-installation) · [Undo](#rollback)

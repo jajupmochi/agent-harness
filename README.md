@@ -13,6 +13,7 @@ Use a skill for a specific task, keep project instructions close to the code, or
 | Set up one host | [Codex](USAGE.md#codex-local-activation) · [Claude Code](USAGE.md#claude-code) · [OpenCode](USAGE.md#opencode) |
 | Check an existing installation | [Audit the local setup](USAGE.md#check-an-installation) or use the [read-only prompt](docs/ONBOARD_PROMPT.md). |
 | See what was actually verified | [Host audit](docs/HOST_AUDIT.md) · [Evaluation method](docs/SEMANTIC_EVAL.md) |
+| Calibrate help to the task | [Guidance and calibration](docs/CAPABILITY_GUIDE.md) |
 | Change this repository | [Contribution guide](docs/CONTRIBUTING.md) · [Release checks](PUBLISHING.md) |
 
 **Jump to** [Architecture](#multi-agent-architecture) · [Skills](#reusable-skills) · [History](#build-history) · [All sections](#master-toc)
@@ -229,7 +230,7 @@ The 24 entries below come from the shared inventory. Eleven live in [the general
 | [`verify-template`](skills/general/verify-template/SKILL.md) · [Codex](skills/verify-template/SKILL.md) | Local checks | Turn actual project commands such as Ruff, mypy and pytest into a repeatable check. |
 | [`preview-template`](skills/general/preview-template/SKILL.md) · [Codex](skills/preview-template/SKILL.md) | Local preview | Choose an existing web, Vite, `Next.js`, MkDocs or Storybook preview and verify the page. |
 | [`verify-visual`](skills/general/verify-visual/SKILL.md) · [Codex](skills/verify-visual/SKILL.md) | **Explicit** | Match the viewport, reproduce a visible regression and compare measured and rendered results. |
-| [`figma-design-fetch`](skills/figma-design-fetch/SKILL.md) | Figma handoff | Check the frame and connection, extract values, map tokens, implement, compare the render and report discrepancies. |
+| [`figma-design-fetch`](skills/figma-design-fetch/SKILL.md) | Figma handoff | Query one property, extract assets or implement. For a full handoff, check the frame and connection, extract values, map tokens, implement, compare the render and report discrepancies. |
 | [`figma-authoring-constraints`](skills/figma-authoring-constraints/SKILL.md) | Figma source | Check variables, auto layout, variants, naming, Dev Mode and component mappings before handoff. |
 | [`task-orchestrator`](skills/task-orchestrator/SKILL.md) | Complex work | Track dependencies, decisions and evidence across steps or sessions. Resume from a verified checkpoint. |
 | [`task-relationship-analysis`](skills/task-relationship-analysis/SKILL.md) | Linked tasks | Find shared prerequisites, conflicts and safe parallel work. |
@@ -446,6 +447,7 @@ The original phase records below describe what shipped at the time. Current coun
 | 2026-12-27 | [79fb217](https://github.com/jajupmochi/agent-harness/commit/79fb217919ab115140b83fef244882bd1cf765c2) | 0.2.0 introduced adaptive and strict profiles, 24 Codex links, local review defaults and writing evaluations. Both READMEs retained their diagrams and history. |
 | 2026-12-28 | [ea2d6d3](https://github.com/jajupmochi/agent-harness/commit/ea2d6d3aa0dbc5594fe83ee03289f4864ff95b28) | 0.2.1 protected existing skills and hooks, separated one-off work from schedules and added a local audit. The shortened READMEs lost the reference tables, architecture diagram and phase history. |
 | 2026-12-28 | Documentation repair | Restored the reference in both languages, updated the diagrams and added staged checks for content loss. Plugin versions remain unchanged. |
+| 2026-12-28 | [Guidance and calibration](docs/CAPABILITY_GUIDE.md) | Added an offline selector keyed by model snapshot, host version, effective effort and domain. Separate access and tool failures from task misses. Keep specialist methods available on demand and preserve the reference and examples. |
 
 [Full commit history](https://github.com/jajupmochi/agent-harness/commits/main/) · [0.2.0 diff](https://github.com/jajupmochi/agent-harness/compare/ad4cc8f...79fb217) · [0.2.1 diff](https://github.com/jajupmochi/agent-harness/compare/79fb217...ea2d6d3)
 

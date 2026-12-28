@@ -1,6 +1,7 @@
 # autoresearch-toolfinder
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28 -->
 
-A research-focused Claude skill that recommends the right tool from two curated
+An on-demand research skill that recommends the right tool from two curated
 **awesome-autoresearch** lists, on demand, **without ever loading the whole catalog into an
 agent's context**.
 
@@ -12,9 +13,9 @@ agent's context**.
 | Requirement | How it is met |
 |---|---|
 | Pick the right tool for a research task | `query.py` ranks the catalog by the task's keywords and returns the top few |
-| **Save tokens** — never load both full lists | The 550+ entries live in `data/index.json` on disk; only `query.py`'s short result list (a handful of `name + url + one-liner`) ever enters context. `SKILL.md` is intentionally tiny and tells the agent **not** to read the index directly. |
-| **Track upstream updates** | `data/state.json` stores each repo's commit SHA; `check_updates.py` compares against GitHub HEAD (1 cheap API call per repo); a weekly user systemd timer re-runs `update_index.py`. |
-| **Auto-decide when to use it / which tools** | Claude Code auto-loads the skill from its `description` when the task matches; the agent then runs `query.py` so only the *relevant* tools surface — selection is per-task, not "load everything". |
+| **Save tokens** — never load both full lists | Keep the index on disk. `query.py` returns only matching names, links and descriptions. The entry count varies by revision. |
+| **Track upstream updates** | The cache’s `state.json` records upstream revisions when available. `check_updates.py` compares them to GitHub HEAD. Weekly refresh is optional. |
+| **Auto-decide when to use it / which tools** | Use a short keyword query only if tool discovery helps. Host selection varies. Prefer known tools when they meet the goal. |
 
 ## Layout
 
@@ -23,18 +24,28 @@ autoresearch-toolfinder/
 ├── SKILL.md                      # tiny; the only thing loaded into context on trigger
 ├── README.md                     # this file
 ├── scripts/
-│   ├── update_index.py           # fetch + parse both repos -> data/index.json (+ SHAs)
+│   ├── update_index.py           # fetch + parse both repos into the user cache
+│   ├── _autoresearch_store.py    # offline cache paths, validation and source declarations
 │   ├── query.py                  # search the index, print top-N only
 │   └── check_updates.py          # cheap SHA comparison vs upstream HEAD
 ├── data/
-│   ├── index.json                # generated catalog (compact)  [committed snapshot]
-│   └── state.json                # per-source SHA + sync time + counts
+│   ├── index.json                # optional legacy catalog, read-only fallback
+│   └── state.json                # historical revision record, insufficient by itself
 └── systemd/
     ├── autoresearch-index.service
     └── autoresearch-index.timer  # weekly refresh
 ```
 
 ## Usage
+
+The scripts use the absolute `XDG_CACHE_HOME` or fall back to `~/.cache`. Inside that
+directory, `agent-harness/autoresearch-toolfinder/` holds `index.json` and `state.json`.
+A valid cached index takes priority over an older installation's `data/index.json`.
+The query works without state metadata. It reads the catalog timestamp, reports when
+it is unknown or at least 30 days old, and writes nothing. An unavailable index gives
+exit status 2. A successful query with no matches gives an empty result. Try a short
+technical term or a category before concluding a tool is absent.
+
 
 ```bash
 # from the skill directory
@@ -47,20 +58,37 @@ python3 scripts/check_updates.py                        # is the catalog stale?
 python3 scripts/update_index.py                         # refresh it
 ```
 
-Stdlib-only Python 3 (no pip dependencies).
+Use Python 3.9 or newer with the standard library. Keep the scripts together.
+Both update commands require authorized network access. Revision checks exit 0 when
+both upstream revisions match, 1 for a known change, or 2 if either check is incomplete.
+The checker validates matching catalog and state generations before making network
+requests. The builder pins downloads to the revision when GitHub provides one.
+An unavailable revision leaves freshness unknown. A failed source fetch or an empty
+source leaves the previous index in place. Replacements are atomic per file.
 
 ## Install (user level)
 
+If your host already has a link to this skill, use its resolved source directly.
+For an independent Claude installation, review each action separately.
+
 ```bash
-bash install.sh        # copies the skill to ~/.claude/skills/ and enables the weekly timer
+bash install.sh                           # preview only
+bash install.sh --apply                   # copy only
+bash install.sh --apply --refresh         # additionally download current catalogs
+bash install.sh --apply --enable-timer    # optional recurring network access on Linux
 ```
 
-or manually: copy this directory to `~/.claude/skills/autoresearch-toolfinder/`, run
-`python3 scripts/update_index.py` once, then
-`systemctl --user enable --now autoresearch-index.timer` (after linking the unit files).
+The installer uses `CLAUDE_CONFIG_DIR` or `~/.claude`, preserves existing conflicting
+files and checks for a matching installation on repeated use. The optional user systemd
+timer expects the default Claude directory. Verify user systemd, Python and cache settings
+in that environment. A persistent timer can trigger immediately after enablement.
+Check `systemctl --user list-timers autoresearch-index.timer`. To stop an installed
+schedule after authorization, use `systemctl --user disable --now autoresearch-index.timer`.
+For a custom setup, copy the directory manually and review both example units before
+linking them. Running `python3 scripts/update_index.py` once does not schedule any task.
 
 ## Relationship to the `autoresearch` skill
 
-The sibling `autoresearch` skill *runs* an end-to-end autonomous research project. This skill
-only *finds the tools* — they compose: use the finder to choose a framework, then the
-orchestrator (or the chosen tool) to run it.
+Where an `autoresearch` workflow is available, the finder can supply candidate frameworks.
+Validate the chosen tool and the allowed execution scope before starting any experiment.
+No sibling skill, timer or persistent job is required for a local search.

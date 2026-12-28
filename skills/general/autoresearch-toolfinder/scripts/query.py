@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28
 """Search the local autoresearch tool index and print ONLY the top matches.
 
 Token-efficient: never dumps the whole catalog into context. An agent runs this with
@@ -15,36 +16,38 @@ from __future__ import annotations
 import argparse
 import datetime as dt
 import json
-import os
+from pathlib import Path
 import sys
 
-HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-DATA = os.path.join(HERE, "data")
+# Load the trusted sibling under python -I as well. No package installation needed.
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+try:
+    from _autoresearch_store import load_index
+finally:
+    sys.path.pop(0)
 
 
 def load() -> dict:
-    p = os.path.join(DATA, "index.json")
-    if not os.path.exists(p):
-        print("Index not built. Run: python3 scripts/update_index.py", file=sys.stderr)
-        sys.exit(2)
-    with open(p, encoding="utf-8") as f:
-        return json.load(f)
-
-
-def staleness() -> str:
-    sp = os.path.join(DATA, "state.json")
-    if not os.path.exists(sp):
-        return ""
     try:
-        with open(sp, encoding="utf-8") as f:
-            st = json.load(f)
-        oldest = min(dt.datetime.fromisoformat(s["synced_at"]) for s in st["sources"].values())
-        days = (dt.datetime.now(dt.timezone.utc) - oldest).days
-        if days >= 30:
-            return f"  (index {days}d old — consider scripts/update_index.py)"
-    except Exception:  # noqa: BLE001
+        _, index = load_index(Path(__file__).resolve().parents[1] / "data")
+        return index
+    except ValueError as exc:
+        print(exc, file=sys.stderr)
+        sys.exit(2)
+
+
+def staleness(index: dict) -> str:
+    """Use the index's own timestamp even when its update sidecar is absent."""
+    try:
+        generated = dt.datetime.fromisoformat(index["generated"])
+        age = dt.datetime.now(dt.timezone.utc) - generated
+        if age.days >= 30:
+            return f"  (index {age.days}d old — consider scripts/update_index.py)"
+        if age.days >= 0:
+            return ""
+    except (KeyError, TypeError, ValueError, OverflowError):
         pass
-    return ""
+    return "  (index age unknown)"
 
 
 def score(e: dict, terms: list[str]) -> int:
@@ -72,7 +75,11 @@ def main() -> int:
                     help="include discussion/news/writeup entries (excluded by default; they are not tools)")
     a = ap.parse_args()
 
+    if a.limit < 1 or a.limit > 50:
+        ap.error("choose 1 to 50 results")
     idx = load()
+    if (a.json or a.list_categories) and (warning := staleness(idx)):
+        print(warning.strip(), file=sys.stderr)
     entries = idx["entries"]
 
     if a.list_categories:
@@ -106,7 +113,7 @@ def main() -> int:
         return 0
 
     q = " ".join(terms) or "ALL"
-    print(f"# autoresearch-toolfinder — top {len(res)} of {len(entries)} (query: {q}){staleness()}")
+    print(f"# autoresearch-toolfinder — top {len(res)} of {len(entries)} (query: {q}){staleness(idx)}")
     for i, e in enumerate(res, 1):
         print(f"{i}. {e['name']}  [{e['source']} · {e['category']}]")
         print(f"   {e['url']}")

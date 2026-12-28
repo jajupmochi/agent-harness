@@ -49,7 +49,8 @@ rule into the target agent context.
 
 When the target model is not native to the agent, or implicit tool use is weak:
 
-- Prefer explicit skill invocation in user docs and default prompts.
+- If discovery actually failed, offer a single explicit invocation or tool cue for that task. Check for missing permissions and mismatched tool schemas first.
+- Compare results within the same backend, host version, effective effort, release and task domain. If help no longer improves results, withdraw it. When available, consult `../../scripts/capability-guide.mjs` with sanitized outcomes only.
 - Split long rule sets into small wrappers that name exactly which references
   to read.
 - Use scripts for deterministic checks instead of relying on the model to
@@ -60,7 +61,9 @@ When the target model is not native to the agent, or implicit tool use is weak:
 
 ## Deliverables
 
-Every adaptation should leave:
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28 -->
+
+Choose the smallest useful subset. A single mapping or explanation can stay in the answer. For a full deployment consider these deliverables:
 
 - A plan document with the mapping table and selected architecture.
 - Agent-specific manifest/config files.

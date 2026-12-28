@@ -8,14 +8,16 @@ Resolve this skill directory to its real path before opening sibling files.
 
 # preview-template
 
-Read `../general/preview-template/SKILL.md`, then adapt it to Codex:
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28 -->
 
-1. Inspect project manifests and `AGENTS.md` for the canonical preview command.
-2. Start long-running dev servers in a background exec session when possible.
-3. If the default port is occupied, choose another port and state it.
-4. Keep the server running only if the user needs to try it or a later
-   verification step needs it.
-5. End with the actual local URL.
+Use the existing app or preview mechanism if it serves the intended version. For self-contained
+HTML, open the file directly. If modules, fetch requests or server rendering require HTTP, use
+the project's documented command and bind to loopback. Check scripts before running them.
 
-Do not start a server for plain HTML when opening the file directly is enough,
-unless browser APIs or module loading require HTTP.
+If the preview fails, confirm the entry path, working directory, dependencies, port and actual
+response before changing anything. Pick a free port if supported. Leave other processes alone.
+Run a needed server in a managed background session and stop your own when done unless the
+user still needs it. Share the verified local URL only while it is reachable.
+
+For framework examples or a missing start command, consult `../general/preview-template/SKILL.md`
+as needed. Starting a preview grants no permission to install, publish or expose private files.

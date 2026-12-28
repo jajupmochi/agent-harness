@@ -1,6 +1,9 @@
 <!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28 -->
 # 0.2.1 宿主审计
 
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28 -->
+[能力分级与实测](CAPABILITY_GUIDE.zh.md)说明如何在直接执行、一句工具提示和具体检查步骤之间选择。保留用户偏好和必要审查。弱项按实际结果加强，工具故障单独诊断。
+
 [English](HOST_AUDIT.md) · [安装与恢复](../USAGE.zh.md) · [前次实验](ADAPTIVE_RELEASE.zh.md)
 
 2026 年 12 月 28 日核对了软件包与 Claude Code 插件 `0.2.1`，以及 Codex 适配器 `0.2.1+codex.20261228`。共享配置仍加载十段规则，保留用户在相应范围内的偏好和宿主选定的模型。确认安装、发现技能、实际调用、任务质量，需要分别取证。

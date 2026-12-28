@@ -6,20 +6,23 @@ description: "Check installed agents or skills against trusted version snapshots
 <!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27 -->
 # agent-update-watcher
 
-Overhaul task 6. New agent plugins/skills/CLIs appear constantly; checking them every turn wastes tokens and
+Agent plugins, skills and CLIs change frequently. Checking them every turn wastes tokens and
 network. This balances **availability / recency** against **cost** with a deterministic checker + a frequency
 guard, and surfaces only real changes.
 
 ## Use
 
-1. Copy `scripts/sources.example.json` to a local `sources.json`; list what to watch (`name`, `kind`,
+1. Copy `scripts/sources.example.json` to a local `sources.json`. List what to watch (`name`, `kind`,
    `current_version`, `url`) and set real current versions.
 2. Provide latest versions as a `--snapshot {name: latest}` JSON (the thin fetch that turns each `url` into a
    latest version is caller-supplied — kept out of the deterministic checker so it stays testable/offline):
    ```
    python3 scripts/check_updates.py --config sources.json --state state.json --snapshot latest.json --min-interval-days 7
    ```
-3. It prints one `UPDATE\t<kind>\t<name>\t<cur> -> <latest>\t<url>` line per changed source, records the
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28 -->
+
+3. Count only comparable versions. Treat missing data as unknown. Check release notes for a reported change or downgrade. A new version can justify a targeted retest, never a new model ranking or an automatic install. Only a complete comparison starts a cooldown.
+4. It prints one `UPDATE\t<kind>\t<name>\t<cur> -> <latest>\t<url>` line per higher numeric version. `DOWNGRADE` and `CHANGED` distinguish lower and opaque versions. After full coverage it records the
    check time in `state.json`, and **skips cheaply** if re-run within the interval (override with `--force`).
 
 ## Why deterministic + interval-guarded

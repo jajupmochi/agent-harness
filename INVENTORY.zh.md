@@ -3,6 +3,9 @@
 
 # 功能清单
 
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28 -->
+[能力分级与实测](docs/CAPABILITY_GUIDE.zh.md)说明如何在直接执行、一句工具提示和具体检查步骤之间选择。保留用户偏好和必要审查。弱项按实际结果加强，工具故障单独诊断。
+
 [设置与回退](USAGE.zh.md) · [宿主审计](docs/HOST_AUDIT.zh.md) · [模型权限](docs/MODEL_ROUTING.zh.md) · [评测](docs/SEMANTIC_EVAL.zh.md) · [可移植性](docs/SKILL_PORTABILITY.zh.md)
 
 <!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27 -->

@@ -81,6 +81,8 @@
   "scripts": {
     "build": "node build.mjs",
     "audit:local": "python3 -I -B scripts/audit_local_skills.py",
+    "guide": "node scripts/capability-guide.mjs",
+    "test:capabilities": "node scripts/test-capability-support.mjs && node scripts/test-capability-guide.mjs && python3 -I -B scripts/test_capability_delivery.py && python3 -I -B scripts/test_adaptive_workflows.py && python3 -I -B scripts/test_discovery_evidence.py && python3 -I -B skills/agent-update-watcher/scripts/test_check_updates.py",
     "test:audit-local": "python3 -I -B scripts/test_audit_local_skills.py",
     "check:docs": "python3 -I -B scripts/check_docs.py",
     "test:docs": "python3 -I -B scripts/test_check_docs.py",

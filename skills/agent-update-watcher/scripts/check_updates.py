@@ -21,6 +21,7 @@ import datetime
 import json
 import os
 import sys
+import re
 
 
 def _today_days(args):
@@ -34,6 +35,14 @@ def _load(path, default):
         with open(path, encoding="utf-8") as f:
             return json.load(f)
     return default
+
+
+# AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28
+def _version(v):
+    if not isinstance(v, str) or not re.fullmatch(r"v?[0-9]{1,10}(?:[.][0-9]{1,10}){1,3}", v):
+        return None
+    parts = tuple(map(int, v.lstrip("v").split(".")))
+    return parts + (0,) * (4 - len(parts))
 
 
 def main(argv=None):
@@ -51,26 +60,38 @@ def main(argv=None):
     last = state.get("last_check_days")
 
     # Frequency guard: skip (cheap) unless forced or the interval has elapsed.
-    if not args.force and last is not None and (today - last) < args.min_interval_days:
+    if not args.force and last is not None and 0 <= (today - last) < args.min_interval_days:
         print(f"[agent-update-watcher] skipped: checked {today - last}d ago (< {args.min_interval_days}d). Use --force to override.", file=sys.stderr)
         return 0
 
     cfg = _load(args.config, {"sources": []})
     latest_map = _load(args.snapshot, {})
-    updates = []
-    for s in cfg.get("sources", []):
-        name = s.get("name", "")
-        cur = str(s.get("current_version", ""))
-        latest = str(latest_map.get(name, "")) if latest_map else ""
-        if latest and latest != cur:
-            updates.append((name, s.get("kind", ""), cur, latest, s.get("url", "")))
+    unknown = updates = 0
+    sources = cfg.get("sources", [])
+    for s in sources:
+        name = s.get("name")
+        cur = s.get("current_version")
+        latest = latest_map.get(name) if isinstance(latest_map, dict) else None
+        if any(not isinstance(v, str) or not v.strip() or
+               v.strip().lower() in ("unknown", "none", "null", "latest", "n/a")
+               or not v.isprintable() for v in (name, cur, latest)):
+            unknown += 1
+            continue
+        a, b = _version(cur), _version(latest)
+        if cur == latest or (a is not None and a == b):
+            continue
+        if a is None or b is None:
+            label = "CHANGED"
+        elif b > a:
+            label = "UPDATE"
+            updates += 1
+        else:
+            label = "DOWNGRADE"
+        print(f"{label}\t{s.get('kind', '')}\t{name}\t{cur} -> {latest}\t{s.get('url', '')}")
+    print(f"[agent-update-watcher] {updates} update(s) of {len(sources)} source(s), "
+          f"{unknown} unknown.", file=sys.stderr)
 
-    for name, kind, cur, latest, url in updates:
-        print(f"UPDATE\t{kind}\t{name}\t{cur} -> {latest}\t{url}")
-    print(f"[agent-update-watcher] {len(updates)} update(s) of {len(cfg.get('sources', []))} source(s).", file=sys.stderr)
-
-    # Record the check so the frequency guard works next time.
-    if args.state:
+    if args.state and sources and not unknown:
         state["last_check_days"] = today
         with open(args.state, "w", encoding="utf-8") as f:
             json.dump(state, f)

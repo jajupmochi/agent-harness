@@ -4,6 +4,6 @@ Documentation=https://github.com/jajupmochi/agent-harness
 
 [Service]
 Type=oneshot
-# Runs against the LIVE skill copy under ~/.claude (stable path, not a /media mount).
-ExecStart=/usr/local/bin/python3 %h/.claude/skills/autoresearch-toolfinder/scripts/update_index.py
+# AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28
+ExecStart=/usr/bin/env python3 -IB "%h/.claude/skills/autoresearch-toolfinder/scripts/update_index.py"
 Nice=10

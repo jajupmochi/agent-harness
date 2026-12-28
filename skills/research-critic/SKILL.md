@@ -8,7 +8,9 @@ Resolve this skill directory to its real path before opening sibling files.
 
 # research-critic
 
-Read `../general/research-critic/SKILL.md` completely before using this skill.
+<!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28 -->
+
+For a narrow judgment, apply the relevant checks below. Consult the matching section of `../general/research-critic/SKILL.md` when unclear or for a deeper audit. A full study review can use all six questions.
 
 <!-- AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-27 -->
 Use these checks only when the task requires scientific judgment.

@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# AI-Provenance: tool=Codex CLI 0.180.0; model=GPT-6; effort=unknown; date=2026-12-28
 """Tests for migrate.py. Run: python3 test_migrate.py
 
 Two of these lock out bugs that were actually shipped and then found:
@@ -97,7 +98,8 @@ with tempfile.TemporaryDirectory() as td:
         {"type": "user", "cwd": "/home/x/proj", "timestamp": "2026-07-10T15:00:31.000Z",
          "message": {"role": "user", "content": [{"type": "text", "text": "  real   prompt  here "}]}},
     ]) + "\n", encoding="utf-8")
-    cwd, title, created = mig.scan(t)
+    assert mig.scan(t) == ("/home/x/proj", "CLI session", EXPECT_MS)
+    cwd, title, created = mig.scan(t, use_prompt=True)
     assert cwd == "/home/x/proj", cwd
     assert title == "real prompt here", repr(title)   # wrapper skipped, whitespace collapsed
     assert created == EXPECT_MS, created              # first timestamp wins, in UTC
@@ -180,7 +182,7 @@ with tempfile.TemporaryDirectory() as td:
     reg.mkdir()
     # The fake cwd must be a real directory that is NOT under /tmp: a tempdir cwd is correctly
     # filtered by under_tmp, which would make this test look like a --session failure.
-    fake_cwd = str(Path.home())
+    fake_cwd = "/"
     for sid in ("aaaa-1111", "bbbb-2222"):
         (projects / f"{sid}.jsonl").write_text(json.dumps({
             "type": "user", "cwd": fake_cwd, "timestamp": REAL_TS,
@@ -220,7 +222,7 @@ with tempfile.TemporaryDirectory() as td:
     projects.mkdir(parents=True)
     reg = root / "reg"
     reg.mkdir()
-    fake_cwd = str(Path.home())
+    fake_cwd = "/"
     for sid in ("live-1", "killed-2"):
         (projects / f"{sid}.jsonl").write_text(json.dumps({
             "type": "user", "cwd": fake_cwd, "timestamp": REAL_TS,
@@ -256,7 +258,7 @@ with tempfile.TemporaryDirectory() as td:
     projects.mkdir(parents=True)
     reg = root / "reg"
     reg.mkdir()
-    fake_cwd = str(Path.home())
+    fake_cwd = "/"
     dead_id = "definitely-not-a-running-session"
     ids = [dead_id] + ([here] if here else [])
     for sid in ids:
@@ -301,7 +303,7 @@ with tempfile.TemporaryDirectory() as td:
     projects.mkdir(parents=True)
     reg = root / "reg"
     reg.mkdir()
-    fake_cwd = str(Path.home())
+    fake_cwd = "/"
     triples = [("old-1", "2026-07-10T00:00:00.000Z", "the oldest"),
                ("new-2", "2026-07-12T00:00:00.000Z", "the newest"),
                ("mid-3", "2026-07-11T00:00:00.000Z", "the middle")]
@@ -326,7 +328,7 @@ with tempfile.TemporaryDirectory() as td:
     projects.mkdir(parents=True)
     reg = root / "reg"
     reg.mkdir()
-    fake_cwd = str(Path.home())
+    fake_cwd = "/"
     for sid, ts, txt in triples:  # reuse: new-2 -> #1, mid-3 -> #2, old-1 -> #3
         (projects / f"{sid}.jsonl").write_text(json.dumps({
             "type": "user", "cwd": fake_cwd, "timestamp": ts,
@@ -334,7 +336,7 @@ with tempfile.TemporaryDirectory() as td:
 
     code, out = run_main(["--registry", str(reg), "--list"], root / "projects")
     assert code == 0, out
-    assert out.index("the newest") < out.index("the middle") < out.index("the oldest"), out
+    assert out.index("new-2") < out.index("mid-3") < out.index("old-1"), out
     assert list(reg.glob("local_*.json")) == [], "--list must not write"
 
     code, out = run_main(["--registry", str(reg), "--pick", "1,3", "--apply"], root / "projects")
